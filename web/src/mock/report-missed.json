@@ -1,0 +1,21 @@
+{
+  "report": {
+    "durationMin": null,
+    "intensity": "heavy",
+    "rainMm": null,
+    "soilClass": null,
+    "soilDepthCm": null,
+    "waterlogging": null,
+    "confidence": 0.4,
+    "original": null,
+    "village": "Chital",
+    "lat": 21.7402,
+    "lon": 71.2268,
+    "provisional": true,
+    "parts": {},
+    "flags": ["missed_call_only"],
+    "source": "mock"
+  },
+  "readBack": null,
+  "clarify": null
+}

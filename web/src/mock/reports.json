@@ -1,0 +1,8 @@
+[
+  { "id": "r1", "lat": 21.74, "lon": 71.23, "village": "Chital", "rainMm": 22, "ts": "2026-06-16T08:10:00Z", "trust": 0.9, "simulated": true },
+  { "id": "r2", "lat": 21.60, "lon": 71.22, "village": "Amreli", "rainMm": 28, "ts": "2026-06-16T08:25:00Z", "trust": 0.85, "simulated": true },
+  { "id": "r3", "lat": 21.72, "lon": 71.38, "village": "Lathi", "rainMm": 19, "ts": "2026-06-16T08:40:00Z", "trust": 0.8, "simulated": true },
+  { "id": "r4", "lat": 21.62, "lon": 71.06, "village": "Bagasra", "rainMm": 31, "ts": "2026-06-16T09:05:00Z", "trust": 0.88, "simulated": true },
+  { "id": "r5", "lat": 21.33, "lon": 71.30, "village": "Savarkundla", "rainMm": 12, "ts": "2026-06-16T09:20:00Z", "trust": 0.75, "simulated": true },
+  { "id": "r6", "lat": 21.68, "lon": 71.15, "village": "Chital", "rainMm": 200, "ts": "2026-06-16T09:30:00Z", "trust": 0.05, "simulated": true }
+]

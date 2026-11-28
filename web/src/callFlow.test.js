@@ -1,0 +1,156 @@
+import { describe, it, expect } from 'vitest';
+import { callReducer, initialCallState, classifyYesNo, classifyPart, promptFor } from './callFlow.js';
+
+const run = (events, state = initialCallState({ farmerId: 'ramesh', lang: 'hi-IN' })) =>
+  events.reduce(callReducer, state);
+
+const toQ3 = [
+  { type: 'MISSED_CALL', count: 2 },
+  { type: 'ANSWER_CALL' },
+  { type: 'HEARD', text: 'aadha ghanta' },
+  { type: 'HEARD', text: 'tez hui, phir halki' },
+];
+
+const report = { durationMin: 30, intensity: 'heavy', rainMm: 15 };
+
+describe('classifyYesNo', () => {
+  it.each(['haan', 'Haan.', 'han', 'ha', 'yes', 'हाँ', 'हां', 'हा', 'barabar', ' हाँ जी '])('"%s" is yes', (t) => {
+    expect(classifyYesNo(t)).toBe('yes');
+  });
+  it.each(['nahi', 'Nahi!', 'na', 'no', 'नहीं', 'ना', 'nathi'])('"%s" is no', (t) => {
+    expect(classifyYesNo(t)).toBe('no');
+  });
+  it.each(['pata nahi kitna', 'aadha ghanta', '', null])('"%s" is null', (t) => {
+    expect(classifyYesNo(t)).toBe(null);
+  });
+});
+
+describe('classifyPart', () => {
+  it('maps duration, intensity and soil words in Roman and Devanagari', () => {
+    expect(classifyPart('der galat hai')).toBe(0);
+    expect(classifyPart('समय')).toBe(0);
+    expect(classifyPart('kitni tez')).toBe(1);
+    expect(classifyPart('मिट्टी')).toBe(2);
+    expect(classifyPart('kuch aur')).toBe(null);
+  });
+});
+
+describe('callReducer', () => {
+  it('missed call rings, answering asks q1', () => {
+    const s = run(toQ3.slice(0, 2));
+    expect(s.phase).toBe('asking');
+    expect(s.qIndex).toBe(0);
+    expect(s.missedCalls).toBe(2);
+  });
+
+  it('after q3 emits exactly one submit with the 3 answers joined plus missedCalls', () => {
+    const s = run([...toQ3, { type: 'HEARD', text: 'paani nahi ruka, mitti ek bitta geeli' }]);
+    expect(s.phase).toBe('submitting');
+    expect(s.submitSeq).toBe(1);
+    expect(s.submit).toEqual({
+      farmerId: 'ramesh',
+      text: 'aadha ghanta tez hui, phir halki paani nahi ruka, mitti ek bitta geeli',
+      missedCalls: 2,
+      lang: 'hi-IN',
+    });
+  });
+
+  it('a non-null clarify asks it, and its answer goes into one follow-up submit', () => {
+    let s = run([...toQ3, { type: 'HEARD', text: 'mitti geeli' }]);
+    s = callReducer(s, { type: 'REPORT_RESULT', report, readBack: null, clarify: 'Ek ghante se kam ya zyada?' });
+    expect(s.phase).toBe('clarify');
+    expect(promptFor(s).text).toBe('Ek ghante se kam ya zyada?');
+    s = callReducer(s, { type: 'HEARD', text: 'kam' });
+    expect(s.phase).toBe('submitting');
+    expect(s.submitSeq).toBe(2);
+    expect(s.submit.text).toBe('aadha ghanta tez hui, phir halki mitti geeli kam');
+  });
+
+  it('read-back yes confirms', () => {
+    let s = run([...toQ3, { type: 'HEARD', text: 'mitti geeli' }]);
+    s = callReducer(s, { type: 'REPORT_RESULT', report, readBack: 'Maine suna... Sahi hai?', clarify: null });
+    expect(s.phase).toBe('readBack');
+    s = callReducer(s, { type: 'HEARD', text: 'हाँ' });
+    expect(s.phase).toBe('confirmed');
+    expect(s.report).toEqual(report);
+  });
+
+  it('a null readBack skips the read-back step', () => {
+    let s = run([...toQ3, { type: 'HEARD', text: 'mitti geeli' }]);
+    s = callReducer(s, { type: 'REPORT_RESULT', report, readBack: null, clarify: null });
+    expect(s.phase).toBe('confirmed');
+  });
+
+  it('read-back no re-asks only the wrong part, then resubmits', () => {
+    let s = run([...toQ3, { type: 'HEARD', text: 'mitti geeli' }]);
+    s = callReducer(s, { type: 'REPORT_RESULT', report, readBack: 'Sahi hai?', clarify: null });
+    s = callReducer(s, { type: 'HEARD', text: 'nahi' });
+    expect(s.phase).toBe('whichPart');
+    s = callReducer(s, { type: 'HEARD', text: 'kitni tez' });
+    expect(s.phase).toBe('asking');
+    expect(s.qIndex).toBe(1);
+    s = callReducer(s, { type: 'HEARD', text: 'halki thi' });
+    expect(s.phase).toBe('submitting');
+    expect(s.answers).toEqual(['aadha ghanta', 'halki thi', 'mitti geeli']);
+    expect(s.submit.text).toBe('aadha ghanta halki thi mitti geeli');
+  });
+
+  it('an unclear read-back answer re-asks and counts as a failure', () => {
+    let s = run([...toQ3, { type: 'HEARD', text: 'mitti geeli' }]);
+    s = callReducer(s, { type: 'REPORT_RESULT', report, readBack: 'Sahi hai?', clarify: null });
+    const turn = s.turn;
+    s = callReducer(s, { type: 'HEARD', text: 'pata nahi kitna' });
+    expect(s.phase).toBe('readBack');
+    expect(s.failures).toBe(1);
+    expect(s.turn).toBe(turn + 1);
+  });
+
+  it('two listen failures bring up the keypad', () => {
+    let s = run(toQ3.slice(0, 2));
+    s = callReducer(s, { type: 'LISTEN_FAILED' });
+    expect(s.phase).toBe('asking');
+    s = callReducer(s, { type: 'LISTEN_FAILED' });
+    expect(s.phase).toBe('keypad');
+  });
+
+  it('a fatal listen failure (no SpeechRecognition) goes straight to the keypad', () => {
+    const s = run([...toQ3.slice(0, 2), { type: 'LISTEN_FAILED', fatal: true }]);
+    expect(s.phase).toBe('keypad');
+  });
+
+  it('keypad press submits the intensity as missedCalls', () => {
+    let s = run([...toQ3.slice(0, 2), { type: 'LISTEN_FAILED', fatal: true }]);
+    s = callReducer(s, { type: 'KEYPAD', count: 3 });
+    expect(s.phase).toBe('submitting');
+    expect(s.submit).toEqual({ farmerId: 'ramesh', missedCalls: 3, lang: 'hi-IN' });
+    s = callReducer(s, { type: 'REPORT_RESULT', report, readBack: 'Sahi hai?', clarify: null });
+    expect(s.phase).toBe('confirmed');
+  });
+
+  it('one silence repeats the question, a second ends politely with the report kept', () => {
+    let s = run(toQ3.slice(0, 2));
+    const turn = s.turn;
+    s = callReducer(s, { type: 'SILENCE' });
+    expect(s.phase).toBe('asking');
+    expect(s.turn).toBe(turn + 1);
+    s = callReducer(s, { type: 'SILENCE' });
+    expect(s.phase).toBe('ended');
+    expect(s.endedPolitely).toBe(true);
+    expect(s.missedCalls).toBe(2);
+  });
+
+  it('a report error moves to the error phase', () => {
+    let s = run([...toQ3, { type: 'HEARD', text: 'x' }]);
+    s = callReducer(s, { type: 'REPORT_ERROR', message: 'server down' });
+    expect(s.phase).toBe('error');
+    expect(s.error).toBe('server down');
+  });
+
+  it('promptFor gives Roman text plus a Devanagari line to speak in hi-IN', () => {
+    const s = run(toQ3.slice(0, 2));
+    const p = promptFor(s);
+    expect(p.text).toMatch(/Baarish kitni der hui\?/);
+    expect(p.say).toMatch(/बारिश/);
+    expect(p.lang).toBe('hi-IN');
+  });
+});

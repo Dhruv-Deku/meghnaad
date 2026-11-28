@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
+import sabhaMock from './mock/sabha.json';
+
+vi.mock('./api.js', () => ({ postSabha: vi.fn() }));
+vi.mock('./voice.js', () => ({ speak: vi.fn(() => Promise.resolve()) }));
+
+const { postSabha } = await import('./api.js');
+const { speak } = await import('./voice.js');
+const { default: MeghSabha, adviceTone, adviceLabel, REVEAL_MS } = await import('./MeghSabha.jsx');
+
+const report = { village: 'Chital', rainMm: 15 };
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+async function mount(data) {
+  postSabha.mockResolvedValue(data);
+  render(<MeghSabha report={report} crop="groundnut" question="sow" farmerId="ramesh" onToast={() => {}} />);
+  await act(async () => { await Promise.resolve(); });
+}
+const tick = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  postSabha.mockReset();
+  speak.mockClear();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe('adviceTone / adviceLabel', () => {
+  it.each(['sow', 'irrigate', 'spray', 'harvest_now'])('%s is go (green)', (a) => expect(adviceTone(a)).toBe('go'));
+  it.each(['wait', 'skip_irrigation', 'dont_spray', 'protect_frost'])('%s is wait (amber)', (a) => expect(adviceTone(a)).toBe('wait'));
+  it('labels', () => {
+    expect(adviceLabel({ advice: 'wait', waitDays: 4 })).toBe('WAIT 4 DAYS');
+    expect(adviceLabel({ advice: 'wait', waitDays: 1 })).toBe('WAIT 1 DAY');
+    expect(adviceLabel({ advice: 'wait', waitDays: null })).toBe('WAIT');
+    expect(adviceLabel({ advice: 'sow' })).toBe('SOW');
+    expect(adviceLabel({ advice: 'dont_spray' })).toBe("DON'T SPRAY");
+  });
+});
+
+describe('MeghSabha panel', () => {
+  it('asks the Sabha with the contract request', async () => {
+    await mount(clone(sabhaMock));
+    expect(postSabha).toHaveBeenCalledWith({ farmerId: 'ramesh', crop: 'groundnut', question: 'sow' });
+  });
+
+  it('reveals card N at N×700 ms and the Referee last, then speaks speech.text', async () => {
+    expect(REVEAL_MS).toBe(700);
+    await mount(clone(sabhaMock));
+    expect(screen.queryAllByTestId('agent-card')).toHaveLength(0);
+    await tick(700);
+    expect(screen.getAllByTestId('agent-card')).toHaveLength(1);
+    await tick(700);
+    expect(screen.getAllByTestId('agent-card')).toHaveLength(2);
+    await tick(1400);
+    expect(screen.getAllByTestId('agent-card')).toHaveLength(4);
+    expect(screen.queryByTestId('referee-card')).toBeNull();
+    expect(speak).not.toHaveBeenCalled();
+    await tick(700);
+    const referee = screen.getByTestId('referee-card');
+    expect(referee.textContent).toContain('WAIT 4 DAYS');
+    expect(referee.textContent).toContain('70%');
+    expect(referee.className).toContain('tone-wait');
+    expect(speak).toHaveBeenCalledWith(sabhaMock.speech.text, 'hi-IN');
+  });
+
+  it('clicking a number chip shows its source', async () => {
+    await mount(clone(sabhaMock));
+    await tick(700);
+    fireEvent.click(screen.getByRole('button', { name: /18 mm/ }));
+    expect(screen.getByRole('tooltip').textContent).toContain('NASA GPM IMERG via NASA POWER');
+  });
+
+  it('shows the placeholder note, tolerates empty numbers, and shows a couplet in italics', async () => {
+    const data = clone(sabhaMock);
+    data.placeholder = true;
+    data.referee = { advice: 'sow', waitDays: null, dryRiskPct: null, couplet: 'Tittar pankhi badri…' };
+    await mount(data);
+    expect(screen.getByText(/placeholder agents/i)).toBeTruthy();
+    await tick(700 * 5);
+    const referee = screen.getByTestId('referee-card');
+    expect(referee.className).toContain('tone-go');
+    expect(referee.textContent).toContain('SOW');
+    expect(referee.querySelector('em').textContent).toContain('Tittar');
+  });
+
+  it('shows an error instead of a blank panel when the Sabha call fails', async () => {
+    postSabha.mockRejectedValue(new Error('/api/sabha answered HTTP 500'));
+    render(<MeghSabha report={report} crop="groundnut" question="sow" farmerId="ramesh" onToast={() => {}} />);
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(screen.getByRole('alert').textContent).toMatch(/HTTP 500/);
+  });
+});

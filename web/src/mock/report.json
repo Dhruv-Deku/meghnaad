@@ -1,0 +1,21 @@
+{
+  "report": {
+    "durationMin": 30,
+    "intensity": "heavy",
+    "rainMm": 15,
+    "soilClass": "wet_20cm",
+    "soilDepthCm": 20,
+    "waterlogging": false,
+    "confidence": 0.82,
+    "original": "aadha ghanta tez hui, mitti ek bitta geeli",
+    "village": "Chital",
+    "lat": 21.7402,
+    "lon": 71.2268,
+    "provisional": false,
+    "parts": { "duration": "aadha ghanta", "intensity": "tez", "soil": "ek bitta geeli" },
+    "flags": [],
+    "source": "mock"
+  },
+  "readBack": "Maine suna: aadha ghanta tez baarish, mitti ek bitta geeli. Sahi hai?",
+  "clarify": null
+}

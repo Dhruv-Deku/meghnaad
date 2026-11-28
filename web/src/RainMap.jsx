@@ -1,0 +1,292 @@
+import { useEffect, useRef, useState } from 'react';
+import maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { reportsToGeoJSON, markerLngLat, findVillageFeature } from './mapUtils.js';
+
+const STYLE_URL = { light: 'https://tiles.openfreemap.org/styles/positron', dark: 'https://tiles.openfreemap.org/styles/dark' };
+const SAURASHTRA = [71.2, 21.6];
+const EMPTY_FC = { type: 'FeatureCollection', features: [] };
+
+// The base map is OpenStreetMap data, which draws the Line of Control as a border. We hide its country and
+// disputed boundaries, and any labels for the occupied regions, and draw India's official boundary instead
+// (Survey of India, via DataMeet's india-composite.geojson, CC-0), which includes all of Jammu & Kashmir and Ladakh.
+const HIDE_LABELS = ['Azad Kashmir', 'Azad Jammu and Kashmir', 'Azad Jammu & Kashmir', 'Gilgit-Baltistan', 'Gilgit Baltistan', 'Aksai Chin'];
+
+function applyIndiaBoundary(map) {
+  const layers = map.getStyle()?.layers ?? [];
+  for (const l of layers) {
+    const isBoundary = l['source-layer'] === 'boundary';
+    const level2 = /boundary_2|disputed|country/.test(l.id);
+    if (isBoundary && level2) map.setLayoutProperty(l.id, 'visibility', 'none');
+    if (l['source-layer'] === 'place' && /state|country/.test(l.id) && l.filter) {
+      const names = ['literal', HIDE_LABELS];
+      map.setFilter(l.id, ['all', l.filter,
+        ['!', ['in', ['coalesce', ['get', 'name:latin'], ''], names]],
+        ['!', ['in', ['coalesce', ['get', 'name_en'], ['get', 'name'], ''], names]]]);
+    }
+  }
+}
+
+// Used when the dark style can't load (offline demo, blocked network): raindrops and village
+// outlines still render on a plain night-sky background, so the map is never blank.
+const FALLBACK_STYLE = {
+  version: 8,
+  sources: {},
+  layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#e6ece8' } }],
+};
+
+function addOverlays(map, { reports, villages, india }) {
+  applyIndiaBoundary(map);
+  if (!map.getSource('india')) {
+    map.addSource('india', { type: 'geojson', data: india ?? EMPTY_FC });
+    map.addLayer({ id: 'india-fill', type: 'fill', source: 'india', paint: { 'fill-color': '#1f6fd1', 'fill-opacity': 0.03 } });
+    map.addLayer({ id: 'india-line', type: 'line', source: 'india', paint: { 'line-color': '#5a6b88', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 1, 8, 1.8] } });
+  }
+  if (!map.getSource('villages')) {
+    map.addSource('villages', { type: 'geojson', data: villages ?? EMPTY_FC });
+    map.addLayer({
+      id: 'village-lines',
+      type: 'line',
+      source: 'villages',
+      minzoom: 8,
+      paint: { 'line-color': 'rgba(29, 42, 68, 0.18)', 'line-width': 0.6 },
+    });
+  }
+  if (!map.getSource('village-hit')) {
+    map.addSource('village-hit', { type: 'geojson', data: EMPTY_FC });
+    map.addLayer({ id: 'village-hit-fill', type: 'fill', source: 'village-hit', paint: { 'fill-color': '#1f6fd1', 'fill-opacity': 0.12 } });
+    map.addLayer({ id: 'village-hit-glow', type: 'line', source: 'village-hit', paint: { 'line-color': '#1f6fd1', 'line-width': 7, 'line-blur': 5, 'line-opacity': 0.35 } });
+    map.addLayer({ id: 'village-hit-line', type: 'line', source: 'village-hit', paint: { 'line-color': '#1f6fd1', 'line-width': 2 } });
+  }
+  if (!map.getSource('reports')) {
+    map.addSource('reports', { type: 'geojson', data: reportsToGeoJSON(reports) });
+    map.addLayer({
+      id: 'report-glow',
+      type: 'circle',
+      source: 'reports',
+      paint: {
+        'circle-radius': ['*', ['get', 'r'], 1.9],
+        'circle-color': '#1f6fd1',
+        'circle-blur': 1,
+        'circle-opacity': ['case', ['==', ['get', 'simulated'], 1], 0.18, 0.3],
+      },
+    });
+    map.addLayer({
+      id: 'report-core',
+      type: 'circle',
+      source: 'reports',
+      paint: {
+        'circle-radius': ['get', 'r'],
+        'circle-color': '#1f6fd1',
+        'circle-opacity': ['case', ['==', ['get', 'simulated'], 1], 0.55, 0.9],
+        'circle-stroke-width': ['case', ['==', ['get', 'suspect'], 1], 2.5, ['==', ['get', 'simulated'], 1], 1, 0],
+        'circle-stroke-color': ['case', ['==', ['get', 'suspect'], 1], '#c8372d', '#ffffff'],
+      },
+    });
+  }
+}
+
+/**
+ * MapLibre rain map centred on Saurashtra. Other farmers' reports are glowing drops sized by rainMm
+ * (simulated ones are fainter). The current call's report is ONE marker that falls in from above;
+ * the confirmed report replaces the provisional missed-call drop. The matching village outline glows.
+ */
+export default function RainMap({ reports, current, farmer, dark = false, padding = null }) {
+  const containerRef = useRef(null);
+  const mapRef = useRef(null);
+  const markerRef = useRef(null);
+  const dataRef = useRef({ reports, villages: null, india: null });
+  const [india, setIndia] = useState(null);
+  const [villages, setVillages] = useState(null);
+  const [offline, setOffline] = useState(false);
+  const [ready, setReady] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+
+  dataRef.current.reports = reports;
+  dataRef.current.villages = villages;
+  dataRef.current.india = india;
+
+  // Create the map once.
+  useEffect(() => {
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      style: dark ? STYLE_URL.dark : STYLE_URL.light,
+      center: SAURASHTRA,
+      zoom: 8.3,
+      attributionControl: { compact: false, customAttribution: ['© OpenStreetMap contributors', 'India boundary: Survey of India via DataMeet (CC-0)'] },
+    });
+    mapRef.current = map;
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+
+    let fellBack = false;
+    let styleLoadedOnce = false; // map.isStyleLoaded() is false while any tile loads, so it can't tell us this
+    const fallBack = () => {
+      if (fellBack) return;
+      fellBack = true;
+      setOffline(true);
+      setLoaded(true);
+      map.setStyle(FALLBACK_STYLE);
+    };
+    const styleTimer = setTimeout(() => { if (!styleLoadedOnce) fallBack(); }, 8000);
+    map.on('error', (e) => {
+      // Style or tile fetch failed before the style ever loaded: switch to the offline style.
+      // Only a style that never loaded falls back; a failed tile later on is just a missing tile.
+      if (!styleLoadedOnce && !fellBack && /style|fetch|Failed/i.test(String(e?.error?.message ?? ''))) fallBack();
+    });
+    map.on('load', () => setLoaded(true));
+
+    // Click a raindrop to read the report behind it.
+    map.on('click', 'report-core', (e) => {
+      const f = e.features?.[0];
+      if (!f) return;
+      const p = f.properties || {};
+      const el = document.createElement('div');
+      el.className = 'drop-popup-body';
+      const title = document.createElement('strong');
+      title.textContent = p.village || 'Farmer report';
+      const rain = document.createElement('span');
+      rain.textContent = p.rainMm != null && p.rainMm !== 'null' ? `${p.rainMm} mm reported` : 'Rain amount not given';
+      const note = document.createElement('span');
+      note.className = Number(p.suspect) ? 'is-fake' : '';
+      note.textContent = Number(p.suspect)
+        ? 'Flagged as fake: the Crowd agent rejects it'
+        : Number(p.simulated) ? 'Simulated report for the demo' : 'Farmer report';
+      el.append(title, rain, note);
+      new maplibregl.Popup({ offset: 14, className: 'drop-popup', maxWidth: '260px' })
+        .setLngLat(f.geometry.coordinates)
+        .setDOMContent(el)
+        .addTo(map);
+    });
+    map.on('mouseenter', 'report-core', () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'report-core', () => { map.getCanvas().style.cursor = ''; });
+    map.on('style.load', () => {
+      styleLoadedOnce = true;
+      addOverlays(map, dataRef.current);
+      setReady((n) => n + 1);
+    });
+
+    // The flex/grid layout settles after the map is created: keep the canvas matched to its box.
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => map.resize()) : null;
+    ro?.observe(containerRef.current);
+
+    return () => {
+      ro?.disconnect();
+      clearTimeout(styleTimer);
+      markerRef.current?.remove();
+      markerRef.current = null;
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Theme switch: swap the base map; style.load re-adds our layers on the new style.
+  const firstStyle = useRef(true);
+  useEffect(() => {
+    if (firstStyle.current) { firstStyle.current = false; return; }
+    const map = mapRef.current;
+    if (map && !offline) map.setStyle(dark ? STYLE_URL.dark : STYLE_URL.light);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dark]);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/india-official.geojson')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((fc) => { if (alive && fc?.features) setIndia(fc); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    const src = mapRef.current?.getSource('india');
+    if (src && india) src.setData(india);
+  }, [india, ready]);
+
+  // Keep the drop centred in the part of the map the floating panels leave visible.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (map) map.setPadding(padding ?? { top: 0, bottom: 0, left: 0, right: 0 });
+  }, [padding, ready]);
+
+  // Village outlines (shipped by the backend in web/public). Missing file → no outlines, no error.
+  useEffect(() => {
+    let alive = true;
+    fetch('/amreli-villages.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((fc) => { if (alive && fc?.features) setVillages(fc); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    const src = mapRef.current?.getSource('villages');
+    if (src && villages) src.setData(villages);
+  }, [villages, ready]);
+
+  useEffect(() => {
+    const src = mapRef.current?.getSource('reports');
+    if (src) src.setData(reportsToGeoJSON(reports));
+  }, [reports, ready]);
+
+  // The current call's drop: one marker, re-dropped on each new report, never duplicated.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const r = current?.report;
+    if (!r) {
+      markerRef.current?.remove();
+      markerRef.current = null;
+      map.getSource('village-hit')?.setData(EMPTY_FC);
+      return;
+    }
+    const lngLat = markerLngLat(r, farmer);
+    if (!markerRef.current) {
+      const el = document.createElement('div');
+      el.className = 'live-drop';
+      el.innerHTML = '<span class="live-drop-body"></span><span class="live-drop-ripple"></span><span class="live-drop-label"></span>';
+      markerRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(lngLat).addTo(map);
+    }
+    const marker = markerRef.current;
+    marker.setLngLat(lngLat);
+    const el = marker.getElement();
+    el.classList.toggle('is-provisional', Boolean(current.provisional));
+    el.querySelector('.live-drop-label').textContent =
+      `${r.village ?? farmer.village}${r.rainMm != null ? `, ${r.rainMm} mm` : ''}`;
+    // Restart the fall-in animation.
+    el.classList.remove('is-falling');
+    void el.offsetWidth;
+    el.classList.add('is-falling');
+
+    const hit = findVillageFeature(villages, r.village ?? farmer.village);
+    map.getSource('village-hit')?.setData(hit ? { type: 'FeatureCollection', features: [hit] } : EMPTY_FC);
+    map.flyTo({ center: lngLat, zoom: current.provisional ? 9.5 : 11, speed: 0.8, essential: true });
+  }, [current, villages, farmer, ready]);
+
+  const recenter = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.flyTo({ center: markerLngLat(current?.report, farmer), zoom: current ? 11 : 8.3, speed: 1.2, essential: true });
+  };
+
+  return (
+    <div className="rainmap">
+      <div className="rainmap-head">
+        <h2 className="panel-title">Rain reports in Saurashtra</h2>
+        <div className="legend">
+          <span><i className="lg lg-real" /> Farmer report</span>
+          <span><i className="lg lg-sim" /> Simulated</span>
+          <span><i className="lg lg-suspect" /> Flagged as fake</span>
+        </div>
+        <button type="button" className="map-recenter" onClick={recenter}>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
+          Back to {current?.report?.village ?? farmer.village}
+        </button>
+      </div>
+      <div className="rainmap-frame">
+        <div ref={containerRef} className="rainmap-canvas" role="region" aria-label="Map of farmer rain reports" />
+        {!loaded && <p className="rainmap-loading" role="status">Loading map…</p>}
+      </div>
+      {offline && <p className="rainmap-note">Base map unavailable offline. Reports and village outlines still show.</p>}
+    </div>
+  );
+}

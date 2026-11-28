@@ -1,0 +1,16 @@
+{
+  "agents": [
+    { "name": "Satellite", "verdict": "rain_confirmed",
+      "line": "NASA's satellite saw about 18 mm over Chital in the last day.",
+      "numbers": [ { "label": "Satellite rain", "value": 18, "unit": "mm", "source": "NASA GPM IMERG via NASA POWER" } ] },
+    { "name": "Physics", "verdict": "dry_spell_likely",
+      "line": "Soil is ready, but 70% of 133 forecast runs show a 10-day dry spell.",
+      "numbers": [ { "label": "Dry-spell risk", "value": 70, "unit": "%", "source": "Open-Meteo Ensemble (ECMWF IFS, AIFS, GFS)" } ] },
+    { "name": "Crowd", "verdict": "trusted",
+      "line": "6 neighbours within 10 km reported about 25 mm. Report trusted.",
+      "numbers": [ { "label": "Neighbour median", "value": 25, "unit": "mm", "source": "MEGHNAAD farmer reports (demo data)" } ] },
+    { "name": "Folk", "verdict": "agrees_wait", "line": "…", "numbers": [] }
+  ],
+  "referee": { "advice": "wait", "waitDays": 4, "dryRiskPct": 70, "couplet": null },
+  "speech": { "text": "Ramesh bhai, mitti mein nami hai, par agle hafte sookha ho sakta hai. Chaar din ruko, main khud call karunga.", "lang": "hi-IN" }
+}

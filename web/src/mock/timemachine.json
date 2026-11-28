@@ -1,0 +1,16 @@
+{
+  "place": "Amreli",
+  "year": 2015,
+  "days": [
+    { "date": "2015-06-22", "rainMm": 0, "soil": 0.35, "advice": "wait" },
+    { "date": "2015-06-23", "rainMm": 42, "soil": 0.70, "advice": "sow?" },
+    { "date": "2015-06-24", "rainMm": 123, "soil": 0.92, "advice": "sow?" },
+    { "date": "2015-06-25", "rainMm": 0, "soil": 0.88, "advice": "sow?" },
+    { "date": "2015-06-26", "rainMm": 0, "soil": 0.80, "advice": "wait" },
+    { "date": "2015-07-01", "rainMm": 0, "soil": 0.55, "advice": "wait" },
+    { "date": "2015-07-08", "rainMm": 0, "soil": 0.32, "advice": "wait" },
+    { "date": "2015-07-15", "rainMm": 0, "soil": 0.18, "advice": "wait" },
+    { "date": "2015-07-22", "rainMm": 0, "soil": 0.12, "advice": "wait" }
+  ],
+  "falseStart": { "sowDate": "2015-06-25", "dryDays": 27 }
+}

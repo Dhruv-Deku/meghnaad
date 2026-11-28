@@ -1,0 +1,16 @@
+{
+  "agents": [
+    { "name": "Satellite", "verdict": "no_rain",
+      "line": "No rain seen over Chital in the last week.",
+      "numbers": [ { "label": "Satellite rain, 7 days", "value": 0, "unit": "mm", "source": "NASA POWER (MERRA-2)" } ] },
+    { "name": "Physics", "verdict": "dry_window",
+      "line": "All 133 forecast runs show no rain for 15 days. Nights stay 16 to 21 °C.",
+      "numbers": [
+        { "label": "Rain, next 15 days", "value": 0, "unit": "mm", "source": "Open-Meteo Ensemble (ECMWF IFS, AIFS, GFS)" },
+        { "label": "Lowest night", "value": 16, "unit": "°C", "source": "Open-Meteo Forecast" } ] },
+    { "name": "Crowd", "verdict": "no_reports", "line": "No neighbours reported rain this week.", "numbers": [] },
+    { "name": "Folk", "verdict": "neutral", "line": "…", "numbers": [] }
+  ],
+  "referee": { "advice": "sow", "waitDays": 0, "dryRiskPct": 100, "couplet": null },
+  "speech": { "text": "Haan, bo do. Baarish nahi aa rahi, sinchai karte rehna.", "lang": "hi-IN" }
+}
