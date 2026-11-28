@@ -1,7 +1,7 @@
 // All /api endpoints. Shapes follow docs/TEAM-GUIDE.md section 9 (the team contract),
 // plus an optional `date` so the same flow can replay a real past monsoon day.
 import { Router } from 'express';
-import { farmer } from '../lib/data.js';
+import { cache, farmer } from '../lib/data.js';
 import { findVillageInText } from '../lib/villages.js';
 import { reportsFor, addReport, neighbourCheck } from '../lib/reports.js';
 import { todayIST } from '../lib/live.js';
@@ -11,6 +11,7 @@ import { timeMachine } from './timemachine.js';
 import { scoreboard } from '../lib/scoreboard.js';
 import { facts } from '../lib/facts.js';
 import { villageFacts } from '../lib/villages.js';
+import { searchVillages, statesAvailable } from '../lib/villages-india.js';
 import { subscribe, broadcast } from '../lib/events.js';
 
 export const api = Router();
@@ -66,6 +67,27 @@ api.post('/sabha', async (req, res, next) => {
 
 api.get('/scoreboard', (_req, res) => res.json(scoreboard()));
 api.get('/facts', (_req, res) => res.json(facts()));
+
+// Village search across all states we have (e.g. /api/villages?q=chital or ?q=nashik&state=mh).
+api.get('/villages', (req, res) => {
+  const { q, state, district } = req.query;
+  if (!q) return res.json(statesAvailable());
+  res.json(searchVillages(String(q), { state, district, limit: 15 }));
+});
+
+// Every district's rain climate + false-start record, for the India globe.
+let districtsMemo;
+api.get('/districts', (_req, res) => {
+  if (!districtsMemo) {
+    const normals = cache('imd-district-normals.json')?.districts ?? {};
+    const fs = Object.fromEntries((cache('imd-districts.json')?.districts ?? []).map((d) => [d.district, d]));
+    districtsMemo = { source: 'IMD 0.25 deg gridded rainfall', normalPeriod: '1991-2020',
+      districts: Object.entries(normals).map(([name, n]) => ({ district: name, ...n,
+        falseStartPct30y: fs[name]?.falseStartPct30y ?? null, severePct30y: fs[name]?.severePct30y ?? null,
+        medianOnsetDaysAfter20May: fs[name]?.medianOnsetDaysAfter20May ?? null })) };
+  }
+  res.json(districtsMemo);
+});
 
 // Live stream of new reports (Server-Sent Events), so phones in the room land raindrops on the big screen.
 api.get('/events', (req, res) => subscribe(req, res));

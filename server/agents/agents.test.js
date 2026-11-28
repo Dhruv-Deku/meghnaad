@@ -96,3 +96,12 @@ test('scoreboard scores sayings only when their sign appeared, against a base ra
   assert.ok(fri.baseRatePct > 0 && fri.baseRatePct < 100);
   assert.equal(s.rows.find((r) => r.id === 'chitra').status, 'not_testable');
 });
+
+test('village search spans states and ranks exact names first', async () => {
+  const { searchVillages, statesAvailable } = await import('../lib/villages-india.js');
+  assert.ok(statesAvailable().total > 200000);
+  const [first] = searchVillages('Chital');
+  assert.deepEqual([first.name, first.district, first.state], ['Chital', 'Amreli', 'gj']);
+  assert.ok(searchVillages('Malpura').some((v) => v.state === 'rj'));
+  assert.deepEqual(searchVillages('ab'), []);                // too short to search
+});

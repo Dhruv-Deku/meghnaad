@@ -5,9 +5,10 @@
   flatPct      share of land flatter than 0.5 deg, where water stands longest after heavy rain
 Writes server/data/cache/amreli-village-features.json and adds the same fields to
 web/public/amreli-villages.json so the map can colour villages.
-Run: python server/scripts/build-village-features.py
+Run: python server/scripts/build-village-features.py            (Amreli, updates the map file)
+     python server/scripts/build-village-features.py gujarat    (all 18,797 Gujarat villages)
 """
-import glob, json, math, os
+import glob, json, math, os, sys
 import numpy as np
 import rasterio
 from rasterio.features import geometry_mask
@@ -45,7 +46,16 @@ def bounds_of(geom):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-gj = json.load(open(PUBLIC, encoding='utf-8'))
+ALL = len(sys.argv) > 1 and sys.argv[1] == 'gujarat'
+if ALL:
+    OUT = os.path.join(ROOT, 'server', 'data', 'cache', 'gujarat-village-features.json')
+    gj = json.load(open(os.path.join(RAW, 'geo', 'gj-villages.geojson'), encoding='utf-8'))
+    for ft in gj['features']:
+        p = ft['properties']
+        ft['properties'] = {'name': p.get('NAME'), 'taluka': p.get('SUB_DISTRICT'), 'district': p.get('DISTRICT'), 'code': p.get('CENSUS_CODE_2001')}
+    gj['features'] = [f for f in gj['features'] if f['geometry'] and f['properties']['name']]
+else:
+    gj = json.load(open(PUBLIC, encoding='utf-8'))
 features = {}
 for ft in gj['features']:
     g, props = ft['geometry'], ft['properties']
@@ -72,11 +82,12 @@ for ft in gj['features']:
             out['slopeDeg'] = round(float(slope.mean()), 2)
             out['flatPct'] = round(100 * float((slope < 0.5).mean()))
     props.update(out)
-    features[props.get('code') or props['name']] = {'name': props['name'], 'taluka': props.get('taluka'), **out}
+    features[props.get('code') or props['name']] = {'name': props['name'], 'taluka': props.get('taluka'), **({'district': props['district']} if ALL else {}), **out}
 
 json.dump({'sources': ['ESA WorldCover 2021 v200 (10 m, CC-BY 4.0)', 'Copernicus GLO-30 DEM (30 m)'],
            'villages': features}, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-json.dump(gj, open(PUBLIC, 'w', encoding='utf-8'), separators=(',', ':'))
+if not ALL:
+    json.dump(gj, open(PUBLIC, 'w', encoding='utf-8'), separators=(',', ':'))
 
 vals = [v for v in features.values() if 'croplandPct' in v]
 crop = np.array([v['croplandPct'] for v in vals])

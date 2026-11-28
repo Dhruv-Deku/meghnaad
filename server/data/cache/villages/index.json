@@ -1,0 +1,51 @@
+{
+ "source": "DataMeet Indian Village Boundaries (ODbL)",
+ "states": {
+  "br": {
+   "state": "Bihar",
+   "villages": 45648,
+   "districts": 38
+  },
+  "ga": {
+   "state": "Goa",
+   "villages": 402,
+   "districts": 2
+  },
+  "gj": {
+   "state": "Gujarat",
+   "villages": 18797,
+   "districts": 26
+  },
+  "ka": {
+   "state": "Karnataka",
+   "villages": 29731,
+   "districts": 27
+  },
+  "kl": {
+   "state": "Kerala",
+   "villages": 1533,
+   "districts": 15
+  },
+  "mh": {
+   "state": "Maharashtra",
+   "villages": 48108,
+   "districts": 35
+  },
+  "or": {
+   "state": "Odisha",
+   "villages": 52512,
+   "districts": 30
+  },
+  "rj": {
+   "state": "Rajasthan",
+   "villages": 30002,
+   "districts": 33
+  },
+  "sk": {
+   "state": "Sikkim",
+   "villages": 393,
+   "districts": 4
+  }
+ },
+ "total": 227126
+}
