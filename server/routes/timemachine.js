@@ -37,11 +37,15 @@ export function timeMachine() {
     return { date: addDays(start, i), rainMm: rain, soil: Math.round((bucket / BUCKET_MM) * 100) / 100, advice };
   });
 
+  const sow = addDays(start, sowIdx);
+  const storm = (cache('cyclones-amreli.json')?.storms ?? []).find((s) => Math.abs(daysBetween(s.closestTime.slice(0, 10), sow)) <= 3);
+
   return (memo = {
     place: 'Amreli', year: best.year, mode: 'hindsight',
     note: 'Observed IMD rainfall; advice shows what a correct 10-day forecast would have said.',
     source: imd.source,
     falseStart: { sowDate: addDays(start, sowIdx), sowRainMm: best.daily[sowIdx - 1], dryFrom: best.dryFrom, dryDays: best.dryDays },
+    storm: storm ? { name: storm.name, closestKm: storm.closestKm, closest: storm.closestTime, nature: storm.nature, source: 'NOAA IBTrACS' } : null,
     days,
   });
 }

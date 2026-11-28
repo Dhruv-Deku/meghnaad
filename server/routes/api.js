@@ -9,6 +9,8 @@ import { parseReport } from '../parser/index.js';
 import { runSabha } from '../agents/index.js';
 import { timeMachine } from './timemachine.js';
 import { scoreboard } from '../lib/scoreboard.js';
+import { facts } from '../lib/facts.js';
+import { villageFacts } from '../lib/villages.js';
 import { subscribe, broadcast } from '../lib/events.js';
 
 export const api = Router();
@@ -42,7 +44,8 @@ api.post('/report', (req, res) => {
 
   const saved = addReport({ farmerId: f.id, date: day, village: place.village, lat: place.lat, lon: place.lon,
     rainMm: report.rainMm, trust, provisional: report.provisional, flags: report.flags });
-  Object.assign(report, { id: saved.id, date: day, village: place.village, lat: place.lat, lon: place.lon, villageCandidates: place.candidates });
+  Object.assign(report, { id: saved.id, date: day, village: place.village, lat: place.lat, lon: place.lon, villageCandidates: place.candidates,
+    villageFacts: villageFacts(place.village) });
   broadcast('report', saved);
   res.json({ report, readBack, clarify, crowd: check });
 });
@@ -62,6 +65,7 @@ api.post('/sabha', async (req, res, next) => {
 });
 
 api.get('/scoreboard', (_req, res) => res.json(scoreboard()));
+api.get('/facts', (_req, res) => res.json(facts()));
 
 // Live stream of new reports (Server-Sent Events), so phones in the room land raindrops on the big screen.
 api.get('/events', (req, res) => subscribe(req, res));

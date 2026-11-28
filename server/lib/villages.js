@@ -25,6 +25,12 @@ export function findVillageInText(text, district = 'Amreli') {
   return { village: best.name, taluka: best.taluka, lat: best.lat, lon: best.lon, candidates };
 }
 
+/** Land facts for an Amreli village (cropland, elevation, slope, flat share), if computed. */
+export function villageFacts(name) {
+  const v = cache('amreli-village-features.json')?.villages ?? {};
+  return Object.values(v).find((x) => x.name === name) ?? null;
+}
+
 export function villagesNear(lat, lon, km, district = 'Amreli') {
   return villages(district)
     .map((v) => ({ ...v, km: haversineKm(lat, lon, v.lat, v.lon) }))

@@ -5,6 +5,7 @@ import { cache } from '../lib/data.js';
 import { ensemble, archivedForecast } from '../lib/live.js';
 import { addDays } from '../lib/calendar.js';
 import { soilAt } from './context.js';
+import { villageFacts } from '../lib/villages.js';
 
 const DRY_MM = 2.5, DRY_RUN = 10, DRY_RUN_PLAN = 14, WET_MM = 2.5;
 const SRC_PLAN = 'ICAR-CRIDA/JAU Agriculture Contingency Plan, Amreli (2 weeks under 2.5 mm/day)';
@@ -115,6 +116,15 @@ export async function physicsAgent(ctx) {
   }
 
   // Rainfed crops need rain-filled soil; irrigated rabi crops are judged on the forecast instead.
+  const vf = villageFacts(place.village);
+  if (vf?.flatPct != null && (report?.waterlogging || ctx.question === 'sow')) {
+    numbers.push({ label: `Flat land in ${place.village} (water stands longer)`, value: vf.flatPct, unit: '%', source: 'Copernicus GLO-30 DEM, slope under 0.5°' });
+  }
+  if (ctx.question === 'frost') {
+    const fr = cache('frost-amreli.json');
+    if (fr) numbers.push({ label: 'Past winters with a night at or below 4 °C', value: fr.last30.wintersWithA4CNight, unit: `of ${fr.last30.winters}`, source: `${fr.source}; ${fr.note}` });
+  }
+
   const soilReady = rules.rainfed ? rain14 >= (rules.minCumulativeRainMm ?? 0) || soilPct >= 60 : soilPct >= 60;
   const verdict = rainChance3 != null && rainChance3 >= 50 ? 'rain_coming'
     : rules.rainfed && dryRiskPct != null && dryRiskPct >= 50 ? 'dry_spell_likely'

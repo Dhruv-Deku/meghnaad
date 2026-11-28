@@ -1,0 +1,42 @@
+// Headline facts for the "Why MEGHNAAD" panel and the deck, each computed from cached data
+// with its source. Nothing here is typed in by hand.
+import { cache } from './data.js';
+
+let memo;
+const titleCase = (x) => x.charAt(0).toUpperCase() + x.slice(1).toLowerCase();
+export function facts() {
+  if (memo) return memo;
+  const out = [];
+  const add = (id, text, value, unit, source, note) => out.push({ id, text, value, unit, source, ...(note ? { note } : {}) });
+
+  const imd = cache('imd-districts.json');
+  const am = imd?.districts.find((d) => d.district === 'Amreli');
+  const all = imd?.districts.filter((d) => d.severePct30y != null).map((d) => d.severePct30y).sort((a, b) => a - b);
+  if (am && all?.length) {
+    add('false_start_amreli', 'Share of the last 30 monsoons in Amreli whose first sowing rain was followed by 15+ dry days', am.severePct30y, '%', imd.source);
+    add('false_start_india', 'The same for the median Indian district', all[Math.floor(all.length / 2)], '%', imd.source);
+  }
+  const tm = cache('imd-amreli.json')?.years.find((y) => y.year === 2015);
+  if (tm) add('june_2015', 'Dry days in a row that followed the June 2015 Amreli flood rain', tm.dryDays, 'days', 'IMD 0.25° gridded rainfall');
+
+  const g = cache('gauges-amreli.json');
+  if (g) {
+    const near = g.within100kmOfChital.filter((s) => s.lastYear);
+    add('open_gauges', 'Indian rain gauges in NOAA\'s open archive that have published any data since 2020', g.indiaReportingSince2020, `of ${g.indiaWithData}`, g.source, g.note);
+    const live = near.filter((s) => s.lastYear >= 2020).sort((x, y) => x.km - y.km);
+    if (near.length) add('nearby_gauges', `Open-archive rain gauges within 100 km of Chital still publishing since 2020${live.length ? ` (nearest: ${titleCase(live[0].name)}, ${live[0].km} km)` : ''}`, live.length, `of ${near.length}`, g.source, g.note);
+  }
+  const v = cache('rain-variability.json');
+  if (v) add('rain_varies', 'On monsoon days with 10+ mm at Chital, share of 5 km cells 12-18 km away that got within 25% of the same rain', v.shareWithin25pct, '%', v.source, v.note);
+  const c = cache('cyclones-amreli.json');
+  if (c) add('cyclones', 'Cyclones and depressions that passed within 300 km of Amreli since 1980', c.storms.length, 'storms', c.source);
+  const fr = cache('frost-amreli.json');
+  if (fr) add('frost', 'Winters in the last 30 with a night at or below 4 °C over the Amreli 1° grid cell', fr.last30.wintersWithA4CNight, `of ${fr.last30.winters}`, fr.source, fr.note);
+  const vf = cache('amreli-village-features.json');
+  if (vf) {
+    const crop = Object.values(vf.villages).map((x) => x.croplandPct).filter((x) => x != null).sort((a, b) => a - b);
+    add('cropland', 'Median share of cropland across Amreli\'s villages', crop[Math.floor(crop.length / 2)], '%', vf.sources[0]);
+  }
+  memo = { generatedFrom: 'server/data/cache', facts: out };
+  return memo;
+}
