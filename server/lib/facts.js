@@ -78,6 +78,11 @@ export function facts() {
   }
   const p25 = soilMoisturePercentile('Amreli', '2015-06-25'), p10 = soilMoisturePercentile('Amreli', '2015-07-10');
   if (p25 && p10) add('sm_percentile_2015', `Amreli's topsoil on 25 June 2015 was wetter than ${p25.percentile}% of the previous ${p25.years} years; by 10 July it was wetter than only`, p10.percentile, '% of past years', 'ESA CCI Soil Moisture v09.2 (satellite), earlier years only');
+  const ivi = cache('imerg-vs-imd.json');
+  if (ivi) {
+    add('satellite_vs_gauges', `District monsoon seasons (2001-2025) where NASA's IMERG satellite rain differed from IMD rain gauges by more than 25% (median gap ${ivi.medianAbsDiffPct}%)`, ivi.shareOver25Pct, '%', 'NASA GPM IMERG Final V07 vs IMD gridded rainfall', ivi.note);
+    if (ivi.districts.Amreli) add('satellite_amreli', "Median amount by which the satellite over-counted Amreli's monsoon rain compared with gauges", ivi.districts.Amreli.medianDiffPct, '%', 'NASA GPM IMERG Final V07 vs IMD gridded rainfall');
+  }
   const national = JSON.parse(readFileSync(join(SERVER_DIR, 'data', 'national-facts.json'), 'utf8')).facts;
   memo = { local: out, national, note: 'local facts are computed from cached data; national facts were checked against their sources' };
   return memo;

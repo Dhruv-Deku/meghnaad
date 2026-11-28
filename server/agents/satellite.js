@@ -3,6 +3,7 @@
 import { cache } from '../lib/data.js';
 import { nasaPower } from '../lib/live.js';
 import { addDays } from '../lib/calendar.js';
+import { imergAt } from '../lib/imerg.js';
 
 const SRC_IMERG = 'NASA GPM IMERG via NASA POWER';
 const SRC_MERRA = 'NASA MERRA-2 via NASA POWER';
@@ -40,6 +41,9 @@ export async function satelliteAgent(ctx) {
     numbers.push({ label: 'Reanalysis rain (heaviest of last 2 days)', value: day.merraMm, unit: 'mm', source: `${SRC_MERRA} (${live})` });
   }
   if (imd != null) numbers.push({ label: 'Rain gauges today', value: imd, unit: 'mm', source: SRC_IMD });
+  const district = ctx.farmer.district ?? 'Amreli';
+  const dIm = [addDays(date, -1), date].map((d) => imergAt(district, d)).filter((v) => v != null);
+  if (dIm.length) numbers.push({ label: `Satellite rain, ${district} district average (heaviest of last 2 days)`, value: Math.max(...dIm), unit: 'mm', source: 'NASA GPM IMERG Final V07, district mean (GES DISC)' });
   numbers.push({ label: 'Rain, last 7 days', value: Math.round(lastWeekMerra * 10) / 10, unit: 'mm', source: `${SRC_MERRA} (${live})` });
 
   const farmerMm = report?.rainMm ?? null;

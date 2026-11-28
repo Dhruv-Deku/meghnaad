@@ -148,3 +148,11 @@ Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", questio
 - Satellite soil moisture now covers **25 sowing seasons (2000-2024)**. Replays add a Physics number
   **"Wetter than this share of the previous N years (same week)"** (%, earlier years only). The 2015 story:
   89% on 25 June (looked perfect for sowing), 4% on 10 July (drier than 96% of past years).
+
+## v3.0 additions (NASA IMERG, all India)
+
+- Satellite card in replays adds **"Satellite rain, <district> district average"** (NASA GPM IMERG Final V07,
+  daily, 2001-2025, 15 May - 31 Oct).
+- `/api/districts` → `satelliteVsGauges: { medianDiffPct, medianAbsDiffPct, years: { "2015": { imergMm, imdMm, diffPct } } }`.
+  Across 17,539 district-monsoons the satellite differed from IMD's gauges by a median 17%, and by over 25% in 35%.
+  Amreli: satellite over-counts by a median 27%.

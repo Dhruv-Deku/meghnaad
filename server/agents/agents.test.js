@@ -156,3 +156,11 @@ test('soil moisture percentile uses only earlier years', async () => {
   assert.ok(p.percentile >= 0 && p.percentile <= 100);
   assert.equal(soilMoisturePercentile('Amreli', '2000-06-25'), null); // no earlier years to compare with
 });
+
+test('IMERG: district satellite rain for replay days and the satellite-vs-gauge gap', async () => {
+  const { imergAt } = await import('../lib/imerg.js');
+  assert.ok(imergAt('Amreli', '2015-06-24') > 50);              // the June 2015 storm, in UTC days
+  const { cache } = await import('../lib/data.js');
+  const v = cache('imerg-vs-imd.json');
+  assert.ok(v.shareOver25Pct > 0 && v.shareOver25Pct < 100);
+});

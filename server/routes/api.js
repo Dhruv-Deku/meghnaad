@@ -103,11 +103,13 @@ api.get('/districts', (_req, res) => {
     const ext = cache('imd-district-extremes.json')?.districts ?? {};
     const ltg = cache('lightning-districts.json')?.districts ?? {};
     const grace = cache('grace-districts.json')?.districts ?? {};
+    const ivi = cache('imerg-vs-imd.json')?.districts ?? {};
     districtsMemo = { source: 'IMD 0.25 deg gridded rainfall; IMD 1 deg gridded temperature; NASA TRMM LIS lightning', normalPeriod: '1991-2020',
       districts: Object.entries(normals).map(([name, n]) => ({ district: name, ...n,
         falseStartPct30y: fs[name]?.falseStartPct30y ?? null, severePct30y: fs[name]?.severePct30y ?? null,
         medianOnsetDaysAfter20May: fs[name]?.medianOnsetDaysAfter20May ?? null, temperature: temp[name] ?? null, rainDays: ext[name] ?? null, lightning: ltg[name] ?? null,
-        waterStorage: grace[name] ? { trendCmPerYear: grace[name].trendCmPerYear, last12MonthsCm: grace[name].last12MonthsCm, lowestCm: grace[name].lowestCm, lowestMonth: grace[name].lowestMonth } : null })) };
+        waterStorage: grace[name] ? { trendCmPerYear: grace[name].trendCmPerYear, last12MonthsCm: grace[name].last12MonthsCm, lowestCm: grace[name].lowestCm, lowestMonth: grace[name].lowestMonth } : null,
+        satelliteVsGauges: ivi[name] ? { medianDiffPct: ivi[name].medianDiffPct, medianAbsDiffPct: ivi[name].medianAbsDiffPct, years: ivi[name].years } : null })) };
   }
   res.json(districtsMemo);
 });
