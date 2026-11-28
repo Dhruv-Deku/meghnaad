@@ -112,7 +112,7 @@ def variability():
     files = sorted(glob.glob(os.path.join(RAW, 'chirps', 'gujarat_*.npz')))
     if not files:
         print('  variability: no CHIRPS years yet, skipped'); return
-    ratios, years = [], []
+    ratios, years, big_ratios, big_days = [], [], [], 0
     for fpath in files:
         z = np.load(fpath)
         rain, lat, lon, dates = z['rain'] / 10.0, z['lat'], z['lon'], z['dates']
@@ -126,19 +126,25 @@ def variability():
             c = rain[k, ci, cj]
             if c < 10:
                 continue                                    # only real rain days at Chital
+            if c >= 50:
+                big_days += 1                               # a downpour at Chital
             for (i, j) in ring:
                 v = rain[k, i, j]
                 if v >= 0:
                     ratios.append(v / c)
+                    if c >= 50:
+                        big_ratios.append(v / c)
     r = np.array(ratios)
     out = {'source': 'CHIRPS v2.0 daily, 0.05 deg (~5 km), UCSB Climate Hazards Center', 'years': years,
            'definition': 'Monsoon days with >= 10 mm at Chital; compared with every 5 km cell 12-18 km away',
            'pairs': int(r.size),
            'shareUnderHalf': round(float((r < 0.5).mean()) * 100), 'shareOverDouble': round(float((r > 2).mean()) * 100),
            'shareWithin25pct': round(float(((r >= 0.75) & (r <= 1.25)).mean()) * 100),
+           'shareUnderQuarter': round(float((r < 0.25).mean()) * 100, 1),
+           'bigDays': big_days, 'bigDayShareUnderQuarter': round(float((np.array(big_ratios) < 0.25).mean()) * 100, 1) if big_ratios else None,
            'note': 'CHIRPS blends satellite and gauge data and smooths small storms, so real differences are larger.'}
     save('rain-variability.json', out)
-    print(f'  variability ({years}): {out["shareUnderHalf"]}% of nearby cells got under half of Chital\'s rain, {out["shareOverDouble"]}% got over double, only {out["shareWithin25pct"]}% within 25%')
+    print(f'  variability ({len(years)} years): {out["shareWithin25pct"]}% of cells 12-18 km away within 25% of Chital, {out["shareUnderHalf"]}% under half, {out["shareUnderQuarter"]}% under a quarter; downpour days: {big_days}')
 
 
 for fn in (frost, cyclones, gauges, variability):
