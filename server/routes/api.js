@@ -10,6 +10,7 @@ import { runSabha } from '../agents/index.js';
 import { timeMachine } from './timemachine.js';
 import { scoreboard } from '../lib/scoreboard.js';
 import { facts } from '../lib/facts.js';
+import { lightningAt } from '../lib/lightning.js';
 import { villageFacts } from '../lib/villages.js';
 import { searchVillages, searchAll, statesAvailable, osmStates } from '../lib/villages-india.js';
 import { subscribe, broadcast } from '../lib/events.js';
@@ -46,7 +47,7 @@ api.post('/report', (req, res) => {
   const saved = addReport({ farmerId: f.id, date: day, village: place.village, lat: place.lat, lon: place.lon,
     rainMm: report.rainMm, trust, provisional: report.provisional, flags: report.flags });
   Object.assign(report, { id: saved.id, date: day, village: place.village, lat: place.lat, lon: place.lon, villageCandidates: place.candidates,
-    villageFacts: villageFacts(place.village) });
+    villageFacts: villageFacts(place.village), lightning: lightningAt(place.lat, place.lon) });
   broadcast('report', saved);
   res.json({ report, readBack, clarify, crowd: check });
 });
@@ -68,6 +69,13 @@ api.post('/sabha', async (req, res, next) => {
 api.get('/scoreboard', (_req, res) => res.json(scoreboard()));
 api.get('/facts', (_req, res) => res.json(facts()));
 
+// Lightning climate at any point: /api/lightning?lat=21.74&lon=71.23
+api.get('/lightning', (req, res) => {
+  const lat = Number(req.query.lat), lon = Number(req.query.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return res.status(400).json({ error: 'lat and lon are required numbers' });
+  res.json(lightningAt(lat, lon) ?? { error: 'no lightning data for that point' });
+});
+
 // Village search across all states we have (e.g. /api/villages?q=chital or ?q=nashik&state=mh).
 api.get('/villages', (req, res) => {
   const { q, state, district } = req.query;
@@ -84,10 +92,11 @@ api.get('/districts', (_req, res) => {
     const fs = Object.fromEntries((cache('imd-districts.json')?.districts ?? []).map((d) => [d.district, d]));
     const temp = cache('imd-district-temperature.json')?.districts ?? {};
     const ext = cache('imd-district-extremes.json')?.districts ?? {};
-    districtsMemo = { source: 'IMD 0.25 deg gridded rainfall; IMD 1 deg gridded temperature', normalPeriod: '1991-2020',
+    const ltg = cache('lightning-districts.json')?.districts ?? {};
+    districtsMemo = { source: 'IMD 0.25 deg gridded rainfall; IMD 1 deg gridded temperature; NASA TRMM LIS lightning', normalPeriod: '1991-2020',
       districts: Object.entries(normals).map(([name, n]) => ({ district: name, ...n,
         falseStartPct30y: fs[name]?.falseStartPct30y ?? null, severePct30y: fs[name]?.severePct30y ?? null,
-        medianOnsetDaysAfter20May: fs[name]?.medianOnsetDaysAfter20May ?? null, temperature: temp[name] ?? null, rainDays: ext[name] ?? null })) };
+        medianOnsetDaysAfter20May: fs[name]?.medianOnsetDaysAfter20May ?? null, temperature: temp[name] ?? null, rainDays: ext[name] ?? null, lightning: ltg[name] ?? null })) };
   }
   res.json(districtsMemo);
 });

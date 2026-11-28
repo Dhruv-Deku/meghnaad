@@ -120,3 +120,12 @@ Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", questio
 - **`/api/districts`** now also has `temperature` (monthly max/min normals, heat days >= 40 C, cold nights <= 4 C,
   hottest/coldest, warming per decade since 1951) and `rainDays` (IMD categories: rainy >= 2.5 mm, heavy >= 64.5,
   very heavy >= 115.6, extremely heavy >= 204.5 mm per decade; median longest monsoon dry spell; heavy-rain trend).
+
+## v2.6 additions (lightning)
+
+- **`GET /api/lightning?lat=21.74&lon=71.23`** → `{ flashesPerKm2Year, indiaMedian, vsIndia, source }` for any point in
+  India (NASA TRMM LIS 0.1 deg climatology, 1998-2013).
+- `/api/report` → `report.lightning` for the reporting village; `/api/villages` results carry `lightning` (flashes/km2/yr).
+- `/api/districts` → `lightning: { flashesPerKm2Year, maxFlashesPerKm2Year, monthlySharePct[12], seasonMonths,
+  peakMonth, hourlySharePct[24], peakHourLocal, afternoonEveningSharePct, indiaRank }`. Great for the thunder screen:
+  "In your district 85% of lightning strikes between noon and 9 pm, peaking at 2 pm in September."

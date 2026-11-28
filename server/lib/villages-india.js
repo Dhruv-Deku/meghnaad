@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { SERVER_DIR } from './data.js';
 import { villageSoil } from './soil.js';
+import { lightningAt } from './lightning.js';
 
 const DIR = join(SERVER_DIR, 'data', 'cache', 'villages');
 const loaded = new Map();
@@ -60,7 +61,8 @@ export function searchVillages(q, { state: code, district, limit = 10 } = {}) {
     }
   }
   return hits.sort((a, b) => a.rank - b.rank || a.name.length - b.name.length).slice(0, limit)
-    .map(({ rank, ...v }) => ({ ...v, land: landFacts(v.state, v.code, `${v.name}|${v.district}`), soil: villageSoil(v.state, v.code, `${v.name}|${v.district}`) }));
+    .map(({ rank, ...v }) => ({ ...v, land: landFacts(v.state, v.code, `${v.name}|${v.district}`), soil: villageSoil(v.state, v.code, `${v.name}|${v.district}`),
+      lightning: lightningAt(v.lat, v.lon)?.flashesPerKm2Year ?? null }));
 }
 
 // ---------- OpenStreetMap places: every other state, plus names in Indian scripts ----------

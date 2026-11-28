@@ -124,3 +124,11 @@ test('every village gets its own soil, and search works in Indian scripts nation
   assert.equal(searchAll('ಗುಂಡ್ಲುಪೇಟೆ')[0].name, 'Gundlupet');          // Kannada script
   assert.equal(searchAll('Madurai')[0].state, 'Tamil Nadu');           // a state DataMeet doesn't cover
 });
+
+test('lightning climate for any point and every district', async () => {
+  const { lightningAt } = await import('../lib/lightning.js');
+  const chital = lightningAt(21.7402, 71.2268);
+  assert.ok(chital.flashesPerKm2Year > 0 && chital.flashesPerKm2Year < 20);
+  assert.ok(chital.vsIndia < 1);                                       // Saurashtra is below India's median
+  assert.equal(lightningAt(60, 10), null);                             // outside India
+});

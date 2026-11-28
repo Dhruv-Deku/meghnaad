@@ -56,6 +56,13 @@ export function facts() {
   }
   const osm = cache('villages-osm/index.json');
   if (osm) add('osm_places', `Villages and towns searchable in all ${Object.keys(osm.states).length} states and UTs (OpenStreetMap), ${Object.values(osm.states).reduce((a, v) => a + v.withLocalScript, 0)} with names in Indian scripts`, osm.total, 'places', osm.source);
+  const lt = cache('lightning-districts.json');
+  if (lt?.districts?.Amreli) {
+    const a = lt.districts.Amreli;
+    add('lightning_amreli', `Lightning flashes per km² per year over Amreli (India's median district: ${lt.indiaMedianFlashesPerKm2Year}); ${a.afternoonEveningSharePct}% strike between noon and 9 pm, peaking around ${a.peakHourLocal}:00`, a.flashesPerKm2Year, 'flashes/km²/yr', lt.source, lt.note);
+    const top = Object.entries(lt.districts).sort((x, y) => y[1].flashesPerKm2Year - x[1].flashesPerKm2Year)[0];
+    add('lightning_top', `India's most lightning-struck district (${top[0]})`, top[1].flashesPerKm2Year, 'flashes/km²/yr', lt.source);
+  }
   const national = JSON.parse(readFileSync(join(SERVER_DIR, 'data', 'national-facts.json'), 'utf8')).facts;
   memo = { local: out, national, note: 'local facts are computed from cached data; national facts were checked against their sources' };
   return memo;
