@@ -1,6 +1,8 @@
 // Headline facts for the "Why MEGHNAAD" panel and the deck, each computed from cached data
 // with its source. Nothing here is typed in by hand.
-import { cache } from './data.js';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { cache, SERVER_DIR } from './data.js';
 
 let memo;
 const titleCase = (x) => x.charAt(0).toUpperCase() + x.slice(1).toLowerCase();
@@ -37,6 +39,7 @@ export function facts() {
     const crop = Object.values(vf.villages).map((x) => x.croplandPct).filter((x) => x != null).sort((a, b) => a - b);
     add('cropland', 'Median share of cropland across Amreli\'s villages', crop[Math.floor(crop.length / 2)], '%', vf.sources[0]);
   }
-  memo = { generatedFrom: 'server/data/cache', facts: out };
+  const national = JSON.parse(readFileSync(join(SERVER_DIR, 'data', 'national-facts.json'), 'utf8')).facts;
+  memo = { local: out, national, note: 'local facts are computed from cached data; national facts were checked against their sources' };
   return memo;
 }

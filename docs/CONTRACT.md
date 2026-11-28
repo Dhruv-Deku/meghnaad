@@ -89,3 +89,15 @@ Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", questio
   Headline: Friday-Saturday clouds were followed by rain 62% of the time vs 20% after an ordinary Saturday.
 - **`GET /api/events`**: Server-Sent Events. `new EventSource('/api/events')`, listen for `report` events
   (same object as `/api/reports` items) and drop a raindrop live. Use for the "judges' phones join live" moment.
+
+## v2.2 additions
+
+- **`GET /api/facts`** → `{ local: [...], national: [...] }`. Each fact: `{ id, text, value, unit, source, url?, note? }`.
+  `local` facts are computed from our data (Amreli false starts 34% vs India 9%, 27 dry days after the 2015 flood,
+  1 of 33 nearby open-archive gauges still publishing, 35 storms since 1980, 85% median cropland...).
+  `national` facts were checked against their sources (14.6 crore holdings, 51% rainfed, 731 KVKs, NCRB lightning deaths...).
+  Perfect for a "Why MEGHNAAD" panel and the video's opening.
+- **`/api/report` → `report.villageFacts`**: `{ croplandPct, builtPct, elevM, slopeDeg, flatPct }` for the village.
+  The same fields are now properties on every feature in `web/public/amreli-villages.json`, so the map can
+  colour villages by cropland or flatness.
+- **`/api/timemachine` → `storm`**: the depression behind the June 2015 rain (passed 24 km from Chital, NOAA IBTrACS).

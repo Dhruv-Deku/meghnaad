@@ -1,0 +1,26 @@
+{
+  "_note": "National facts for the deck and the 'Why MEGHNAAD' panel, each checked against the cited source on 28 Nov 2026.",
+  "facts": [
+    { "id": "holdings", "text": "Operational farm holdings in India", "value": 146.45, "unit": "million (about 14.6 crore)",
+      "source": "Agriculture Census 2015-16, via Lok Sabha unstarred question AU4403", "url": "https://eparlib.sansad.in/bitstream/123456789/1928985/1/AU4403.pdf" },
+    { "id": "small_marginal", "text": "Share of holdings that are small or marginal (under 2 ha)", "value": 86.21, "unit": "%",
+      "source": "Agriculture Census 2015-16 (reported by Business Standard, 1 Oct 2018)", "url": "https://business-standard.com/article/economy-policy/indian-farm-size-shrank-further-by-6-in-5-years-to-2015-16-census-shows-118100101057_1.html" },
+    { "id": "rainfed_share", "text": "Share of India's net sown area that is rainfed", "value": 51, "unit": "%",
+      "source": "NABARD policy brief on rainfed agriculture (issue 4)", "url": "https://nabard.org/auth/writereaddata/tender/2408230333nab-policy-brief-Issue-no-4.pdf",
+      "note": "Other official estimates go up to about 60% depending on the year and definition." },
+    { "id": "rainfed_gujarat", "text": "Share of Gujarat's net sown area that is rainfed", "value": 58.9, "unit": "%",
+      "source": "ICAR Indian Farming article on rainfed agriculture", "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/163877/59160/452052" },
+    { "id": "rainfed_oilseeds", "text": "Share of India's oilseeds (groundnut is one) grown under rainfed conditions", "value": 69, "unit": "%",
+      "source": "ICAR Indian Farming article on rainfed agriculture", "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/163877/59160/452052" },
+    { "id": "kvks", "text": "Krishi Vigyan Kendras (farm science centres) in India", "value": 731, "unit": "",
+      "source": "ICAR / Ministry of Agriculture (reported by Krishi Jagran, 2025)", "url": "https://krishijagran.com/news/centre-plans-major-push-to-strengthen-731-krishi-vigyan-kendras-nationwide" },
+    { "id": "lightning_2023", "text": "Deaths from lightning in India in 2023", "value": 2558, "unit": "",
+      "source": "NCRB, Accidental Deaths and Suicides in India 2023 (reported by Down To Earth)", "url": "https://www.downtoearth.org.in/natural-disasters/lightning-strikes-took-over-2500-lives-in-2023-ncrb-data" },
+    { "id": "lightning_2022", "text": "Share of 8,060 deaths from forces of nature in 2022 caused by lightning (about 2,880 deaths)", "value": 35.8, "unit": "%",
+      "source": "NCRB, Accidental Deaths and Suicides in India 2022 (reported by Down To Earth)", "url": "https://www.downtoearth.org.in/governance/over-8-000-accidental-deaths-in-2022-due-to-forces-of-nature-35-due-to-lightning-ncrb-93177" },
+    { "id": "traditional_forecasts", "text": "Share of Gujarat's farmers who still depend on traditional rain forecasting", "value": "50-60", "unit": "%",
+      "source": "Prof. P. R. Kanani, Junagadh Agricultural University, quoted in Down To Earth, 'Timeless clues' (2016)", "url": "https://www.downtoearth.org.in/environment/timeless-clues-60202" },
+    { "id": "amreli_2015", "text": "Amreli was the worst-hit district of the June 2015 Gujarat floods (Deep Depression ARB 02); deaths reported in 48 hours", "value": 33, "unit": "",
+      "source": "Gujarat disaster management authority, as cited in the Wikipedia article on the 2015 Gujarat cyclone", "url": "https://en.wikipedia.org/wiki/2015_Gujarat_cyclone" }
+  ]
+}
