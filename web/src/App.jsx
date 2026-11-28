@@ -3,7 +3,9 @@ import { createPortal, flushSync } from 'react-dom';
 import { consoleKeyAction, isTypingTarget, SHORTCUTS } from './shortcuts.js';
 import { STAGES, consoleStage } from './stages.js';
 import ReportCard from './ReportCard.jsx';
-import { getConfig, getReports, isUsingMock, subscribeMock, isMockOff } from './api.js';
+import { getConfig, getReports, isUsingMock, subscribeMock, isMockOff, subscribeEvents } from './api.js';
+import { DEFAULT_LAYER } from './mapLayers.js';
+import VillageSearch, { VillageCard } from './VillageSearch.jsx';
 import { setVoiceConfig, hasRecognition, speak, stopSpeaking, voiceFor } from './voice.js';
 import { friendlyError } from './errors.js';
 import { FARMER } from './farmer.js';
@@ -179,6 +181,16 @@ export default function App() {
     try { return localStorage.getItem('meghnaad-scenario'); } catch { return null; }
   });
   const scenario = pickScenario(config?.scenarios, scenarioId);
+  const [mapLayer, setMapLayerState] = useState(() => {
+    try { return localStorage.getItem('meghnaad-map-layer') ?? DEFAULT_LAYER; } catch { return DEFAULT_LAYER; }
+  });
+  const setMapLayer = (id) => {
+    setMapLayerState(id);
+    try { localStorage.setItem('meghnaad-map-layer', id); } catch { /* storage blocked */ }
+  };
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [village, setVillage] = useState(null);
+  const [mapFocus, setMapFocus] = useState(null);
   const [usingMock, setUsingMock] = useState(isUsingMock());
   const [current, setCurrent] = useState(null); // { report, provisional }
   const [confirmed, setConfirmed] = useState(null);
@@ -233,6 +245,14 @@ export default function App() {
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scenario.date]);
+
+  // Live: every screen hears new reports (GET /api/events). Only this scenario's day is drawn, and never
+  // the report this phone just made (it is already the falling marker).
+  useEffect(() => subscribeEvents((r) => {
+    if (!r || r.lat == null || (r.date && r.date !== scenario.date)) return;
+    if (currentRef.current?.report?.id === r.id) return;
+    setReports((rs) => (rs.some((x) => x.id === r.id) ? rs : [...rs, r]));
+  }), [scenario.date]);
 
   // One marker per call: the full report replaces the provisional missed-call drop.
   const sessionCount = useRef(0);
@@ -496,7 +516,11 @@ export default function App() {
             <h1 id="app-title" className="sr-only">Live console</h1>
             <div className="c4-map">
               <Suspense fallback={<div className="rainmap"><div className="rainmap-frame"><p className="rainmap-loading" role="status">Loading map…</p></div></div>}>
-                <RainMap reports={reports} current={current} farmer={FARMER} dark={dark} padding={wide ? mapPadding : null} />
+                <RainMap
+                  reports={reports} current={current} farmer={FARMER} dark={dark} padding={wide ? mapPadding : null}
+                  layer={mapLayer === 'none' ? null : mapLayer} year={Number(scenario.date.slice(0, 4))}
+                  onLayerChange={setMapLayer} focus={mapFocus}
+                />
               </Suspense>
             </div>
 
@@ -541,6 +565,9 @@ export default function App() {
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M14 4v16" stroke="currentColor" strokeWidth="1.8" /></svg>
               </button>
               <span className="tool-sep" role="separator" />
+              <button type="button" className="tool-btn" aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)} title="Find a village" aria-label="Find a village">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M15 15l5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+              </button>
               {DOCK.map((d) => (
                 <button key={d.id} type="button" className="tool-btn" aria-pressed={tab === d.id} onClick={() => setTab(tab === d.id ? 'map' : d.id)} title={`${d.label} (${d.id === 'tm' ? 'T' : 'H'})`} aria-label={d.label}>
                   {d.icon}
@@ -550,6 +577,17 @@ export default function App() {
                 <kbd>?</kbd>
               </button>
             </div>
+            {searchOpen && (
+              <VillageSearch
+                onClose={() => setSearchOpen(false)}
+                onPick={(v) => {
+                  setSearchOpen(false);
+                  setVillage(v);
+                  setMapFocus({ lat: v.lat, lon: v.lon, zoom: 12, key: Date.now() });
+                  setTab('village');
+                }}
+              />
+            )}
             {helpOpen && (
               <ShortcutCard onClose={() => setHelpOpen(false)}>
                 <Status config={config} usingMock={usingMock} hindiVoice={hindiVoice} />
@@ -581,7 +619,7 @@ export default function App() {
             {tab === 'map' ? (
               current && <div className="glass c4-report"><ReportCard current={current} farmer={FARMER} collapsible /></div>
             ) : (
-              <section className={`glass c4-sheet sheet-${tab}`} aria-label={tab === 'tm' ? 'Time Machine' : 'Thunder distance'}>
+              <section className={`glass c4-sheet sheet-${tab}`} aria-label={tab === 'tm' ? 'Time Machine' : tab === 'village' ? 'Village' : 'Thunder distance'}>
                 <button type="button" className="sheet-close" onClick={() => setTab('map')} aria-label="Close and show the report">
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
                 </button>
@@ -590,7 +628,7 @@ export default function App() {
                     <h2 className="panel-title">Time Machine, June 2015</h2>
                     <TimeMachine active jumpToken={tmJump} />
                   </>
-                ) : <Thunder />}
+                ) : tab === 'village' ? <VillageCard village={village} /> : <Thunder />}
               </section>
             )}
           </section>

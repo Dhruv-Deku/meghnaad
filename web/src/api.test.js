@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { getConfig, postReport, postSabha, getReports, getTimeMachine, getSeries, getVillages, withQuery, isUsingMock, subscribeMock, ApiError } from './api.js';
+import { getConfig, postReport, postSabha, getReports, getTimeMachine, getSeries, getVillages, getDistricts, withQuery, isUsingMock, subscribeMock, ApiError } from './api.js';
 import reportMock from './mock/report.json';
 import missedMock from './mock/report-missed.json';
 import sabhaMock from './mock/sabha.json';
@@ -126,5 +126,18 @@ describe('contract v3 additions', () => {
   it('builds query strings and skips empty values', () => {
     expect(withQuery('/api/series', { district: 'Amreli', year: 2015 })).toBe('/api/series?district=Amreli&year=2015');
     expect(withQuery('/api/reports', { date: undefined })).toBe('/api/reports');
+  });
+});
+
+describe('data loads', () => {
+  it('give the big district table 20 s instead of 4', async () => {
+    vi.stubGlobal('fetch', hangingFetch());
+    const p = getDistricts();
+    let settled = false;
+    p.then(() => { settled = true; }, () => { settled = true; });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(15000);
+    await expect(p).resolves.toHaveProperty('districts');
   });
 });

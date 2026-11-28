@@ -1,10 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { reportsToGeoJSON, markerLngLat, findVillageFeature } from './mapUtils.js';
+import { getDistricts } from './api.js';
+import { DISTRICT_LAYERS, layerById, joinDistricts, scaleFor, fillColorExpr, formatValue } from './mapLayers.js';
 
 const STYLE_URL = { light: 'https://tiles.openfreemap.org/styles/positron', dark: 'https://tiles.openfreemap.org/styles/dark' };
 const SAURASHTRA = [71.2, 21.6];
+const INDIA_VIEW = { center: [79.5, 22.5], zoom: 3.6 };
+
+// India's district boundaries (5 MB) and their numbers load once per page, however often the map mounts.
+let districtData = null;
+function loadDistrictData() {
+  districtData ??= Promise.all([
+    fetch('/india-districts.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    getDistricts().then((d) => d?.districts ?? []).catch(() => []),
+  ]);
+  return districtData;
+}
 const EMPTY_FC = { type: 'FeatureCollection', features: [] };
 
 // The base map is OpenStreetMap data, which draws the Line of Control as a border. We hide its country and
@@ -37,6 +50,14 @@ const FALLBACK_STYLE = {
 
 function addOverlays(map, { reports, villages, india }) {
   applyIndiaBoundary(map);
+  // Districts sit under everything and fade out as the map flies in to the villages.
+  if (!map.getSource('districts')) {
+    map.addSource('districts', { type: 'geojson', data: EMPTY_FC });
+    map.addLayer({ id: 'district-fill', type: 'fill', source: 'districts', maxzoom: 9,
+      paint: { 'fill-color': 'rgba(0,0,0,0)', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.8, 7, 0.5, 8.6, 0] } });
+    map.addLayer({ id: 'district-line', type: 'line', source: 'districts', maxzoom: 9,
+      paint: { 'line-color': 'rgba(110, 118, 114, 0.7)', 'line-width': 0.4, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.6, 8.6, 0] } });
+  }
   if (!map.getSource('india')) {
     map.addSource('india', { type: 'geojson', data: india ?? EMPTY_FC });
     map.addLayer({ id: 'india-fill', type: 'fill', source: 'india', paint: { 'fill-color': '#1f6fd1', 'fill-opacity': 0.03 } });
@@ -44,6 +65,9 @@ function addOverlays(map, { reports, villages, india }) {
   }
   if (!map.getSource('villages')) {
     map.addSource('villages', { type: 'geojson', data: villages ?? EMPTY_FC });
+    // Darker where more of the village is farmland (ESA WorldCover, the croplandPct on each outline).
+    map.addLayer({ id: 'village-fill', type: 'fill', source: 'villages', minzoom: 8.5,
+      paint: { 'fill-color': '#5b6660', 'fill-opacity': ['interpolate', ['linear'], ['coalesce', ['get', 'croplandPct'], 0], 0, 0, 100, 0.2] } });
     map.addLayer({
       id: 'village-lines',
       type: 'line',
@@ -65,7 +89,8 @@ function addOverlays(map, { reports, villages, india }) {
       type: 'circle',
       source: 'reports',
       paint: {
-        'circle-radius': ['*', ['get', 'r'], 1.9],
+        // Sized by rain, and by zoom: small dots over India, full drops over the villages.
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, ['*', ['get', 'r'], 0.4], 6, ['*', ['get', 'r'], 0.85], 9, ['*', ['get', 'r'], 1.9]],
         'circle-color': '#1f6fd1',
         'circle-blur': 1,
         'circle-opacity': ['case', ['==', ['get', 'simulated'], 1], 0.18, 0.3],
@@ -76,7 +101,7 @@ function addOverlays(map, { reports, villages, india }) {
       type: 'circle',
       source: 'reports',
       paint: {
-        'circle-radius': ['get', 'r'],
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, ['*', ['get', 'r'], 0.22], 6, ['*', ['get', 'r'], 0.45], 9, ['get', 'r']],
         'circle-color': '#1f6fd1',
         'circle-opacity': ['case', ['==', ['get', 'simulated'], 1], 0.55, 0.9],
         'circle-stroke-width': ['case', ['==', ['get', 'suspect'], 1], 2.5, ['==', ['get', 'simulated'], 1], 1, 0],
@@ -91,7 +116,7 @@ function addOverlays(map, { reports, villages, india }) {
  * (simulated ones are fainter). The current call's report is ONE marker that falls in from above;
  * the confirmed report replaces the provisional missed-call drop. The matching village outline glows.
  */
-export default function RainMap({ reports, current, farmer, dark = false, padding = null }) {
+export default function RainMap({ reports, current, farmer, dark = false, padding = null, layer = null, year = 2015, onLayerChange, focus = null, onDistrictPick }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
@@ -101,6 +126,17 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
   const [offline, setOffline] = useState(false);
   const [ready, setReady] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [districtSrc, setDistrictSrc] = useState(null);
+  const layerDef = layerById(layer);
+  const joined = useMemo(
+    () => (districtSrc && layerDef ? joinDistricts(districtSrc.geo, districtSrc.api, layerDef, year) : null),
+    [districtSrc, layerDef, year],
+  );
+  const stops = useMemo(() => (joined ? scaleFor(layerDef, joined.values) : []), [joined, layerDef]);
+  const layerRef = useRef(layerDef);
+  layerRef.current = layerDef;
+  const pickRef = useRef(onDistrictPick);
+  pickRef.current = onDistrictPick;
 
   dataRef.current.reports = reports;
   dataRef.current.villages = villages;
@@ -111,8 +147,8 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: dark ? STYLE_URL.dark : STYLE_URL.light,
-      center: SAURASHTRA,
-      zoom: 8.3,
+      center: INDIA_VIEW.center,
+      zoom: INDIA_VIEW.zoom,
       attributionControl: { compact: false, customAttribution: ['© OpenStreetMap contributors', 'India boundary: Survey of India via DataMeet (CC-0)'] },
     });
     mapRef.current = map;
@@ -157,10 +193,33 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
         .setDOMContent(el)
         .addTo(map);
     });
+    // Hover (or tap) a district to read its number; a click also opens its report card when the console offers one.
+    const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'district-tip', offset: 12, maxWidth: '240px' });
+    const showTip = (e) => {
+      const f = e.features?.[0];
+      const L = layerRef.current;
+      if (!f || !L || map.getZoom() > 8.4) { tip.remove(); return; }
+      const el = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = f.properties.district;
+      const val = document.createElement('span');
+      val.textContent = `${L.label}: ${formatValue(L, f.properties.v ?? null)}`;
+      el.append(name, val);
+      tip.setLngLat(e.lngLat).setDOMContent(el).addTo(map);
+    };
+    map.on('mousemove', 'district-fill', showTip);
+    map.on('mouseleave', 'district-fill', () => tip.remove());
+    map.on('click', 'district-fill', (e) => {
+      if (map.getZoom() > 8.4 || map.queryRenderedFeatures(e.point, { layers: ['report-core'] }).length) return;
+      showTip(e);
+      const name = e.features?.[0]?.properties?.district;
+      if (name) pickRef.current?.(name);
+    });
     map.on('mouseenter', 'report-core', () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'report-core', () => { map.getCanvas().style.cursor = ''; });
     map.on('style.load', () => {
       styleLoadedOnce = true;
+      try { map.setProjection({ type: 'globe' }); } catch { /* flat map is fine */ }
       addOverlays(map, dataRef.current);
       setReady((n) => n + 1);
     });
@@ -196,6 +255,27 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
       .catch(() => {});
     return () => { alive = false; };
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    loadDistrictData().then(([geo, api]) => { if (alive && geo?.features) setDistrictSrc({ geo, api }); });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const src = map?.getSource('districts');
+    if (!src) return;
+    src.setData(joined?.fc ?? EMPTY_FC);
+    if (map.getLayer('district-fill')) map.setPaintProperty('district-fill', 'fill-color', fillColorExpr(stops));
+  }, [joined, stops, ready]);
+
+  // A searched village: fly there.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !focus || focus.lat == null) return;
+    map.flyTo({ center: [focus.lon, focus.lat], zoom: focus.zoom ?? 12, speed: 1.2, essential: true });
+  }, [focus]);
 
   useEffect(() => {
     const src = mapRef.current?.getSource('india');
@@ -276,6 +356,23 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
           <span><i className="lg lg-real" /> Farmer report</span>
           <span><i className="lg lg-sim" /> Simulated</span>
           <span><i className="lg lg-suspect" /> Flagged as fake</span>
+        </div>
+        <div className="map-layer">
+          <label className="map-layer-pick">
+            <span className="sr-only">Colour districts by</span>
+            <select value={layer ?? 'none'} onChange={(e) => onLayerChange?.(e.target.value)}>
+              <option value="none">Rain reports only</option>
+              {DISTRICT_LAYERS.map((l) => (
+                <option key={l.id} value={l.id}>{l.byYear && joined?.yearUsed ? `Monsoon ${joined.yearUsed} vs normal` : l.label}</option>
+              ))}
+            </select>
+          </label>
+          {layerDef && stops.length > 1 && (
+            <span className="map-scale" title={layerDef.source}>
+              <span className="map-scale-bar" style={{ background: `linear-gradient(90deg, ${stops.map(([, c]) => c).join(', ')})` }} />
+              <span className="map-scale-ends"><span>{formatValue(layerDef, stops[0][0])}</span><span>{formatValue(layerDef, stops[stops.length - 1][0])}</span></span>
+            </span>
+          )}
         </div>
         <button type="button" className="map-recenter" onClick={recenter}>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" strokeWidth="2" /></svg>

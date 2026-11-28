@@ -21,6 +21,8 @@ import seriesMock from './mock/series.json';
 import ndviMock from './mock/ndvi.json';
 
 export const TIMEOUT_MS = 4000;
+/** Big, one-off data loads (the 2 MB district table) get longer than the call flow's 4 s. */
+export const DATA_TIMEOUT_MS = 20000;
 const KEYLESS_CONFIG = { sarvam: false, llm: false, scenarios: [] };
 /** The day the bundled replay mocks were recorded for (golden path A). */
 export const MOCK_DATE = '2015-06-25';
@@ -67,14 +69,14 @@ export function withQuery(path, params = {}) {
   return s ? `${path}?${s}` : path;
 }
 
-async function fetchJson(path, { method = 'GET', body } = {}) {
+async function fetchJson(path, { method = 'GET', body, timeoutMs = TIMEOUT_MS } = {}) {
   const controller = new AbortController();
   let timer;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => {
       controller.abort();
-      reject(new ApiError(`${path} did not answer within ${TIMEOUT_MS / 1000} s`, { path, kind: 'timeout' }));
-    }, TIMEOUT_MS);
+      reject(new ApiError(`${path} did not answer within ${timeoutMs / 1000} s`, { path, kind: 'timeout' }));
+    }, timeoutMs);
   });
   const request = (async () => {
     let res;
@@ -170,7 +172,7 @@ export function getScoreboard(opts) {
 
 /** GET /api/districts → { source, normalPeriod, districts[] } (offline: Amreli only). */
 export function getDistricts(opts) {
-  return call('/api/districts', undefined, districtsMock, opts);
+  return call('/api/districts', { timeoutMs: DATA_TIMEOUT_MS }, districtsMock, opts);
 }
 
 /** GET /api/villages?q= → village matches in any Indian script. */
@@ -186,18 +188,18 @@ export function getLightning({ lat, lon }, opts) {
 
 /** GET /api/water-storage?district= → monthly GRACE series (cm). */
 export function getWaterStorage(district, opts) {
-  return call(withQuery('/api/water-storage', { district }), undefined, district === 'Amreli' ? waterStorageMock : null, opts);
+  return call(withQuery('/api/water-storage', { district }), { timeoutMs: DATA_TIMEOUT_MS }, district === 'Amreli' ? waterStorageMock : null, opts);
 }
 
 /** GET /api/series?district=&year= → daily IMERG rain and ESA soil moisture, 15 May - 31 Oct. */
 export function getSeries({ district, year }, opts) {
   const fits = district === 'Amreli' && Number(year) === 2015;
-  return call(withQuery('/api/series', { district, year }), undefined, fits ? seriesMock : null, opts);
+  return call(withQuery('/api/series', { district, year }), { timeoutMs: DATA_TIMEOUT_MS }, fits ? seriesMock : null, opts);
 }
 
 /** GET /api/ndvi → MODIS greenness around Amreli, every 16 days 2000-2025. */
 export function getNdvi(opts) {
-  return call('/api/ndvi', undefined, ndviMock, opts);
+  return call('/api/ndvi', { timeoutMs: DATA_TIMEOUT_MS }, ndviMock, opts);
 }
 
 /**

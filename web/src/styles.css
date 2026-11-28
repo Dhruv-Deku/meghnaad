@@ -1585,7 +1585,7 @@ button.scroll-cue:hover { color: var(--ink); }
   .c4-map .rainmap-head { width: fit-content; max-width: calc(100% - var(--l) - var(--r)); }
   .c4-map .legend { flex-wrap: wrap; row-gap: 4px; }
   .c4-rail { top: 132px; right: var(--r); transition: right 0.5s var(--ease); }
-  .c4 .maplibregl-ctrl-top-right { top: 366px; }
+  .c4 .maplibregl-ctrl-top-right { top: 412px; }
   .c4 .shortcut-card { top: 132px; right: calc(var(--r) + 64px); }
 }
 @media (min-width: 1101px) and (max-width: 1300px) {
@@ -1680,3 +1680,49 @@ button, a, select, input, [role='button'] { touch-action: manipulation; -webkit-
 .report-village { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--rule); }
 .report-village h4 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
 .report-village .chips { margin-left: 0; }
+
+/* P2: district layer picker and scale in the map legend card; district tooltip; village search and card */
+.map-layer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-basis: 100%; }
+.map-layer-pick select {
+  min-height: 34px; padding: 0 28px 0 10px; border-radius: 8px; font-size: 14px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); background-color: var(--white); color: var(--ink);
+}
+.map-scale { display: inline-flex; flex-direction: column; gap: 2px; min-width: 150px; }
+.map-scale-bar { display: block; height: 8px; border-radius: 4px; }
+.map-scale-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.district-tip .maplibregl-popup-content { padding: 8px 12px; border-radius: 8px; background: var(--ink); color: var(--white); font-size: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); }
+.district-tip .maplibregl-popup-content div { display: flex; flex-direction: column; gap: 2px; }
+.district-tip .maplibregl-popup-tip { display: none; }
+.village-search {
+  position: absolute; z-index: 12; width: min(360px, calc(100vw - 32px)); padding: 12px; border-radius: 14px;
+  background: var(--white); border: 1px solid var(--rule); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.village-search-head { display: flex; gap: 8px; align-items: center; }
+.village-search input {
+  flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 16px;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); background: var(--paper); color: var(--ink);
+}
+.vs-note { margin: 8px 2px 0; min-height: 1em; font-size: 14px; color: var(--ink-2); }
+.vs-note:empty { display: none; }
+.vs-results { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.vs-results button {
+  width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; min-height: 44px;
+  border: none; border-radius: 8px; background: transparent; text-align: left; transition: background-color 0.15s var(--ease);
+}
+.vs-results button:hover, .vs-results button:focus-visible { background: var(--paper-2); }
+.vs-name { font-weight: 500; color: var(--ink); }
+.vs-meta { font-size: 13px; color: var(--ink-2); }
+.village-card .vc-where { margin: 2px 0 0; color: var(--ink-2); font-size: 15px; }
+.village-card .vc-local { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; font-size: 17px; color: var(--ink); }
+.vc-section { margin-top: 12px; }
+.vc-section h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); text-transform: none; }
+.vc-section .chips { margin-left: 0; }
+@media (min-width: 1101px) and (min-height: 640px) { .c4 .village-search { top: 132px; right: calc(var(--r) + 64px); } }
+@media (max-width: 1100px), (max-height: 639px) { .c4 .village-search { position: relative; order: 1; } }
+/* P2: the legend card wraps: raindrop key and "Back to" on top, the district layer below; solid enough to read over map labels */
+@media (min-width: 1101px) and (min-height: 640px) {
+  .c4-map .rainmap-head { flex-wrap: wrap; white-space: normal; row-gap: 6px; background: color-mix(in srgb, var(--paper) 88%, transparent); }
+  :root[data-theme='dark'] .c4-map .rainmap-head { background: color-mix(in srgb, #0d1116 86%, transparent); }
+}
+.rainmap-head .map-layer { order: 3; }
+.rainmap-head .map-recenter { order: 2; }
