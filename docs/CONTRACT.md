@@ -156,3 +156,8 @@ Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", questio
 - `/api/districts` → `satelliteVsGauges: { medianDiffPct, medianAbsDiffPct, years: { "2015": { imergMm, imdMm, diffPct } } }`.
   Across 17,539 district-monsoons the satellite differed from IMD's gauges by a median 17%, and by over 25% in 35%.
   Amreli: satellite over-counts by a median 27%.
+
+## v3.1 addition
+
+- **`GET /api/series?district=Amreli&year=2015`** → `{ dates (15 May - 31 Oct), rainMm (NASA IMERG, district mean),
+  soilMoisture (ESA CCI, m3/m3), sources }` for Time Machine charts. Rain 2001-2025, soil moisture 2000-2024.

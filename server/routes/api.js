@@ -11,6 +11,8 @@ import { timeMachine } from './timemachine.js';
 import { scoreboard } from '../lib/scoreboard.js';
 import { facts } from '../lib/facts.js';
 import { lightningAt } from '../lib/lightning.js';
+import { soilMoistureAt } from '../lib/soilmoisture.js';
+import { imergAt } from '../lib/imerg.js';
 import { villageFacts } from '../lib/villages.js';
 import { searchVillages, searchAll, statesAvailable, osmStates } from '../lib/villages-india.js';
 import { subscribe, broadcast } from '../lib/events.js';
@@ -68,6 +70,20 @@ api.post('/sabha', async (req, res, next) => {
 
 api.get('/scoreboard', (_req, res) => res.json(scoreboard()));
 api.get('/facts', (_req, res) => res.json(facts()));
+
+// Daily satellite series for one district and year, for Time Machine charts:
+// /api/series?district=Amreli&year=2015  -> { dates, rainMm (IMERG), soilMoisture (ESA CCI) }
+api.get('/series', (req, res) => {
+  const district = String(req.query.district ?? 'Amreli');
+  const year = Number(req.query.year);
+  if (!Number.isInteger(year) || year < 2000 || year > 2026) return res.status(400).json({ error: 'year must be 2000-2026' });
+  const dates = [];
+  for (let t = Date.UTC(year, 4, 15); t <= Date.UTC(year, 9, 31); t += 864e5) dates.push(new Date(t).toISOString().slice(0, 10));
+  res.json({ district, year, dates,
+    rainMm: dates.map((d) => imergAt(district, d)),
+    soilMoisture: dates.map((d) => soilMoistureAt(district, d)?.sm ?? null),
+    sources: { rainMm: 'NASA GPM IMERG Final V07 (district mean)', soilMoisture: 'ESA CCI Soil Moisture v09.2 (district mean, m3/m3)' } });
+});
 
 // Monthly GRACE water-storage series for one district: /api/water-storage?district=Amreli
 api.get('/water-storage', (req, res) => {
