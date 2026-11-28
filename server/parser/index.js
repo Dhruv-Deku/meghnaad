@@ -3,7 +3,7 @@
 // Works with no keys. Every number here comes from the dialect dictionary in lexicon.js.
 import {
   SCRIPT_MAP, NUMBERS, FRACTION_HOURS, HOUR_WORDS, MINUTE_WORDS, INTENSITY, MISSED_CALLS,
-  SEGMENT_SPLIT, NEGATION, WATER, STANDING, DEEP_WATER, DEPTH_UNITS,
+  SEGMENT_SPLIT, NEGATION, WATER, STANDING, DEEP_WATER, FIELD_FULL, DEPTH_UNITS,
   SOIL_DRY, SOIL_SURFACE, SOIL_SATURATED, SOIL_WET,
 } from './lexicon.js';
 
@@ -57,6 +57,7 @@ function depthClass(cm) {
 function waterloggingOf(segments) {
   for (const s of segments) {
     if (DEEP_WATER.test(s) && !NEGATION.test(s)) return true;
+    if (FIELD_FULL.test(s)) return !NEGATION.test(s);
     if (WATER.test(s) && STANDING.test(s)) return !NEGATION.test(s);
   }
   return null;

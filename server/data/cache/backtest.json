@@ -1,0 +1,259 @@
+{
+ "source": "IMD 0.25 deg gridded rainfall (truth) vs Open-Meteo Previous Runs API archived ECMWF IFS 0.25 + NOAA GFS forecasts",
+ "places": 194,
+ "placeYearsWithForecasts": 356,
+ "namedDistricts": [
+  "Amreli",
+  "Rajkot",
+  "Junagadh",
+  "Bhavnagar",
+  "Jamnagar",
+  "Porbandar",
+  "Surendranagar",
+  "Morbi",
+  "Kutch",
+  "Banaskantha",
+  "Botad",
+  "Gir Somnath",
+  "Jodhpur",
+  "Bikaner",
+  "Jaipur",
+  "Beed",
+  "Latur",
+  "Aurangabad",
+  "Akola",
+  "Solapur",
+  "Kalaburagi",
+  "Raichur",
+  "Chitradurga",
+  "Anantapur",
+  "Kurnool",
+  "Mahabubnagar",
+  "Ujjain",
+  "Indore",
+  "Jhansi",
+  "Banda"
+ ],
+ "years": [
+  2024,
+  2025
+ ],
+ "imdDayShift": 1,
+ "leadCorrelation": 0.515,
+ "definitions": {
+  "firstRain": ">= 20 mm IMD rain over 3 days inside the groundnut window 10 Jun - 7 Aug (when the farmer calls)",
+  "ready": ">= 50 mm IMD rain over the 14 days up to the day (crops.json soil rule)",
+  "seedLost": "a run of >= 10 days each < 2.5 mm starting within 20 days after sowing (app false-start definition)",
+  "farmer": "calls on the first sowing rain, waits 3 days while the soil is not ready and 4 days when a dry spell is flagged, sows after at most 2 dry-spell waits",
+  "selection": "rule chosen on 2024 (fewest seeds lost, <= 4 days later than the soil rule alone, <= 2% more unsown), scored on 2025"
+ },
+ "farmerFollowsAdvice": {
+  "first_rain (traditional)": {
+   "2024": {
+    "farmerSeasons": 193,
+    "seedLost": 25,
+    "seedLostPct": 13.0,
+    "neverSowed": 0,
+    "avgDaysLate": 0.0
+   },
+   "2025": {
+    "farmerSeasons": 161,
+    "seedLost": 30,
+    "seedLostPct": 18.6,
+    "neverSowed": 0,
+    "avgDaysLate": 0.0
+   }
+  },
+  "soil_rule_only": {
+   "2024": {
+    "farmerSeasons": 193,
+    "seedLost": 22,
+    "seedLostPct": 11.4,
+    "neverSowed": 2,
+    "avgDaysLate": 3.1
+   },
+   "2025": {
+    "farmerSeasons": 161,
+    "seedLost": 28,
+    "seedLostPct": 17.4,
+    "neverSowed": 2,
+    "avgDaysLate": 5.4
+   }
+  },
+  "history_static (app today)": {
+   "2024": {
+    "farmerSeasons": 193,
+    "seedLost": 20,
+    "seedLostPct": 10.4,
+    "neverSowed": 7,
+    "avgDaysLate": 6.7
+   },
+   "2025": {
+    "farmerSeasons": 161,
+    "seedLost": 26,
+    "seedLostPct": 16.1,
+    "neverSowed": 6,
+    "avgDaysLate": 9.0
+   }
+  },
+  "history_by_date": {
+   "2024": {
+    "farmerSeasons": 193,
+    "seedLost": 20,
+    "seedLostPct": 10.4,
+    "neverSowed": 8,
+    "avgDaysLate": 5.9
+   },
+   "2025": {
+    "farmerSeasons": 161,
+    "seedLost": 25,
+    "seedLostPct": 15.5,
+    "neverSowed": 4,
+    "avgDaysLate": 8.1
+   }
+  },
+  "dry_week_any": {
+   "2024": {
+    "farmerSeasons": 193,
+    "seedLost": 19,
+    "seedLostPct": 9.8,
+    "neverSowed": 4,
+    "avgDaysLate": 4.3
+   },
+   "2025": {
+    "farmerSeasons": 161,
+    "seedLost": 29,
+    "seedLostPct": 18.0,
+    "neverSowed": 3,
+    "avgDaysLate": 6.3
+   }
+  },
+  "dry_week_both": {
+   "2024": {
+    "farmerSeasons": 193,
+    "seedLost": 20,
+    "seedLostPct": 10.4,
+    "neverSowed": 2,
+    "avgDaysLate": 3.3
+   },
+   "2025": {
+    "farmerSeasons": 161,
+    "seedLost": 29,
+    "seedLostPct": 18.0,
+    "neverSowed": 2,
+    "avgDaysLate": 5.5
+   }
+  },
+  "dry5_any": {
+   "2024": {
+    "farmerSeasons": 193,
+    "seedLost": 20,
+    "seedLostPct": 10.4,
+    "neverSowed": 5,
+    "avgDaysLate": 5.6
+   },
+   "2025": {
+    "farmerSeasons": 161,
+    "seedLost": 30,
+    "seedLostPct": 18.6,
+    "neverSowed": 4,
+    "avgDaysLate": 7.6
+   }
+  },
+  "dry5_both": {
+   "2024": {
+    "farmerSeasons": 193,
+    "seedLost": 21,
+    "seedLostPct": 10.9,
+    "neverSowed": 2,
+    "avgDaysLate": 3.6
+   },
+   "2025": {
+    "farmerSeasons": 161,
+    "seedLost": 29,
+    "seedLostPct": 18.0,
+    "neverSowed": 2,
+    "avgDaysLate": 5.9
+   }
+  },
+  "week_under_10mm": {
+   "2024": {
+    "farmerSeasons": 193,
+    "seedLost": 19,
+    "seedLostPct": 9.8,
+    "neverSowed": 3,
+    "avgDaysLate": 3.7
+   },
+   "2025": {
+    "farmerSeasons": 161,
+    "seedLost": 29,
+    "seedLostPct": 18.0,
+    "neverSowed": 2,
+    "avgDaysLate": 5.9
+   }
+  },
+  "week_under_20mm": {
+   "2024": {
+    "farmerSeasons": 193,
+    "seedLost": 19,
+    "seedLostPct": 9.8,
+    "neverSowed": 4,
+    "avgDaysLate": 4.9
+   },
+   "2025": {
+    "farmerSeasons": 161,
+    "seedLost": 31,
+    "seedLostPct": 19.3,
+    "neverSowed": 2,
+    "avgDaysLate": 6.8
+   }
+  }
+ },
+ "chosenRule": "week_under_10mm",
+ "forecastSkill": {
+  "ecmwf_ifs025": {
+   "rainNext3Days": {
+    "n": 47348,
+    "accuracyPct": 78.7,
+    "hitRatePct": 88.5,
+    "falseAlarmPct": 20.5,
+    "observedPct": 62.0
+   },
+   "fullyDryWeek": {
+    "n": 47348,
+    "accuracyPct": 85.8,
+    "hitRatePct": 61.7,
+    "falseAlarmPct": 37.8,
+    "observedPct": 18.8
+   }
+  },
+  "gfs_seamless": {
+   "rainNext3Days": {
+    "n": 47348,
+    "accuracyPct": 76.8,
+    "hitRatePct": 81.0,
+    "falseAlarmPct": 18.5,
+    "observedPct": 62.0
+   },
+   "fullyDryWeek": {
+    "n": 47348,
+    "accuracyPct": 80.2,
+    "hitRatePct": 74.8,
+    "falseAlarmPct": 51.7,
+    "observedPct": 18.8
+   }
+  }
+ },
+ "amreli": [
+  {
+   "year": 2024,
+   "firstRain": "2024-06-16",
+   "seedWouldDieIfSownThatDay": false
+  },
+  {
+   "year": 2025,
+   "firstRain": "2025-06-16",
+   "seedWouldDieIfSownThatDay": false
+  }
+ ]
+}

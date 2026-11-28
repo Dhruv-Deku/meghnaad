@@ -8,7 +8,10 @@ export function speak(ctx, ref, phy) {
   const en = ctx.lang.startsWith('en');
   const n = ctx.farmer.name;
   const crop = ctx.rules.names[en ? 'en' : 'hi'];
-  const risk = phy.dryRiskPct, rc = phy.rainChance3, w = ref.waitDays, t = phy.outlook?.tminC;
+  const risk = phy.decisionRiskPct, hist = phy.dryRiskPct, rc = phy.rainChance3, w = ref.waitDays, t = phy.outlook?.tminC;
+  const fromArchive = phy.decisionBasis === 'forecast_that_day';
+  const onset = phy.usualOnset ? `${Number(phy.usualOnset.slice(8))} ${MONTH[phy.usualOnset.slice(5, 7)]}` : '';
+  const allRuns = risk >= 100;
   const min = ctx.rules.minCumulativeRainMm;
   const month = MONTH[ctx.rules.sowWindow.from.slice(0, 2)];
 
@@ -16,8 +19,12 @@ export function speak(ctx, ref, phy) {
     out_of_season: `${n} bhai, abhi ${crop} bone ka samay nahi hai. Iska mausam ${month} mein shuru hota hai.`,
     window_closed: `${n} bhai, ${crop} bone ka sahi samay nikal gaya hai. Koi aur fasal ke liye KVK se salah lijiye.`,
     soil_not_ready: `${n} bhai, mitti mein abhi nami kam hai. Do hafte mein sirf ${phy.rain14} mm baarish hui, kam se kam ${min} mm chahiye. Teen din ruko, main phir check karunga.`,
-    dry_spell_risk: `${n} bhai, mitti mein nami hai, par agle do hafte mein ${risk} pratishat sookhe ka khatra hai. ${cap(hn(w))} din ruko, main khud call karunga.`,
+    dry_spell_risk: fromArchive
+      ? `${n} bhai, mitti mein nami hai, par us din ${allRuns ? 'dono mausam forecast' : 'ek mausam forecast'} agle saat din sookha dikha ${allRuns ? 'rahe the' : 'raha tha'}. ${cap(hn(w))} din ruko, main khud call karunga.`
+      : `${n} bhai, mitti mein nami hai, par agle do hafte mein ${risk} pratishat sookhe ka khatra hai. ${cap(hn(w))} din ruko, main khud call karunga.`,
     soil_ready_low_risk: `${n} bhai, mitti mein achhi nami hai aur aage sookhe ka khatra kam hai. ${cap(crop)} bo do.`,
+    before_usual_onset: `${n} bhai, mitti mein nami hai, par yahan monsoon aam taur par ${onset} ke aas-paas jamta hai. Usse pehle ki baarish ke baad aksar lamba sookha padta hai. ${cap(hn(w))} din ruko.`,
+    soil_ready_no_forecast: `${n} bhai, mitti mein achhi nami hai, ${crop} bo sakte ho. Par dhyan rahe: pichhle tees saal mein ${hist} pratishat baar pehli baarish ke baad das din sookha pada. Is din ka forecast hamare paas nahi hai.`,
     too_warm_for_early_sowing: `${n} bhai, abhi raatein garam hain. ${cap(hn(w))} din baad ${crop} bona behtar rahega.`,
     rain_expected: ref.advice === 'wait' && ctx.question === 'sow'
       ? `${n} bhai, agle kuch din mein baarish ho sakti hai. ${cap(crop)} abhi mat bo, baarish ke baad bona.`
@@ -37,8 +44,12 @@ export function speak(ctx, ref, phy) {
     out_of_season: `${n}, it is not ${crop} sowing time yet. The season starts in ${month}.`,
     window_closed: `${n}, the sowing window for ${crop} has passed. Ask your KVK about another crop.`,
     soil_not_ready: `${n}, the soil is still too dry: only ${phy.rain14} mm in two weeks, and ${crop} needs at least ${min} mm. Wait three days and I will check again.`,
-    dry_spell_risk: `${n}, the soil is moist, but there is a ${risk} percent chance of a dry spell in the next two weeks. Wait ${w} days, I will call you.`,
+    dry_spell_risk: fromArchive
+      ? `${n}, the soil is moist, but ${allRuns ? 'both forecasts' : 'one of the two forecasts'} made that day showed a dry week ahead. Wait ${w} days, I will call you.`
+      : `${n}, the soil is moist, but there is a ${risk} percent chance of a dry spell in the next two weeks. Wait ${w} days, I will call you.`,
     soil_ready_low_risk: `${n}, the soil is moist and the dry-spell risk is low. You can sow ${crop}.`,
+    before_usual_onset: `${n}, the soil is moist, but the monsoon here usually sets in around ${onset}. Rain before that is often followed by a long dry gap. Wait ${w} days.`,
+    soil_ready_no_forecast: `${n}, the soil is moist, you can sow ${crop}. But in ${hist} percent of the last thirty years, ten dry days followed the first rain. I have no forecast for this day.`,
     too_warm_for_early_sowing: `${n}, nights are still warm. Sow ${crop} in about ${w} days.`,
     rain_expected: ref.advice === 'wait' && ctx.question === 'sow' ? `${n}, rain is likely in the next few days. Sow ${crop} after it.`
       : ref.advice === 'harvest_now' ? `${n}, rain may come within three days. Harvest now if the crop is ready.`

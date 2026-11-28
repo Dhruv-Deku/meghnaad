@@ -1,0 +1,17 @@
+{
+ "source": "NASA GPM IMERG via NASA POWER (heaviest of 2 UTC days, as the agent uses it) vs IMD 0.25 deg gauge grid, Amreli cell",
+ "period": "June-September 2015-2025",
+ "days": 1342,
+ "rainDays": {
+  "gaugeDays": 353,
+  "satelliteSawPct": 87,
+  "satelliteRainOnDryGaugeDayPct": 34
+ },
+ "bigRainDays": {
+  "gaugeDaysOver50mm": 34,
+  "satelliteOver25mmPct": 85,
+  "satelliteOver25mmOnDryGaugeDayPct": 5.9,
+  "medianSatelliteToGaugeRatio": 0.79
+ },
+ "correlation": 0.6
+}

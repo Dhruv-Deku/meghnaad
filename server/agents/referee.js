@@ -41,7 +41,13 @@ export function referee(ctx, { sat, phy, crowd, folk }) {
     }
     if (rules.rainfed) {
       if (!phy.soilReady) return ['wait', 3, 'soil_not_ready', 'Physics'];
-      if (phy.dryRiskPct != null && phy.dryRiskPct >= rules.maxDryRiskPct) return ['wait', 4, 'dry_spell_risk', 'Physics'];
+      // Rain before the usual monsoon start is often followed by a long dry gap (backtest-soil.py).
+      if (phy.usualOnset && date < phy.usualOnset) return ['wait', daysBetween(date, phy.usualOnset), 'before_usual_onset', 'Physics'];
+      // Only a forecast can time sowing. A replay date with no archived forecast gets the history
+      // risk read out, not a wait: as a wait rule it kept most farmers in dry districts from ever
+      // sowing (server/scripts/backtest.py).
+      if (phy.decisionRiskPct != null && phy.decisionRiskPct >= rules.maxDryRiskPct) return ['wait', 4, 'dry_spell_risk', 'Physics'];
+      if (phy.decisionRiskPct == null && phy.dryRiskPct != null) return ['sow', 0, 'soil_ready_no_forecast', 'Physics'];
       return ['sow', 0, 'soil_ready_low_risk', 'Physics'];
     }
     // Irrigated rabi crops: temperature window and rain right after sowing.
@@ -76,7 +82,7 @@ export function referee(ctx, { sat, phy, crowd, folk }) {
   }
 
   // A matching folk saying is recited when it points the same way as the science.
-  const sciDirection = (phy.rainChance3 ?? 0) >= 50 ? 'wet' : rules.rainfed && phy.dryRiskPct >= 50 ? 'dry' : null;
+  const sciDirection = (phy.rainChance3 ?? 0) >= 50 ? 'wet' : rules.rainfed && phy.decisionRiskPct >= 50 ? 'dry' : null;
   const folkAgrees = folk.direction && sciDirection ? folk.direction === sciDirection : null;
   const couplet = folkAgrees && folk.saying?.text ? { text: folk.saying.text, roman: folk.saying.roman, meaning: folk.saying.meaning, poet: folk.saying.poet } : null;
 
@@ -86,6 +92,8 @@ export function referee(ctx, { sat, phy, crowd, folk }) {
   return {
     advice, waitDays, dryRiskPct: rules.rainfed ? phy.dryRiskPct : null, couplet,
     dryRisk14Pct: rules.rainfed ? phy.dryRisk14Pct ?? null : null, forecastThen: phy.forecastThen ?? null,
+    decisionRiskPct: rules.rainfed ? phy.decisionRiskPct ?? null : null, decisionBasis: rules.rainfed ? phy.decisionBasis ?? null : null,
+    usualOnset: rules.rainfed ? phy.usualOnset ?? null : null,
     reason, drivenBy: driver, go: GO.includes(advice), fusedRainMm, folkAgrees,
     warnings: [crowd.verdict === 'rejected' ? 'report_rejected' : null, blight ? 'blight_weather' : null].filter(Boolean),
     rules: rules.rules.map((r) => ({ rule: r.rule, source: r.source, url: r.url })),

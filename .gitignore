@@ -7,3 +7,4 @@ data/*.db
 raw/
 docs/*.pdf
 private/
+__pycache__/

@@ -71,3 +71,9 @@ test('one and a half hours of drizzle, and the village is found in the sentence'
   assert.equal(place.village, 'Chital');
   assert.ok(Math.abs(place.lat - 21.74) < 0.01);
 });
+
+test('"khet bhar gaya" means standing water even without the word paani', () => {
+  assert.equal(parseReport({ text: 'do ghante tez baarish, khet bhar gaya' }).report.waterlogging, true);
+  assert.equal(parseReport({ text: 'ખેતર ભરાયું' }).report.waterlogging, true);
+  assert.equal(parseReport({ text: 'khet nahi bhara' }).report.waterlogging, false);
+});

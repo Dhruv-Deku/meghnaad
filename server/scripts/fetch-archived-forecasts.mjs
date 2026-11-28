@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { archivedForecast } from '../lib/live.js';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'cache', 'archived-forecasts.json');
-const DATES = ['2025-05-22'];                 // replay scenarios from 2024 onward
+const DATES = ['2025-05-22', '2025-06-23', '2025-06-27', '2024-06-25', '2024-06-29']; // replay scenario + dates discussed in docs/CONTRACT.md v3.3, so they replay offline
 const CHITAL = { lat: 21.7402, lon: 71.2268 };
 
 const out = { source: 'Open-Meteo Previous Runs API (archived ECMWF IFS 0.25 and NOAA GFS runs)' };

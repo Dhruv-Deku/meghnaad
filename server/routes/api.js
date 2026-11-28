@@ -13,6 +13,7 @@ import { runSabha } from '../agents/index.js';
 import { timeMachine } from './timemachine.js';
 import { scoreboard } from '../lib/scoreboard.js';
 import { facts } from '../lib/facts.js';
+import { accuracy } from '../lib/accuracy.js';
 import { lightningAt } from '../lib/lightning.js';
 import { soilMoistureAt } from '../lib/soilmoisture.js';
 import { imergAt } from '../lib/imerg.js';
@@ -28,7 +29,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // Ready-made demo stories. "monsoon-2015" replays the real June 2015 Amreli rain; "live"
 // asks today's real question with today's real forecast.
 const scenarios = () => [
-  { id: 'monsoon-2015', label: 'Monsoon replay: Amreli, 25 June 2015', date: '2015-06-25', crop: 'groundnut', question: 'sow', mode: 'replay' },
+  { id: 'monsoon-2015', label: 'Monsoon replay: Amreli, 25 June 2015 (no forecast archive; 27 dry days followed)', date: '2015-06-25', crop: 'groundnut', question: 'sow', mode: 'replay' },
   { id: 'premonsoon-2025', label: 'Replay: pre-monsoon rain, 22 May 2025 (forecasts got it wrong)', date: '2025-05-22', crop: 'groundnut', question: 'sow', mode: 'replay' },
   { id: 'live', label: `Live today: ${todayIST()}`, date: todayIST(), crop: 'jeera', question: 'sow', mode: 'live' },
 ];
@@ -83,6 +84,7 @@ api.post('/sabha', async (req, res, next) => {
 
 api.get('/scoreboard', (_req, res) => res.json(scoreboard()));
 api.get('/facts', (_req, res) => res.json(facts()));
+api.get('/accuracy', (_req, res) => res.json(accuracy()));
 
 // Daily satellite series for one district and year, for Time Machine charts:
 // /api/series?district=Amreli&year=2015  -> { dates, rainMm (IMERG), soilMoisture (ESA CCI) }

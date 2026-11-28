@@ -50,6 +50,8 @@ export const NEGATION = /\b(nahi|nahin|nai|na|nathi|no|not|didn't|didnt|nope)\b/
 export const WATER = /\b(paani|pani|water|jal)\b/;
 export const STANDING = /\b(bhar\w*|ruk\w*|jam\w*|khada|khadu|standing|stood|logged|waterlogged)\b/;
 export const DEEP_WATER = /\b(takhn\w*|ghutn\w*|ghunt\w*|ankle|knee|waterlogged)\b/;
+// "khet bhar gaya" / "khetar bharayu" / "field flooded": the field itself filled up, no water word needed.
+export const FIELD_FULL = /\b(khet|khetar|field|farm)\w* (\w+ )?(bhar\w*|flood\w*|doob\w*|dub\w*)\b/;
 
 // Soil wetness depth words -> centimetres per unit.
 export const DEPTH_UNITS = [

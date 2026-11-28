@@ -182,3 +182,41 @@ Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", questio
 - Crowd agent: a report with no rain amount yet now gets `verdict: "no_amount"` instead of being rejected.
 - Voice flow suggestion: use `/api/stt` + `/api/tts` when `/api/config` says `sarvam: true`, otherwise the
   browser's Web Speech API and speechSynthesis.
+
+## v3.3: measured accuracy, and replays no longer wait on history alone (29 Nov)
+
+We backtested the advice against IMD rain-gauge data (scripts in `server/scripts/`, results in
+`server/data/cache/`). What changed for the frontend:
+
+- **Replay "wait" now needs a forecast made that day.** The old replay rule waited whenever 50% or more of
+  the past 30 monsoons had a false start. That number is the same every day, so the farmer is told to wait
+  forever: 39% of farmers would never have sown (2015-2025, 194 places). Now:
+  - `referee.dryRiskPct` / `dryRisk14Pct` keep their meaning. In replays they are **history**, not a forecast.
+  - **New `referee.decisionRiskPct`**: the risk the decision used. Live: the ensemble risk (same as
+    `dryRiskPct`). Replay from 2024: % of the 2 archived forecasts showing a fully dry week (0, 50 or 100).
+    Replay before 2024: `null` (no forecast archive).
+  - **New `referee.decisionBasis`**: `"ensemble"`, `"forecast_that_day"` or `null`.
+  - **New reason `soil_ready_no_forecast`** (advice `sow`): soil is ready, no forecast exists for that date,
+    and the history risk is read out as a warning. **2015-06-25 now gives this**, not "wait 4 days".
+  - Suggested label: when `decisionBasis` is `null`, show the risk as "History (30 monsoons): 67%",
+    not "Dry-spell risk".
+- **New reason `before_usual_onset`** (advice `wait`, `waitDays` = days to that date): soil is ready, but the
+  date is before the usual monsoon start here. **New `referee.usualOnset`** (`YYYY-MM-DD`): the median onset
+  over the 30 monsoons before that year. This is the one rule the backtest showed helps.
+- **No replay "wait saves the seed" hero day.** We looked for one at Chital and did not find an honest example.
+  On 2025-06-23 one forecast showed a dry week and MEGHNAAD would say wait 4 days, but 30 mm fell at Chital
+  3 days later. The rules that help do so on average across thousands of farmer-seasons, not on one dramatic
+  day. Demo story: 2015 is the problem (storm, farmers sowed, 27 dry days; no forecast existed). Live mode is
+  the product (today's real 15-day ensemble). `/api/accuracy` is the proof.
+- **New `GET /api/accuracy`** → `{ speech, satellite, forecasts, sowingAdvice }`, for an "Is it accurate?" screen.
+  Show the numbers with their notes:
+  - **Speech:** Sarvam saaras:v4 on 100 real recordings (Google FLEURS). Words wrong: Hindi 3.6%,
+    Gujarati 4.5%, Marathi 3.6%, Kannada 8.7%, Telugu 11.7%. These are clean read-aloud sentences, not noisy calls.
+  - **Satellite:** at Amreli, Jun-Sep 2015-2025, NASA IMERG saw rain on 87% of gauge rain days, and over 25 mm on
+    85% of the days the gauges had 50 mm or more.
+  - **Forecasts:** 194 places, 2024-25 monsoons (47,000 forecast days). ECMWF "rain in the next 3 days": right 79%
+    of the time, catches 89% of rain, 21% false alarms. A fully dry week: catches 62%, with 38% false alarms.
+  - **Sowing advice**, 2,086 farmer-seasons, 2015-2025, rule chosen on 1995-2014: seed lost after sowing on the
+    first rain 27.1%; with MEGHNAAD's soil and usual-onset rules 25.0%, about 6 days later on average.
+    7-day forecasts added no measurable gain; the seed-killing dry spells mostly start after day 7.
+- `"khet bhar gaya"` / `"ખેતર ભરાયું"` now sets `waterlogging: true` (no need to say "paani").

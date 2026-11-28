@@ -1,0 +1,122 @@
+{
+ "train": {
+  "0": {
+   "farmerSeasons": 3747,
+   "seedLost": 1480,
+   "seedLostPct": 39.5,
+   "neverSowedPct": 0.0,
+   "avgDaysLate": 0.0
+  },
+  "50": {
+   "farmerSeasons": 3747,
+   "seedLost": 1378,
+   "seedLostPct": 36.8,
+   "neverSowedPct": 3.9,
+   "avgDaysLate": 4.6
+  },
+  "75": {
+   "farmerSeasons": 3747,
+   "seedLost": 1202,
+   "seedLostPct": 32.1,
+   "neverSowedPct": 10.8,
+   "avgDaysLate": 9.1
+  },
+  "100": {
+   "farmerSeasons": 3747,
+   "seedLost": 1033,
+   "seedLostPct": 27.6,
+   "neverSowedPct": 19.0,
+   "avgDaysLate": 12.9
+  },
+  "125": {
+   "farmerSeasons": 3747,
+   "seedLost": 890,
+   "seedLostPct": 23.8,
+   "neverSowedPct": 28.7,
+   "avgDaysLate": 15.9
+  },
+  "50 + established": {
+   "farmerSeasons": 3747,
+   "seedLost": 1298,
+   "seedLostPct": 34.6,
+   "neverSowedPct": 6.8,
+   "avgDaysLate": 6.5
+  },
+  "50 + usual_onset": {
+   "farmerSeasons": 3747,
+   "seedLost": 1289,
+   "seedLostPct": 34.4,
+   "neverSowedPct": 4.6,
+   "avgDaysLate": 6.4
+  }
+ },
+ "test": {
+  "0": {
+   "farmerSeasons": 2086,
+   "seedLost": 565,
+   "seedLostPct": 27.1,
+   "neverSowedPct": 0.0,
+   "avgDaysLate": 0.0
+  },
+  "50": {
+   "farmerSeasons": 2086,
+   "seedLost": 536,
+   "seedLostPct": 25.7,
+   "neverSowedPct": 2.5,
+   "avgDaysLate": 4.4
+  },
+  "75": {
+   "farmerSeasons": 2086,
+   "seedLost": 494,
+   "seedLostPct": 23.7,
+   "neverSowedPct": 7.9,
+   "avgDaysLate": 9.2
+  },
+  "100": {
+   "farmerSeasons": 2086,
+   "seedLost": 473,
+   "seedLostPct": 22.7,
+   "neverSowedPct": 14.7,
+   "avgDaysLate": 13.0
+  },
+  "125": {
+   "farmerSeasons": 2086,
+   "seedLost": 393,
+   "seedLostPct": 18.8,
+   "neverSowedPct": 23.6,
+   "avgDaysLate": 16.2
+  },
+  "50 + history_static (app as built)": {
+   "farmerSeasons": 2086,
+   "seedLost": 193,
+   "seedLostPct": 9.3,
+   "neverSowedPct": 39.0,
+   "avgDaysLate": 3.5
+  },
+  "50 + established": {
+   "farmerSeasons": 2086,
+   "seedLost": 525,
+   "seedLostPct": 25.2,
+   "neverSowedPct": 4.7,
+   "avgDaysLate": 6.9
+  },
+  "50 + usual_onset": {
+   "farmerSeasons": 2086,
+   "seedLost": 521,
+   "seedLostPct": 25.0,
+   "neverSowedPct": 2.5,
+   "avgDaysLate": 5.9
+  }
+ },
+ "source": "IMD 0.25 deg gridded rainfall",
+ "places": 194,
+ "trainYears": "1995-2014",
+ "testYears": "2015-2025",
+ "chosenRule": "50 + usual_onset",
+ "selection": "largest drop in seed loss vs sowing on the first rain on 1995-2014, with <= 5% never sown and <= 10 days average delay",
+ "definitions": {
+  "firstRain": ">= 20 mm over 3 days in 10 Jun - 7 Aug",
+  "ready": ">= X mm over the last 14 days",
+  "seedLost": ">= 10 consecutive days < 2.5 mm starting within 20 days of sowing"
+ }
+}

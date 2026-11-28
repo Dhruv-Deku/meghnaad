@@ -15,14 +15,19 @@ test('dry-run counter and ensemble share', () => {
   assert.deepEqual(memberPct({ a: [ten(0), ten(0), ten(9), ten(0)] }, (s) => longestDryRun(s) >= 10), { pct: 75, n: 4 });
 });
 
-test('groundnut: wet soil but high dry-spell risk -> wait 4 days', () => {
-  const r = referee(ctx('groundnut'), { ...quiet, phy: { soilReady: true, dryRiskPct: 67, soilPct: 100 } });
+test('groundnut: wet soil but a forecast dry spell -> wait 4 days', () => {
+  const r = referee(ctx('groundnut'), { ...quiet, phy: { soilReady: true, dryRiskPct: 67, decisionRiskPct: 100, soilPct: 100 } });
   assert.deepEqual([r.advice, r.waitDays, r.reason], ['wait', 4, 'dry_spell_risk']);
 });
 
-test('groundnut: wet soil and low risk -> sow', () => {
-  const r = referee(ctx('groundnut'), { ...quiet, phy: { soilReady: true, dryRiskPct: 20, soilPct: 90 } });
-  assert.equal(r.advice, 'sow');
+test('groundnut: wet soil and low forecast risk -> sow', () => {
+  const r = referee(ctx('groundnut'), { ...quiet, phy: { soilReady: true, dryRiskPct: 67, decisionRiskPct: 0, soilPct: 90 } });
+  assert.deepEqual([r.advice, r.reason], ['sow', 'soil_ready_low_risk']);
+});
+
+test('history alone never makes a farmer wait: it is read out, the advice is sow', () => {
+  const r = referee(ctx('groundnut'), { ...quiet, phy: { soilReady: true, dryRiskPct: 67, decisionRiskPct: null, soilPct: 100 } });
+  assert.deepEqual([r.advice, r.reason, r.dryRiskPct, r.decisionRiskPct], ['sow', 'soil_ready_no_forecast', 67, null]);
 });
 
 test('groundnut: soil not wet enough -> wait for more rain', () => {
@@ -58,9 +63,9 @@ test('irrigate, spray and frost questions', () => {
 
 test('couplet only when the folk sign points the same way as the science', () => {
   const folk = { direction: 'dry', saying: { text: 'x', roman: 'y', meaning: 'z', poet: 'Ghagh' } };
-  const agree = referee(ctx('groundnut'), { ...quiet, folk, phy: { soilReady: true, dryRiskPct: 70 } });
+  const agree = referee(ctx('groundnut'), { ...quiet, folk, phy: { soilReady: true, dryRiskPct: 70, decisionRiskPct: 100 } });
   assert.equal(agree.couplet.poet, 'Ghagh');
-  const disagree = referee(ctx('groundnut'), { ...quiet, folk: { ...folk, direction: 'wet' }, phy: { soilReady: true, dryRiskPct: 70 } });
+  const disagree = referee(ctx('groundnut'), { ...quiet, folk: { ...folk, direction: 'wet' }, phy: { soilReady: true, dryRiskPct: 70, decisionRiskPct: 100 } });
   assert.equal(disagree.couplet, null);
 });
 
@@ -163,4 +168,11 @@ test('IMERG: district satellite rain for replay days and the satellite-vs-gauge 
   const { cache } = await import('../lib/data.js');
   const v = cache('imerg-vs-imd.json');
   assert.ok(v.shareOver25Pct > 0 && v.shareOver25Pct < 100);
+});
+
+test('rain before the usual monsoon start: wait until then (no hindsight: only earlier years)', async () => {
+  const { usualOnset } = await import('./physics.js');
+  assert.equal(usualOnset('Amreli', 2015), '2015-06-16');          // median of 1985-2014
+  const r = referee(ctx('groundnut', { date: '2015-06-12' }), { ...quiet, phy: { soilReady: true, usualOnset: '2015-06-16', decisionRiskPct: 0 } });
+  assert.deepEqual([r.advice, r.waitDays, r.reason], ['wait', 4, 'before_usual_onset']);
 });

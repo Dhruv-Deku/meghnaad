@@ -17,6 +17,30 @@ const SRC_ERA5 = 'ERA5 reanalysis via Open-Meteo';
 const SRC_SOIL = 'ISRIC SoilGrids 2.0';
 const SRC_IMD = 'IMD 0.25° gridded rainfall, false-start analysis';
 
+// Replay test for "this archived 7-day run shows a dry spell": all 7 days under 2.5 mm, the closest
+// match to the live rule. backtest.py found 7-day runs give no measurable gain in seed saved (the
+// dry spells that kill seed mostly start after day 7), so replays mirror the live rule, nothing more.
+const FORECAST_DRY = (s) => longestDryRun(s) >= 7;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/**
+ * Median monsoon onset (>= 20 mm over 3 days after 20 May, build-imd.py) over the 30 monsoons
+ * before `year`, as YYYY-MM-DD. Waiting for it cut lost sowings from 27.1% to 25.0% on 2015-2025
+ * at 194 places, chosen on 1995-2014 (backtest-soil.py). Other districts use the all-years median.
+ */
+export function usualOnset(district, year) {
+  const amreli = cache('imd-amreli.json');
+  let days = null;
+  if (district === 'Amreli' && amreli) {
+    const o = amreli.years.filter((y) => y.year >= year - 30 && y.year < year && y.onset)
+      .map((y) => (Date.parse(y.onset) - Date.parse(`${y.year}-05-20`)) / 864e5).sort((a, b) => a - b);
+    if (o.length) days = Math.trunc(o.length % 2 ? o[(o.length - 1) / 2] : (o[o.length / 2 - 1] + o[o.length / 2]) / 2);
+  } else {
+    days = Object.values(cache('imd-districts.json')?.districts ?? {}).find((d) => d.district === district)?.medianOnsetDaysAfter20May ?? null;
+  }
+  return days == null ? null : addDays(`${year}-05-20`, days);
+}
+
 /** Longest run of consecutive dry days in a daily series (nulls end a run). */
 export function longestDryRun(days) {
   let best = 0, run = 0;
@@ -64,6 +88,9 @@ export async function physicsAgent(ctx) {
   // contingency plan's 14 days (two weeks under 2.5 mm/day).
   let dryRiskPct = null, dryRisk14Pct = null, rainChance3 = null, rainChance5 = null, members = 0, outlook = null, basis;
   let forecastThen = null;
+  // The number the Referee may act on. Live: the ensemble risk. Replay: only a forecast made that
+  // day; the share of past false starts is shown but never acted on (see FORECAST_DRY above).
+  let decisionRiskPct = null, decisionBasis = null;
   if (mode === 'live') {
     const ens = await ensemble(place.lat, place.lon);
     const from = Math.max(0, ens.dates.indexOf(date));
@@ -73,6 +100,7 @@ export async function physicsAgent(ctx) {
     const wet3 = memberPct(models, (s) => s.slice(0, 3).some((v) => v >= WET_MM));
     const wet5 = memberPct(models, (s) => s.slice(0, 5).some((v) => v >= WET_MM));
     dryRiskPct = dry.pct; dryRisk14Pct = dry14.pct; rainChance3 = wet3.pct; rainChance5 = wet5.pct; members = dry.n;
+    decisionRiskPct = dryRiskPct; decisionBasis = 'ensemble';
     basis = `${members} forecast runs`;
     const src = `${SRC_ENS} (${ens.live ? 'live' : `cached ${ens.fetchedAt?.slice(0, 10)}`})`;
     if (rules.rainfed) {
@@ -107,6 +135,8 @@ export async function physicsAgent(ctx) {
         forecastThen = Object.fromEntries(runs.map(([m, s]) => [m, { weekMm: Math.round(s.reduce((a, b) => a + b, 0) * 10) / 10, dryDays: longestDryRun(s) }]));
         rainChance3 = Math.round((100 * runs.filter(([, s]) => s.slice(0, 3).some((v) => v >= WET_MM)).length) / runs.length);
         rainChance5 = Math.round((100 * runs.filter(([, s]) => s.slice(0, 5).some((v) => v >= WET_MM)).length) / runs.length);
+        decisionRiskPct = Math.round((100 * runs.filter(([, s]) => FORECAST_DRY(s)).length) / runs.length);
+        decisionBasis = 'forecast_that_day';
         for (const [m, f] of Object.entries(forecastThen)) {
           numbers.push({ label: `Forecast made that day: ${MODEL_NAME[m] ?? m}, next 7 days`, value: f.weekMm, unit: 'mm', source: src });
         }
@@ -134,21 +164,29 @@ export async function physicsAgent(ctx) {
     if (fr) numbers.push({ label: 'Past winters with a night at or below 4 °C', value: fr.last30.wintersWithA4CNight, unit: `of ${fr.last30.winters}`, source: `${fr.source}; ${fr.note}` });
   }
 
+  const onset = rules.rainfed ? usualOnset(ctx.farmer.district ?? 'Amreli', Number(date.slice(0, 4))) : null;
+  if (onset) {
+    numbers.push({ label: 'Usual monsoon start here', value: Number(onset.slice(8)), unit: MONTHS[Number(onset.slice(5, 7)) - 1],
+      source: `${SRC_IMD}: median onset (20 mm in 3 days) over the 30 monsoons before ${date.slice(0, 4)}` });
+  }
+
   const soilReady = rules.rainfed ? rain14 >= (rules.minCumulativeRainMm ?? 0) || soilPct >= 60 : soilPct >= 60;
   const verdict = rainChance3 != null && rainChance3 >= 50 ? 'rain_coming'
-    : rules.rainfed && dryRiskPct != null && dryRiskPct >= 50 ? 'dry_spell_likely'
+    : rules.rainfed && decisionRiskPct != null && decisionRiskPct >= 50 ? 'dry_spell_likely'
     : rules.rainfed ? 'stable' : 'dry_and_stable';
   const soilLine = soilPct >= 60 ? `Soil holds water (${soilPct}% full, ${Math.round(rain14)} mm in 14 days).`
     : rules.rainfed ? `Soil is still dry (${soilPct}% full, only ${Math.round(rain14)} mm in 14 days).`
     : `Topsoil is dry (${soilPct}% full), normal for this season; sowing needs irrigation.`;
   const line = [
     soilLine,
-    rules.rainfed && dryRiskPct != null ? `${dryRiskPct}% of ${basis} show a 10-day dry spell (${dryRisk14Pct}% a 14-day one).` : '',
+    rules.rainfed && dryRiskPct != null ? `${dryRiskPct}% of ${basis} show a 10-day dry spell (${dryRisk14Pct}% a 14-day one)${mode === 'replay' ? '; history, not a forecast for this day' : ''}.` : '',
+    rules.rainfed && decisionBasis === 'forecast_that_day' ? `${decisionRiskPct >= 100 ? 'Both' : decisionRiskPct > 0 ? 'One' : 'Neither'} of the 2 forecasts made that day showed a fully dry week.` : '',
     forecastThen ? `Forecasts made that day expected ${Object.entries(forecastThen).map(([m, f]) => `${f.weekMm} mm (${MODEL_NAME[m] ?? m})`).join(' and ')} over the next week.`
       : rainChance3 != null ? `Rain chance in 3 days: ${rainChance3}% (${basis}).` : '',
   ].filter(Boolean).join(' ');
 
-  return { name: 'Physics', verdict, line, numbers, soilPct, soilReady, rain14: Math.round(rain14), dryRiskPct, dryRisk14Pct, rainChance3, rainChance5, forecastThen, outlook, members, awcMm: awc };
+  return { name: 'Physics', verdict, line, numbers, soilPct, soilReady, rain14: Math.round(rain14), dryRiskPct, dryRisk14Pct,
+    decisionRiskPct, decisionBasis, usualOnset: onset, rainChance3, rainChance5, forecastThen, outlook, members, awcMm: awc };
 }
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
