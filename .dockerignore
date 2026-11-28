@@ -1,0 +1,8 @@
+.git
+.env
+.env.*
+raw
+docs/*.pdf
+**/node_modules
+web/dist
+**/*.log
