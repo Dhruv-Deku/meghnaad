@@ -208,7 +208,8 @@ We backtested the advice against IMD rain-gauge data (scripts in `server/scripts
   3 days later. The rules that help do so on average across thousands of farmer-seasons, not on one dramatic
   day. Demo story: 2015 is the problem (storm, farmers sowed, 27 dry days; no forecast existed). Live mode is
   the product (today's real 15-day ensemble). `/api/accuracy` is the proof.
-- **New `GET /api/accuracy`** → `{ speech, satellite, forecasts, sowingAdvice }`, for an "Is it accurate?" screen.
+- **New `GET /api/accuracy`** → `{ speech, satellite, forecasts, sowingAdvice: { firstRain, soilRule, meghnaad, oldReplayRule }, forecastWaiting }`,
+  for an "Is it accurate?" screen. Each result has `seedLostPct`, `neverSowedPct` and `avgDaysLate`.
   Show the numbers with their notes:
   - **Speech:** Sarvam saaras:v4 on 100 real recordings (Google FLEURS). Words wrong: Hindi 3.6%,
     Gujarati 4.5%, Marathi 3.6%, Kannada 8.7%, Telugu 11.7%. These are clean read-aloud sentences, not noisy calls.
