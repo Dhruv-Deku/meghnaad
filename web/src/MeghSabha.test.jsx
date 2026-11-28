@@ -8,7 +8,7 @@ vi.mock('./voice.js', () => ({ speak: vi.fn(() => Promise.resolve()) }));
 
 const { postSabha } = await import('./api.js');
 const { speak } = await import('./voice.js');
-const { default: MeghSabha, adviceTone, adviceLabel, refereeTone, REVEAL_MS } = await import('./MeghSabha.jsx');
+const { default: MeghSabha, adviceTone, adviceLabel, refereeTone, humanVerdict, forecastLine, warningFor, REVEAL_MS } = await import('./MeghSabha.jsx');
 
 const report = { village: 'Chital', rainMm: 15 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -102,5 +102,35 @@ describe('MeghSabha panel', () => {
     render(<MeghSabha report={report} crop="groundnut" question="sow" farmerId="ramesh" onToast={() => {}} />);
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(screen.getByRole('alert').textContent).toMatch(/HTTP 500/);
+  });
+});
+
+describe('Sabha wording (CONTRACT v2)', () => {
+  it('says agent verdicts in plain words', () => {
+    expect(humanVerdict('predicts_wet_season')).toBe('Says a wet season');
+    expect(humanVerdict('rejected')).toBe('Rejected');
+    expect(humanVerdict('no_amount')).toBe('No amount yet');
+    expect(humanVerdict('brand_new_code')).toBe('Brand new code');
+  });
+  it('names the forecast models and their 7-day totals', () => {
+    expect(forecastLine({ ecmwf_ifs025: { weekMm: 18.6, dryDays: 4 }, gfs_seamless: { weekMm: 42.6, dryDays: 3 } })).toBe('ECMWF 18.6 mm, GFS 42.6 mm');
+    expect(forecastLine(null)).toBe('');
+  });
+  it('explains warnings', () => {
+    expect(warningFor('report_rejected')).toMatchObject({ tone: 'danger' });
+    expect(warningFor('blight_weather').text).toMatch(/jeera/);
+  });
+});
+
+describe('Referee card extras', () => {
+  it('shows both dry-spell risks, the fake-report banner, and the sourced rules on Why', async () => {
+    const data = clone(sabhaMock);
+    data.referee.warnings = ['report_rejected'];
+    await mount(data);
+    await tick(700 * (data.agents.length + 1));
+    expect(screen.getByTestId('referee-card').textContent).toContain('40%');
+    expect(screen.getByRole('alert').textContent).toMatch(/Fake report rejected/);
+    fireEvent.click(screen.getByRole('button', { name: /why/i }));
+    expect(screen.getByText(data.referee.rules[0].rule)).toBeTruthy();
   });
 });

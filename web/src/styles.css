@@ -1726,3 +1726,21 @@ button, a, select, input, [role='button'] { touch-action: manipulation; -webkit-
 }
 .rainmap-head .map-layer { order: 3; }
 .rainmap-head .map-recenter { order: 2; }
+
+/* P3: Crowd turns red when it rejects; both risks; forecast; warnings; Kyun? / Why? */
+.agent-icon.agent-crowd.verdict-rejected, .agent-icon.agent-crowd.verdict-doubtful { color: var(--danger); }
+.referee-risk-14 { font-size: 0.85em; opacity: 0.85; }
+.referee-forecast { margin: 6px 0 0; font-size: 15px; }
+.sabha-warning { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; font-size: 15px; font-weight: 500; }
+.sabha-warning.tone-danger { background: var(--danger); color: #fff; }
+.sabha-warning.tone-wait { background: var(--haldi-soft); color: var(--haldi-ink); }
+.referee-why { margin-top: 10px; }
+.why-btn {
+  min-height: 36px; padding: 0 12px; border-radius: 8px; font-size: 15px; font-weight: 500; color: inherit;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent); background: transparent;
+}
+.why-btn:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.why-rules { margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.4; }
+.why-rules p { margin: 0; }
+.why-source { font-size: 13px; opacity: 0.85; }
+.why-source a { color: inherit; }

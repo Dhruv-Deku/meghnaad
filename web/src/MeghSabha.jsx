@@ -36,10 +36,35 @@ export function adviceLabel(referee) {
   return LABELS[advice] ?? String(advice ?? '—').replace(/_/g, ' ').toUpperCase();
 }
 
-const humanVerdict = (v) => {
+// Agent verdict codes from CONTRACT v2 (and B3's no_amount), in short plain words.
+const VERDICTS = {
+  confirms: 'Rain confirmed', sees_less: 'Saw less rain', sees_more: 'Saw more rain', rain_seen: 'Rain seen', dry: 'Saw no rain', no_data: 'No satellite data',
+  dry_spell_likely: 'Dry spell likely', rain_coming: 'Rain coming', stable: 'Weather stable', dry_and_stable: 'Dry and stable',
+  trusted: 'Trusted', doubtful: 'Doubtful', rejected: 'Rejected', neighbours_only: 'Neighbours only', no_reports: 'No reports nearby', no_amount: 'No amount yet',
+  predicts_rain_soon: 'Says rain soon', predicts_wet_season: 'Says a wet season', predicts_dry_season: 'Says a dry season',
+  predicts_good_season: 'Says a good season', predicts_crop_loss: 'Warns of crop loss', predicts_good_rabi: 'Says a good rabi', no_match: 'No saying fits',
+};
+export const humanVerdict = (v) => {
+  if (VERDICTS[v]) return VERDICTS[v];
   const t = String(v ?? '').replace(/_/g, ' ');
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
+
+const MODELS = { ecmwf_ifs025: 'ECMWF', gfs_seamless: 'GFS' };
+/** "ECMWF 18.6 mm, GFS 42.6 mm" from referee.forecastThen (replays from 2024 on). */
+export function forecastLine(ft) {
+  if (!ft || typeof ft !== 'object') return '';
+  return Object.entries(ft)
+    .filter(([, v]) => v?.weekMm != null)
+    .map(([k, v]) => `${MODELS[k] ?? k} ${v.weekMm} mm`)
+    .join(', ');
+}
+
+const WARNINGS = {
+  report_rejected: { tone: 'danger', text: 'Fake report rejected: it contradicts the neighbours, so the Sabha decided without it.' },
+  blight_weather: { tone: 'wait', text: 'Blight weather: humid and warm, the conditions jeera blight needs.' },
+};
+export const warningFor = (code) => WARNINGS[code] ?? { tone: 'wait', text: String(code).replace(/_/g, ' ') };
 
 /** A number with its source: click or tap to see where it came from. */
 export function NumberChip({ n }) {
@@ -76,7 +101,7 @@ function AgentCard({ agent }) {
       transition={{ duration: 0.35, ease: 'easeOut' }}
     >
       <header className="agent-head">
-        <span className={`agent-icon agent-${String(agent.name).toLowerCase()}`}>{Icon ? <Icon /> : null}</span>
+        <span className={`agent-icon agent-${String(agent.name).toLowerCase()} verdict-${agent.verdict}`}>{Icon ? <Icon /> : null}</span>
         <span className="agent-name">{agent.name}</span>
         <span className="agent-verdict">{humanVerdict(agent.verdict)}</span>
       </header>
@@ -90,8 +115,31 @@ function AgentCard({ agent }) {
   );
 }
 
+function Why({ rules }) {
+  const [open, setOpen] = useState(false);
+  if (!rules?.length) return null;
+  return (
+    <div className="referee-why">
+      <button type="button" className="why-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <span lang="hi">Kyun?</span> Why?
+      </button>
+      {open && (
+        <ol className="why-rules">
+          {rules.map((r) => (
+            <li key={r.rule}>
+              <p>{r.rule}</p>
+              <p className="why-source">{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.source}</a> : r.source}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 function RefereeCard({ referee }) {
   const tone = refereeTone(referee);
+  const forecast = forecastLine(referee?.forecastThen);
   return (
     <motion.article
       className={`referee-card tone-${tone}`}
@@ -103,9 +151,13 @@ function RefereeCard({ referee }) {
       <p className="referee-kicker"><RefereeIcon /> Referee's decision</p>
       <p className="referee-advice">{adviceLabel(referee)}</p>
       {referee?.dryRiskPct != null && (
-        <p className="referee-risk">Dry-spell risk <strong>{referee.dryRiskPct}%</strong></p>
+        <p className="referee-risk">Dry-spell risk <strong>{referee.dryRiskPct}%</strong>
+          {referee.dryRisk14Pct != null && <span className="referee-risk-14"> (10 days; the Amreli plan's 14-day rule: <strong>{referee.dryRisk14Pct}%</strong>)</span>}
+        </p>
       )}
+      {forecast && <p className="referee-forecast">Forecast made that day, 7 days: {forecast}</p>}
       {referee?.couplet && <p className="referee-couplet"><em>{referee.couplet}</em></p>}
+      <Why rules={referee?.rules} />
     </motion.article>
   );
 }
@@ -194,6 +246,9 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
       {data?.placeholder && <p className="sabha-note">Placeholder agents: the real ones arrive with backend B2.</p>}
       <div className="sabha-cards">
         {agents.slice(0, Math.min(shown, agents.length)).map((a, i) => <AgentCard key={`${a.name}-${i}`} agent={a} />)}
+        {refereeShown && data.referee?.warnings?.map((w) => (
+          <p key={w} className={`sabha-warning tone-${warningFor(w).tone}`} role="alert">{warningFor(w).text}</p>
+        ))}
         {refereeShown && <div ref={verdictRef} className="verdict-dock"><RefereeCard referee={data.referee} /></div>}
       </div>
       {refereeShown && data.speech?.text && (
