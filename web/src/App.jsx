@@ -625,8 +625,8 @@ export default function App() {
                 </button>
                 {tab === 'tm' ? (
                   <>
-                    <h2 className="panel-title">Time Machine, June 2015</h2>
-                    <TimeMachine active jumpToken={tmJump} />
+                    <h2 className="panel-title">Time Machine, {scenario.date.startsWith('2025') ? 'May 2025' : 'June 2015'}</h2>
+                    <TimeMachine active jumpToken={tmJump} year={scenario.date.startsWith('2025') ? 2025 : 2015} />
                   </>
                 ) : tab === 'village' ? <VillageCard village={village} /> : <Thunder />}
               </section>

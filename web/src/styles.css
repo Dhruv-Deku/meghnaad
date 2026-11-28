@@ -1744,3 +1744,20 @@ button, a, select, input, [role='button'] { touch-action: manipulation; -webkit-
 .why-rules p { margin: 0; }
 .why-source { font-size: 13px; opacity: 0.85; }
 .why-source a { color: inherit; }
+
+/* P4: satellite rain outlines (violet = satellite), storm tick, notes, greenness strip */
+.tm-sat { fill: none; stroke: var(--sat); stroke-width: 1.5; }
+.tm-bar-sat { fill: var(--sat); }
+.lg-sat { background: transparent; box-shadow: inset 0 0 0 2px var(--sat); }
+.lg-sat.lg-fill { background: var(--sat); box-shadow: none; }
+.tm-storm path { fill: var(--ink-2); }
+.tm-notes { margin: 12px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; color: var(--ink); }
+.tm-ndvi { margin: 14px 0 0; }
+.tm-ndvi figcaption { font-size: 15px; font-weight: 500; color: var(--ink); }
+.tm-ndvi svg { display: block; width: 100%; height: auto; margin-top: 6px; }
+.tm-ndvi-year { fill: none; stroke: var(--ink); stroke-width: 2; }
+.tm-ndvi-avg { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.tm-source { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+/* Sheets carry charts and paragraphs: nearly opaque so the map's labels never sit behind the words */
+.c4-sheet.glass { background: color-mix(in srgb, var(--paper) 94%, transparent); }
+:root[data-theme='dark'] .c4-sheet.glass { background: color-mix(in srgb, #0d1116 94%, transparent); }

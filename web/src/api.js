@@ -105,13 +105,13 @@ async function fetchJson(path, { method = 'GET', body, timeoutMs = TIMEOUT_MS } 
 }
 
 /** mock: the fallback value, or null when no bundled answer fits this request (the error is then thrown). */
-async function call(path, init, mock, { alwaysFallback = false } = {}) {
+async function call(path, init, mock, { alwaysFallback = false, allowMock = true } = {}) {
   try {
     const data = await fetchJson(path, init);
     setUsingMock(false);
     return data;
   } catch (err) {
-    if ((isMockOff() && !alwaysFallback) || mock == null) throw err;
+    if ((isMockOff() && !alwaysFallback) || mock == null || !allowMock) throw err;
     setUsingMock(true);
     return clone(mock);
   }

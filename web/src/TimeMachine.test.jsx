@@ -3,8 +3,15 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, act, fireEvent, cleanup } from '@testing-library/react';
 import tm from './mock/timemachine.json';
 
-vi.mock('./api.js', () => ({ getTimeMachine: vi.fn() }));
-const { getTimeMachine } = await import('./api.js');
+import seriesMock from './mock/series.json';
+import ndviMock from './mock/ndvi.json';
+import sabhaMock from './mock/sabha.json';
+
+vi.mock('./api.js', () => ({ getTimeMachine: vi.fn(), getSeries: vi.fn(), getNdvi: vi.fn(), postSabha: vi.fn() }));
+const { getTimeMachine, getSeries, getNdvi, postSabha } = await import('./api.js');
+getSeries.mockResolvedValue(seriesMock);
+getNdvi.mockResolvedValue(ndviMock);
+postSabha.mockResolvedValue(sabhaMock);
 const { default: TimeMachine } = await import('./TimeMachine.jsx');
 
 afterEach(cleanup);
@@ -44,5 +51,17 @@ describe('TimeMachine', () => {
     render(<TimeMachine active={false} />);
     await act(async () => { await Promise.resolve(); });
     expect(getTimeMachine).not.toHaveBeenCalled();
+  });
+});
+
+describe('TimeMachine extras (P4)', () => {
+  it('adds the satellite rain, the storm, the "wetter than" share and the greenness strip', async () => {
+    await mount();
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(document.querySelectorAll('.tm-sat').length).toBeGreaterThan(0);
+    expect(document.querySelector('.tm-notes').textContent).toMatch(/unnamed storm passed 24 km from Chital/);
+    expect(screen.getByText(/wetter than 89% of the previous 15 years/)).toBeTruthy();
+    expect(document.querySelector('.tm-ndvi')).toBeTruthy();
+    expect(postSabha).toHaveBeenCalledWith(expect.objectContaining({ date: '2015-07-10' }), { allowMock: false });
   });
 });

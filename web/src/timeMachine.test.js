@@ -48,3 +48,35 @@ describe('time machine helpers', () => {
     expect(summaryText(null)).toBe('');
   });
 });
+
+import series from './mock/series.json';
+import ndvi from './mock/ndvi.json';
+import sabha from './mock/sabha.json';
+import { seriesByDate, wetterShare, ndviCompare, stormLine, rainAfter } from './timeMachine.js';
+
+describe('P4 helpers', () => {
+  it('indexes the satellite series by date', () => {
+    const m = seriesByDate(series);
+    expect(m.get('2015-05-15')).toHaveProperty('rainMm');
+    expect(m.size).toBe(series.dates.length);
+  });
+  it('reads the Physics agent\'s "wetter than" share', () => {
+    expect(wetterShare(sabha)).toEqual({ pct: 89, years: 15 });
+    expect(wetterShare({ agents: [] })).toBe(null);
+  });
+  it('compares a year\'s greenness with the other years at the same dates', () => {
+    const { points, julyPct } = ndviCompare(ndvi, 2015);
+    expect(points.length).toBeGreaterThan(5);
+    expect(points.every((p) => p.avg > 0)).toBe(true);
+    expect(typeof julyPct).toBe('number');
+  });
+  it('describes the storm', () => {
+    expect(stormLine(tm.storm)).toBe('An unnamed storm passed 24 km from Chital on 23 June (NOAA IBTrACS)');
+    expect(stormLine(null)).toBe('');
+  });
+  it('totals the rain over the days after a date', () => {
+    const s = { dates: ['2025-05-22', '2025-05-23', '2025-05-24', '2025-05-30'], rainMm: [2, 10, 0, 9] };
+    expect(rainAfter(s, '2025-05-22', 7)).toBe(10);
+    expect(rainAfter(s, '2025-05-22', 8)).toBe(19);
+  });
+});
