@@ -1665,3 +1665,12 @@ button.scroll-cue:hover { color: var(--ink); }
 }
 button, a, select, input, [role='button'] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .lang-select select { background-color: var(--white); color: var(--ink); }
+
+/* P0: the scenario picker, in the top bar on the console */
+.scenario-pick select {
+  max-width: 300px; min-height: 40px; padding: 0 32px 0 12px; border-radius: 10px; font-size: 15px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); background-color: var(--white); color: var(--ink);
+  text-overflow: ellipsis;
+}
+.scenario-pick select:disabled { opacity: 0.6; }
+@media (max-width: 700px) { .scenario-pick select { max-width: 160px; font-size: 14px; } }

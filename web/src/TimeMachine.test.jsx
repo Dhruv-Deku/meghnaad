@@ -19,15 +19,16 @@ describe('TimeMachine', () => {
   it('opens on the false-start day with the WAIT verdict', async () => {
     await mount();
     const slider = screen.getByRole('slider', { name: /day/i });
-    expect(slider.value).toBe('3');
-    expect(slider.getAttribute('aria-valuetext')).toBe('25 June 2015, 0 mm');
+    expect(slider.value).toBe(String(tm.days.findIndex((d) => d.date === '2015-06-26')));
+    expect(slider.getAttribute('aria-valuetext')).toBe('26 June 2015, 0 mm');
     expect(screen.getByText('MEGHNAAD would have said: WAIT')).toBeTruthy();
   });
 
   it('moving the slider shows that day and drops the verdict', async () => {
     await mount();
-    fireEvent.change(screen.getByRole('slider', { name: /day/i }), { target: { value: '2' } });
-    expect(screen.getByText('MEGHNAAD that day: sow?')).toBeTruthy();
+    const sowDay = tm.days.findIndex((d) => d.date === '2015-06-24');
+    fireEvent.change(screen.getByRole('slider', { name: /day/i }), { target: { value: String(sowDay) } });
+    expect(screen.getByText('MEGHNAAD that day: sow')).toBeTruthy();
     expect(screen.queryByText('MEGHNAAD would have said: WAIT')).toBeNull();
   });
 

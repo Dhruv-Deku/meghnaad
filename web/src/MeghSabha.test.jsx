@@ -8,7 +8,7 @@ vi.mock('./voice.js', () => ({ speak: vi.fn(() => Promise.resolve()) }));
 
 const { postSabha } = await import('./api.js');
 const { speak } = await import('./voice.js');
-const { default: MeghSabha, adviceTone, adviceLabel, REVEAL_MS } = await import('./MeghSabha.jsx');
+const { default: MeghSabha, adviceTone, adviceLabel, refereeTone, REVEAL_MS } = await import('./MeghSabha.jsx');
 
 const report = { village: 'Chital', rainMm: 15 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -39,6 +39,15 @@ describe('adviceTone / adviceLabel', () => {
     expect(adviceLabel({ advice: 'wait', waitDays: null })).toBe('WAIT');
     expect(adviceLabel({ advice: 'sow' })).toBe('SOW');
     expect(adviceLabel({ advice: 'dont_spray' })).toBe("DON'T SPRAY");
+    expect(adviceLabel({ advice: 'too_late' })).toBe('TOO LATE TO SOW');
+    expect(adviceLabel({ advice: 'no_frost' })).toBe('NO FROST EXPECTED');
+    expect(adviceLabel({ advice: 'some_new_code' })).toBe('SOME NEW CODE');
+  });
+
+  it('takes the colour from referee.go when the server sends it', () => {
+    expect(refereeTone({ advice: 'no_frost', go: true })).toBe('go');
+    expect(refereeTone({ advice: 'sow', go: false })).toBe('wait');
+    expect(refereeTone({ advice: 'irrigate' })).toBe('go');
   });
 });
 
@@ -63,7 +72,7 @@ describe('MeghSabha panel', () => {
     await tick(700);
     const referee = screen.getByTestId('referee-card');
     expect(referee.textContent).toContain('WAIT 4 DAYS');
-    expect(referee.textContent).toContain('70%');
+    expect(referee.textContent).toContain('67%');
     expect(referee.className).toContain('tone-wait');
     expect(speak).toHaveBeenCalledWith(sabhaMock.speech.text, 'hi-IN');
   });
@@ -71,7 +80,7 @@ describe('MeghSabha panel', () => {
   it('clicking a number chip shows its source', async () => {
     await mount(clone(sabhaMock));
     await tick(700);
-    fireEvent.click(screen.getByRole('button', { name: /18 mm/ }));
+    fireEvent.click(screen.getByRole('button', { name: /126\.9 mm/ }));
     expect(screen.getByRole('tooltip').textContent).toContain('NASA GPM IMERG via NASA POWER');
   });
 

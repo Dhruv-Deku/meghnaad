@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { getConfig, postReport, postSabha, getReports, getTimeMachine, isUsingMock, subscribeMock, ApiError } from './api.js';
+import { getConfig, postReport, postSabha, getReports, getTimeMachine, getSeries, getVillages, withQuery, isUsingMock, subscribeMock, ApiError } from './api.js';
 import reportMock from './mock/report.json';
 import missedMock from './mock/report-missed.json';
 import sabhaMock from './mock/sabha.json';
@@ -18,10 +18,10 @@ afterEach(() => {
 });
 
 describe('mock fallback', () => {
-  it('postReport falls back to mock/report.json when the server hangs for 3 s', async () => {
+  it('postReport falls back to mock/report.json when the server hangs for 4 s', async () => {
     vi.stubGlobal('fetch', hangingFetch());
     const p = postReport({ farmerId: 'ramesh', text: 'aadha ghanta tez hui', missedCalls: 2, lang: 'hi-IN' });
-    await vi.advanceTimersByTimeAsync(3000);
+    await vi.advanceTimersByTimeAsync(4000);
     await expect(p).resolves.toEqual(reportMock);
     expect(isUsingMock()).toBe(true);
   });
@@ -38,7 +38,7 @@ describe('mock fallback', () => {
     vi.stubGlobal('fetch', hangingFetch());
     const p = postReport({ farmerId: 'ramesh', text: 'x', lang: 'hi-IN' });
     const assertion = expect(p).rejects.toBeInstanceOf(ApiError);
-    await vi.advanceTimersByTimeAsync(3000);
+    await vi.advanceTimersByTimeAsync(4000);
     await assertion;
   });
 
@@ -76,24 +76,55 @@ describe('mock fallback', () => {
   it('getTimeMachine falls back on HTTP 500', async () => {
     vi.stubGlobal('fetch', vi.fn(() => jsonResponse({ error: 'x' }, 500)));
     const tm = await getTimeMachine();
-    expect(tm.falseStart).toEqual({ sowDate: '2015-06-25', dryDays: 27 });
+    expect(tm.falseStart).toMatchObject({ sowDate: '2015-06-26', dryDays: 27 });
   });
 });
 
 describe('getConfig', () => {
   it('yields {sarvam:false, llm:false} on HTTP 501', async () => {
     vi.stubGlobal('fetch', vi.fn(() => jsonResponse({ error: 'key not set' }, 501)));
-    await expect(getConfig()).resolves.toEqual({ sarvam: false, llm: false });
+    await expect(getConfig()).resolves.toMatchObject({ sarvam: false, llm: false });
   });
 
   it('yields {sarvam:false, llm:false} on a network error, even with ?mock=off', async () => {
     vi.stubGlobal('location', { search: '?mock=off' });
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('down'))));
-    await expect(getConfig()).resolves.toEqual({ sarvam: false, llm: false });
+    await expect(getConfig()).resolves.toMatchObject({ sarvam: false, llm: false });
   });
 
   it('passes through the server answer', async () => {
     vi.stubGlobal('fetch', vi.fn(() => jsonResponse({ sarvam: true, llm: false })));
-    await expect(getConfig()).resolves.toEqual({ sarvam: true, llm: false });
+    await expect(getConfig()).resolves.toMatchObject({ sarvam: true, llm: false, scenarios: [] });
+  });
+});
+
+describe('contract v3 additions', () => {
+  it('sends the scenario date on POST /api/report and /api/sabha', async () => {
+    const fetchMock = vi.fn(() => jsonResponse({}));
+    vi.stubGlobal('fetch', fetchMock);
+    await postReport({ farmerId: 'ramesh', missedCalls: 3, lang: 'hi-IN', date: '2015-06-25' });
+    await postSabha({ farmerId: 'ramesh', crop: 'groundnut', question: 'sow', date: '2015-06-25' });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).date).toBe('2015-06-25');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ farmerId: 'ramesh', crop: 'groundnut', question: 'sow', date: '2015-06-25' });
+  });
+
+  it('asks /api/reports for the scenario day', async () => {
+    const fetchMock = vi.fn(() => jsonResponse([]));
+    vi.stubGlobal('fetch', fetchMock);
+    await getReports({ date: '2015-06-25' });
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/reports?date=2015-06-25');
+  });
+
+  it('never answers a different question with a mock', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('down'))));
+    await expect(getSeries({ district: 'Amreli', year: 2015 })).resolves.toHaveProperty('rainMm');
+    await expect(getSeries({ district: 'Amreli', year: 2025 })).rejects.toBeInstanceOf(ApiError);
+    await expect(getVillages('Gundlupet')).rejects.toBeInstanceOf(ApiError);
+    await expect(getReports({ date: '2025-05-22' })).resolves.toEqual([]);
+  });
+
+  it('builds query strings and skips empty values', () => {
+    expect(withQuery('/api/series', { district: 'Amreli', year: 2015 })).toBe('/api/series?district=Amreli&year=2015');
+    expect(withQuery('/api/reports', { date: undefined })).toBe('/api/reports');
   });
 });

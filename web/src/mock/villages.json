@@ -1,0 +1,452 @@
+[
+ {
+  "state": "gj",
+  "name": "Chital",
+  "district": "Amreli",
+  "sub": "Amreli",
+  "code": "2413000500921300",
+  "lat": 21.7402,
+  "lon": 71.2268,
+  "land": {
+   "croplandPct": 94,
+   "builtPct": 3,
+   "elevM": 157,
+   "slopeDeg": 0.59,
+   "flatPct": 55
+  },
+  "soil": {
+   "village": "Chital",
+   "district": "Amreli",
+   "texture": "clay loam",
+   "clayPct": 30.5,
+   "sandPct": 38.5,
+   "siltPct": 31,
+   "organicCarbonPct": 0.91,
+   "fieldCapacityPct": 32.1,
+   "wiltingPointPct": 19,
+   "awcMm": 39
+  },
+  "lightning": 5.9,
+  "source": "datameet"
+ },
+ {
+  "state": "gj",
+  "name": "Chitali",
+  "district": "Navsari",
+  "sub": "Chikhli",
+  "code": "2424000401790800",
+  "lat": 20.8931,
+  "lon": 73.1554,
+  "land": {
+   "croplandPct": 24,
+   "builtPct": 0,
+   "elevM": 38,
+   "slopeDeg": 3.4,
+   "flatPct": 6
+  },
+  "soil": {
+   "village": "Chitali",
+   "district": "Navsari",
+   "texture": "clay loam",
+   "clayPct": 35.1,
+   "sandPct": 39.4,
+   "siltPct": 25.5,
+   "organicCarbonPct": 1.21,
+   "fieldCapacityPct": 34.5,
+   "wiltingPointPct": 21.8,
+   "awcMm": 38
+  },
+  "lightning": 6.7,
+  "source": "datameet"
+ },
+ {
+  "state": "ka",
+  "name": "Chitali",
+  "district": "Gulbarga",
+  "sub": "Aland",
+  "code": null,
+  "lat": 17.6344,
+  "lon": 76.5878,
+  "land": {
+   "croplandPct": 97,
+   "builtPct": 1,
+   "elevM": 561,
+   "slopeDeg": 1.23,
+   "flatPct": 13
+  },
+  "soil": {
+   "village": "Chitali",
+   "district": "Gulbarga",
+   "texture": "clay loam",
+   "clayPct": 36.7,
+   "sandPct": 35,
+   "siltPct": 28.3,
+   "organicCarbonPct": 0.97,
+   "fieldCapacityPct": 35.6,
+   "wiltingPointPct": 22.5,
+   "awcMm": 39
+  },
+  "lightning": 7.5,
+  "source": "datameet"
+ },
+ {
+  "state": "mh",
+  "name": "Chitali",
+  "district": "Nanded",
+  "sub": "Loha",
+  "code": "275110410702020900",
+  "lat": 18.9567,
+  "lon": 77.0741,
+  "land": {
+   "croplandPct": 92,
+   "builtPct": 1,
+   "elevM": 408,
+   "slopeDeg": 1.66,
+   "flatPct": 9
+  },
+  "soil": {
+   "village": "Chitali",
+   "district": "Nanded",
+   "texture": "clay",
+   "clayPct": 40.9,
+   "sandPct": 32.1,
+   "siltPct": 26.9,
+   "organicCarbonPct": 0.95,
+   "fieldCapacityPct": 37.8,
+   "wiltingPointPct": 24.8,
+   "awcMm": 39
+  },
+  "lightning": 5.5,
+  "source": "datameet"
+ },
+ {
+  "state": "mh",
+  "name": "Chitali",
+  "district": "Satara",
+  "sub": "Khatav",
+  "code": "275270426003832300",
+  "lat": 17.4131,
+  "lon": 74.4907,
+  "land": {
+   "croplandPct": 69,
+   "builtPct": 3,
+   "elevM": 670,
+   "slopeDeg": 1.48,
+   "flatPct": 8
+  },
+  "soil": {
+   "village": "Chitali",
+   "district": "Satara",
+   "texture": "clay loam",
+   "clayPct": 39.8,
+   "sandPct": 36.7,
+   "siltPct": 23.5,
+   "organicCarbonPct": 0.91,
+   "fieldCapacityPct": 36.8,
+   "wiltingPointPct": 24.2,
+   "awcMm": 38
+  },
+  "lightning": 8.4,
+  "source": "datameet"
+ },
+ {
+  "state": "mh",
+  "name": "Chitale",
+  "district": "Kolhapur",
+  "sub": "Ajra",
+  "code": "275300429204273600",
+  "lat": 16.0468,
+  "lon": 74.2131,
+  "land": {
+   "croplandPct": 9,
+   "builtPct": 0,
+   "elevM": 858,
+   "slopeDeg": 7.06,
+   "flatPct": 0
+  },
+  "soil": {
+   "village": "Chitale",
+   "district": "Kolhapur",
+   "texture": "clay loam",
+   "clayPct": 33,
+   "sandPct": 41.1,
+   "siltPct": 25.9,
+   "organicCarbonPct": 1.84,
+   "fieldCapacityPct": 34,
+   "wiltingPointPct": 21.1,
+   "awcMm": 39
+  },
+  "lightning": 3.8,
+  "source": "datameet"
+ },
+ {
+  "state": "mh",
+  "name": "Chitali",
+  "district": "Ahmadnagar",
+  "sub": "Rahata",
+  "code": "275220420403243700",
+  "lat": 19.6812,
+  "lon": 74.6253,
+  "land": {
+   "croplandPct": 79,
+   "builtPct": 3,
+   "elevM": 522,
+   "slopeDeg": 1.09,
+   "flatPct": 15
+  },
+  "soil": {
+   "village": "Chitali",
+   "district": "Ahmadnagar",
+   "texture": "clay",
+   "clayPct": 45.3,
+   "sandPct": 28,
+   "siltPct": 26.7,
+   "organicCarbonPct": 0.81,
+   "fieldCapacityPct": 40,
+   "wiltingPointPct": 27.2,
+   "awcMm": 39
+  },
+  "lightning": 2.4,
+  "source": "datameet"
+ },
+ {
+  "state": "mh",
+  "name": "Chitali",
+  "district": "Ahmadnagar",
+  "sub": "Pathardi",
+  "code": "275220420803279900",
+  "lat": 19.2647,
+  "lon": 75.1318,
+  "land": {
+   "croplandPct": 86,
+   "builtPct": 1,
+   "elevM": 504,
+   "slopeDeg": 0.96,
+   "flatPct": 19
+  },
+  "soil": {
+   "village": "Chitali",
+   "district": "Ahmadnagar",
+   "texture": "clay",
+   "clayPct": 47,
+   "sandPct": 23.6,
+   "siltPct": 29.3,
+   "organicCarbonPct": 0.8,
+   "fieldCapacityPct": 41,
+   "wiltingPointPct": 28,
+   "awcMm": 39
+  },
+  "lightning": 5.1,
+  "source": "datameet"
+ },
+ {
+  "state": "or",
+  "name": "Chitalo",
+  "district": "Jajapur",
+  "sub": "Jajapur",
+  "code": "2113000502127400",
+  "lat": 20.8079,
+  "lon": 86.3587,
+  "land": {
+   "croplandPct": 86,
+   "builtPct": 1,
+   "elevM": 9,
+   "slopeDeg": 1.13,
+   "flatPct": 63
+  },
+  "soil": {
+   "village": "Chitalo",
+   "district": "Jajapur",
+   "texture": "clay",
+   "clayPct": 41,
+   "sandPct": 21.5,
+   "siltPct": 37.5,
+   "organicCarbonPct": 1.77,
+   "fieldCapacityPct": 39,
+   "wiltingPointPct": 25,
+   "awcMm": 42
+  },
+  "lightning": 21.8,
+  "source": "datameet"
+ },
+ {
+  "state": "gj",
+  "name": "Chitalda",
+  "district": "Surat",
+  "sub": "Umarpada",
+  "code": "2422000301634500",
+  "lat": 21.4675,
+  "lon": 73.4124,
+  "land": {
+   "croplandPct": 57,
+   "builtPct": 0,
+   "elevM": 163,
+   "slopeDeg": 4.98,
+   "flatPct": 1
+  },
+  "soil": {
+   "village": "Chitalda",
+   "district": "Surat",
+   "texture": "clay loam",
+   "clayPct": 37,
+   "sandPct": 33,
+   "siltPct": 30,
+   "organicCarbonPct": 1.08,
+   "fieldCapacityPct": 36,
+   "wiltingPointPct": 22.7,
+   "awcMm": 40
+  },
+  "lightning": 0.9,
+  "source": "datameet"
+ },
+ {
+  "state": "gj",
+  "name": "Chitaliya",
+  "district": "Rajkot",
+  "sub": "Jasdan",
+  "code": "2409000900675600",
+  "lat": 22.0369,
+  "lon": 71.1534,
+  "land": {
+   "croplandPct": 83,
+   "builtPct": 2,
+   "elevM": 190,
+   "slopeDeg": 1.72,
+   "flatPct": 31
+  },
+  "soil": {
+   "village": "Chitaliya",
+   "district": "Rajkot",
+   "texture": "clay loam",
+   "clayPct": 29.4,
+   "sandPct": 37.8,
+   "siltPct": 32.8,
+   "organicCarbonPct": 0.69,
+   "fieldCapacityPct": 31.4,
+   "wiltingPointPct": 18.2,
+   "awcMm": 39
+  },
+  "lightning": 0,
+  "source": "datameet"
+ },
+ {
+  "state": "or",
+  "name": "Chitalpur",
+  "district": "Khorda",
+  "sub": "Balipatna",
+  "code": "2117000802795300",
+  "lat": 20.1264,
+  "lon": 85.8828,
+  "land": {
+   "croplandPct": 35,
+   "builtPct": 1,
+   "elevM": 13,
+   "slopeDeg": 3.51,
+   "flatPct": 19
+  },
+  "soil": {
+   "village": "Chitalpur",
+   "district": "Khorda",
+   "texture": "clay loam",
+   "clayPct": 34.9,
+   "sandPct": 30.8,
+   "siltPct": 34.3,
+   "organicCarbonPct": 1.24,
+   "fieldCapacityPct": 35.5,
+   "wiltingPointPct": 21.6,
+   "awcMm": 42
+  },
+  "lightning": 12,
+  "source": "datameet"
+ },
+ {
+  "state": "or",
+  "name": "Chitalpur",
+  "district": "Anugul",
+  "sub": "Kaniha",
+  "code": "2115000402409700",
+  "lat": 20.9924,
+  "lon": 85.0365,
+  "land": {
+   "croplandPct": 20,
+   "builtPct": 2,
+   "elevM": 109,
+   "slopeDeg": 2.27,
+   "flatPct": 4
+  },
+  "soil": {
+   "village": "Chitalpur",
+   "district": "Anugul",
+   "texture": "clay loam",
+   "clayPct": 37.2,
+   "sandPct": 37.6,
+   "siltPct": 25.2,
+   "organicCarbonPct": 1.04,
+   "fieldCapacityPct": 35.5,
+   "wiltingPointPct": 22.9,
+   "awcMm": 38
+  },
+  "lightning": 29,
+  "source": "datameet"
+ },
+ {
+  "state": "or",
+  "name": "Chitalpur",
+  "district": "Dhenkanal",
+  "sub": "Gandia (P)",
+  "code": "2114001002344400",
+  "lat": 20.8483,
+  "lon": 85.8575,
+  "land": {
+   "croplandPct": 33,
+   "builtPct": 1,
+   "elevM": 31,
+   "slopeDeg": 2.28,
+   "flatPct": 22
+  },
+  "soil": {
+   "village": "Chitalpur",
+   "district": "Dhenkanal",
+   "texture": "clay loam",
+   "clayPct": 33.9,
+   "sandPct": 36.4,
+   "siltPct": 29.7,
+   "organicCarbonPct": 2,
+   "fieldCapacityPct": 35.1,
+   "wiltingPointPct": 21.6,
+   "awcMm": 40
+  },
+  "lightning": 30.4,
+  "source": "datameet"
+ },
+ {
+  "state": "or",
+  "name": "Chitalpur",
+  "district": "Cuttack",
+  "sub": "Gobindpur",
+  "code": "2112000601948300",
+  "lat": 20.2643,
+  "lon": 85.9552,
+  "land": {
+   "croplandPct": 66,
+   "builtPct": 1,
+   "elevM": 14,
+   "slopeDeg": 1.7,
+   "flatPct": 24
+  },
+  "soil": {
+   "village": "Chitalpur",
+   "district": "Cuttack",
+   "texture": "clay loam",
+   "clayPct": 37.1,
+   "sandPct": 30,
+   "siltPct": 32.9,
+   "organicCarbonPct": 1.29,
+   "fieldCapacityPct": 36.5,
+   "wiltingPointPct": 22.9,
+   "awcMm": 41
+  },
+  "lightning": 16.8,
+  "source": "datameet"
+ }
+]

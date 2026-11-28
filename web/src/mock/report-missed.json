@@ -1,21 +1,44 @@
 {
-  "report": {
-    "durationMin": null,
-    "intensity": "heavy",
-    "rainMm": null,
-    "soilClass": null,
-    "soilDepthCm": null,
-    "waterlogging": null,
-    "confidence": 0.4,
-    "original": null,
-    "village": "Chital",
-    "lat": 21.7402,
-    "lon": 71.2268,
-    "provisional": true,
-    "parts": {},
-    "flags": ["missed_call_only"],
-    "source": "mock"
+ "report": {
+  "durationMin": null,
+  "intensity": "downpour",
+  "rainMm": 30,
+  "provisional": true,
+  "soilClass": null,
+  "soilDepthCm": null,
+  "waterlogging": null,
+  "confidence": 0.15,
+  "original": "",
+  "parts": [],
+  "source": "rule-parser",
+  "flags": [],
+  "id": "r-mx0nxw0k3836",
+  "date": "2015-06-25",
+  "village": "Chital",
+  "lat": 21.7402,
+  "lon": 71.2268,
+  "villageCandidates": [],
+  "villageFacts": {
+   "name": "Chital",
+   "taluka": "Amreli",
+   "croplandPct": 94,
+   "builtPct": 3,
+   "elevM": 157,
+   "slopeDeg": 0.59,
+   "flatPct": 55
   },
-  "readBack": null,
-  "clarify": null
+  "lightning": {
+   "flashesPerKm2Year": 5.9,
+   "indiaMedian": 11.2,
+   "vsIndia": 0.5,
+   "source": "NASA TRMM LIS 0.1 deg climatology (1998-2013)"
+  }
+ },
+ "readBack": "Maine suna: moosladhaar baarish. Sahi hai?",
+ "clarify": "Baarish kitni der hui? Ek ghante se kam ya zyada?",
+ "crowd": {
+  "neighbours": 9,
+  "medianMm": 156,
+  "trust": 0.05
+ }
 }

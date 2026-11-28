@@ -1,16 +1,200 @@
 {
-  "agents": [
-    { "name": "Satellite", "verdict": "rain_confirmed",
-      "line": "NASA's satellite saw about 18 mm over Chital in the last day.",
-      "numbers": [ { "label": "Satellite rain", "value": 18, "unit": "mm", "source": "NASA GPM IMERG via NASA POWER" } ] },
-    { "name": "Physics", "verdict": "dry_spell_likely",
-      "line": "Soil is ready, but 70% of 133 forecast runs show a 10-day dry spell.",
-      "numbers": [ { "label": "Dry-spell risk", "value": 70, "unit": "%", "source": "Open-Meteo Ensemble (ECMWF IFS, AIFS, GFS)" } ] },
-    { "name": "Crowd", "verdict": "trusted",
-      "line": "6 neighbours within 10 km reported about 25 mm. Report trusted.",
-      "numbers": [ { "label": "Neighbour median", "value": 25, "unit": "mm", "source": "MEGHNAAD farmer reports (demo data)" } ] },
-    { "name": "Folk", "verdict": "agrees_wait", "line": "…", "numbers": [] }
-  ],
-  "referee": { "advice": "wait", "waitDays": 4, "dryRiskPct": 70, "couplet": null },
-  "speech": { "text": "Ramesh bhai, mitti mein nami hai, par agle hafte sookha ho sakta hai. Chaar din ruko, main khud call karunga.", "lang": "hi-IN" }
+ "scenario": {
+  "date": "2015-06-25",
+  "mode": "replay",
+  "village": "Chital",
+  "crop": "groundnut",
+  "question": "sow",
+  "reportId": "r-mx0nxw2o9074"
+ },
+ "agents": [
+  {
+   "name": "Satellite",
+   "verdict": "confirms",
+   "line": "Satellites saw about 127 mm, which matches the farmer's 120 mm.",
+   "numbers": [
+    {
+     "label": "Satellite rain (heaviest of last 2 days)",
+     "value": 126.9,
+     "unit": "mm",
+     "source": "NASA GPM IMERG via NASA POWER (live)"
+    },
+    {
+     "label": "Reanalysis rain (heaviest of last 2 days)",
+     "value": 89.4,
+     "unit": "mm",
+     "source": "NASA MERRA-2 via NASA POWER (live)"
+    },
+    {
+     "label": "Rain gauges today",
+     "value": 136.4,
+     "unit": "mm",
+     "source": "IMD 0.25° gridded rainfall (rain-gauge network)"
+    },
+    {
+     "label": "Satellite rain, Amreli district average (heaviest of last 2 days)",
+     "value": 130,
+     "unit": "mm",
+     "source": "NASA GPM IMERG Final V07, district mean (GES DISC)"
+    },
+    {
+     "label": "Rain, last 7 days",
+     "value": 205.3,
+     "unit": "mm",
+     "source": "NASA MERRA-2 via NASA POWER (live)"
+    }
+   ]
+  },
+  {
+   "name": "Physics",
+   "verdict": "dry_spell_likely",
+   "line": "Soil holds water (100% full, 226 mm in 14 days). 67% of 30 past monsoons show a 10-day dry spell (40% a 14-day one).",
+   "numbers": [
+    {
+     "label": "Soil water (root zone)",
+     "value": 100,
+     "unit": "%",
+     "source": "Bucket model: ERA5 reanalysis via Open-Meteo rain + evaporation, capacity 39 mm (clay loam at Chital) from ISRIC SoilGrids 2.0 + Saxton & Rawls (2006)"
+    },
+    {
+     "label": "Rain, last 14 days",
+     "value": 226,
+     "unit": "mm",
+     "source": "ERA5 reanalysis via Open-Meteo + farmer report"
+    },
+    {
+     "label": "10-day dry-spell risk",
+     "value": 67,
+     "unit": "%",
+     "source": "IMD 0.25° gridded rainfall, false-start analysis: share of the 30 monsoons before 2015 whose sowing rain was followed by 10+ dry days"
+    },
+    {
+     "label": "14-day dry-spell risk (Amreli plan)",
+     "value": 40,
+     "unit": "%",
+     "source": "IMD 0.25° gridded rainfall, false-start analysis, same years, 14+ dry days; definition from ICAR-CRIDA/JAU Agriculture Contingency Plan, Amreli (2 weeks under 2.5 mm/day)"
+    },
+    {
+     "label": "Satellite topsoil moisture",
+     "value": 0.388,
+     "unit": "m³/m³",
+     "source": "ESA CCI Soil Moisture v09.2 COMBINED (satellite, daily, 0.25°), Amreli district mean"
+    },
+    {
+     "label": "Change over the last 7 days",
+     "value": 0.08,
+     "unit": "m³/m³",
+     "source": "ESA CCI Soil Moisture v09.2 COMBINED (satellite, daily, 0.25°), Amreli district mean"
+    },
+    {
+     "label": "Wetter than this share of the previous 15 years (same week)",
+     "value": 89,
+     "unit": "%",
+     "source": "ESA CCI Soil Moisture v09.2 COMBINED (satellite, daily, 0.25°), Amreli district mean; earlier years only, no hindsight"
+    },
+    {
+     "label": "Flat land in Chital (water stands longer)",
+     "value": 55,
+     "unit": "%",
+     "source": "Copernicus GLO-30 DEM, slope under 0.5°"
+    }
+   ]
+  },
+  {
+   "name": "Crowd",
+   "verdict": "trusted",
+   "line": "9 neighbours within 10 km reported about 156 mm. Report trusted. 1 impossible report nearby ignored.",
+   "numbers": [
+    {
+     "label": "Neighbour reports (10 km)",
+     "value": 9,
+     "unit": "",
+     "source": "MEGHNAAD farmer reports within 10 km (demo reports simulated from IMD gauge data)"
+    },
+    {
+     "label": "Neighbour median",
+     "value": 156,
+     "unit": "mm",
+     "source": "MEGHNAAD farmer reports within 10 km (demo reports simulated from IMD gauge data)"
+    },
+    {
+     "label": "Trust in this report",
+     "value": 0.81,
+     "unit": "",
+     "source": "Agreement with neighbour median and physical limits"
+    }
+   ]
+  },
+  {
+   "name": "Folk",
+   "verdict": "predicts_wet_season",
+   "line": "Bhadli (Saurashtra): \"If the wind comes from the north and the west on the day of Holi, the year will witness heavy monsoons. If the winds come from the east, it will be a dry year.\" The sign appeared this year, so the saying predicts a good monsoon.",
+   "numbers": [
+    {
+     "label": "Wind direction on Holika Dahan (2015-03-05)",
+     "value": 303,
+     "unit": "°",
+     "source": "ERA5 reanalysis via Open-Meteo (daily dominant direction); saying from Timeless clues (Down To Earth)"
+    }
+   ]
+  }
+ ],
+ "referee": {
+  "advice": "wait",
+  "waitDays": 4,
+  "dryRiskPct": 67,
+  "couplet": null,
+  "dryRisk14Pct": 40,
+  "forecastThen": null,
+  "reason": "dry_spell_risk",
+  "drivenBy": "Physics",
+  "go": false,
+  "fusedRainMm": 135.3,
+  "folkAgrees": false,
+  "warnings": [],
+  "rules": [
+   {
+    "rule": "Sow rainfed groundnut only after a cumulative 50-60 mm of rain after monsoon onset; avoid sowing immediately after the first June rains, and avoid sowing after the first week of August.",
+    "source": "ICAR-CRIDA / NAAS agromet bulletin, 16 June 2025 (rainfed groundnut advisory, Andhra Pradesh section; applied here as a semi-arid rainfed rule)",
+    "url": "https://icar-crida.res.in/WDU/Jun_2025/NAAS-Bulletin-16-June-2025.pdf"
+   },
+   {
+    "rule": "Amreli's normal monsoon onset is the 2nd week of June. If onset is delayed by 2 weeks (4th week of June), follow the normal package of practices; if delayed by 4 weeks (2nd week of July), switch to bunch varieties (GG-2, GG-5, GG-7) or semi-spreading G-20.",
+    "source": "ICAR-CRIDA & Junagadh Agricultural University, Agriculture Contingency Plan for District Amreli (2011)",
+    "url": "https://icar-crida.res.in/CP/Gujarat/JAU,Junagadh/GUJ%2022-Amreli%2031.05.2011.pdf"
+   },
+   {
+    "rule": "The Amreli plan treats two consecutive weeks with under 2.5 mm a day as a dry spell (mid-season drought). MEGHNAAD reports this 14-day risk alongside its own more cautious 10-day rule for newly sown seed.",
+    "source": "ICAR-CRIDA & Junagadh Agricultural University, Agriculture Contingency Plan for District Amreli (2011)",
+    "url": "https://icar-crida.res.in/CP/Gujarat/JAU,Junagadh/GUJ%2022-Amreli%2031.05.2011.pdf"
+   },
+   {
+    "rule": "In South Saurashtra, spreading and semi-spreading groundnut can be sown 21 May - 10 June with one or two pre-monsoon irrigations.",
+    "source": "Junagadh Agricultural University, agro-meteorology recommendations (2007-08)",
+    "url": "https://www.jau.in/storage/document/dynamic_document//agro_meteo_recommendation_20260508_1519.pdf"
+   },
+   {
+    "rule": "Do not sow when 50% or more of the evidence points to a 10+ day dry spell right after sowing (cautious rule for young seedlings; the Amreli plan's 14-day definition is shown alongside).",
+    "source": "meghnaad"
+   }
+  ]
+ },
+ "speech": {
+  "text": "Ramesh bhai, mitti mein nami hai, par agle do hafte mein 67 pratishat sookhe ka khatra hai. Chaar din ruko, main khud call karunga.",
+  "lang": "hi-IN"
+ },
+ "folk": {
+  "id": "holi-wind",
+  "poet": "Bhadli (Saurashtra)",
+  "text": null,
+  "roman": null,
+  "meaning": "If the wind comes from the north and the west on the day of Holi, the year will witness heavy monsoons. If the winds come from the east, it will be a dry year.",
+  "source": {
+   "title": "Timeless clues (Down To Earth)",
+   "url": "https://www.downtoearth.org.in/environment/timeless-clues-60202"
+  },
+  "verdict": "predicts_wet_season",
+  "agreesWithScience": false
+ },
+ "ms": 5
 }

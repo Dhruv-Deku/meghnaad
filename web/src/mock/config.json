@@ -1,1 +1,31 @@
-{ "sarvam": false, "llm": false }
+{
+ "sarvam": false,
+ "llm": false,
+ "today": "2026-11-28",
+ "scenarios": [
+  {
+   "id": "monsoon-2015",
+   "label": "Monsoon replay: Amreli, 25 June 2015",
+   "date": "2015-06-25",
+   "crop": "groundnut",
+   "question": "sow",
+   "mode": "replay"
+  },
+  {
+   "id": "premonsoon-2025",
+   "label": "Replay: pre-monsoon rain, 22 May 2025 (forecasts got it wrong)",
+   "date": "2025-05-22",
+   "crop": "groundnut",
+   "question": "sow",
+   "mode": "replay"
+  },
+  {
+   "id": "live",
+   "label": "Live today: 2026-11-28",
+   "date": "2026-11-28",
+   "crop": "jeera",
+   "question": "sow",
+   "mode": "live"
+  }
+ ]
+}

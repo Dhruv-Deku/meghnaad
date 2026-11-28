@@ -3,8 +3,9 @@ import { gsap, useGSAP, revealHeadings, reducedMotion, heroProgress, callProgres
 import { Globe3D, Model3D, Cta } from './shared.jsx';
 
 // Amreli from 22 June 2015, one cell per day (IMD gauges; docs/TEAM-GUIDE.md §8).
-const JUNE_2015 = [0, 42, 123, 0, ...Array(27).fill(0)];
-const SOW_INDEX = 3;
+// IMD daily rain at Amreli, 22 June to 22 July 2015 (GET /api/timemachine): sown on 26 June, then 27 dry days.
+const JUNE_2015 = [3.1, 11.6, 42.1, 123.1, ...Array(27).fill(0)];
+const SOW_INDEX = 4;
 const DRY_FROM = 4;
 
 const CALL = [
@@ -146,7 +147,7 @@ export default function Home({ dark, webgl, onDemo }) {
         </div>
         <div>
           <h3 className="case-title">June 2015, Amreli</h3>
-          <figure className="strip" aria-label="Daily rain at Amreli from 22 June 2015: 42 mm, then 123 mm. Farmers sowed on 25 June and 27 dry days followed.">
+          <figure className="strip" aria-label="Daily rain at Amreli from 22 June 2015: 42 mm on 24 June, then 123 mm on 25 June. Farmers sowed on 26 June and 27 dry days followed.">
             <div className="strip-days" aria-hidden="true">
               {JUNE_2015.map((mm, i) => (
                 <span key={i} className={`strip-day${i >= DRY_FROM ? ' is-dry' : ''}${i === SOW_INDEX ? ' is-sow' : ''}`}>
@@ -155,8 +156,8 @@ export default function Home({ dark, webgl, onDemo }) {
               ))}
             </div>
             <div className="strip-notes" aria-hidden="true">
-              <span className="strip-note">123 mm on 24 June</span>
-              <span className="strip-note">Sowed 25 June</span>
+              <span className="strip-note">123 mm on 25 June</span>
+              <span className="strip-note">Sowed 26 June</span>
               <span className="strip-note">Then 27 dry days</span>
             </div>
           </figure>

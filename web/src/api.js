@@ -1,7 +1,9 @@
-// The only module that talks to the backend. Shapes follow docs/TEAM-GUIDE.md §9 (our handshake with server/).
-// If the server doesn't answer within 3 s, each call falls back to the bundled mock JSON so the UI never breaks.
-// The fallback is never silent: subscribeMock() drives the "MOCK" badge, and ?mock=off disables it entirely
-// (integration errors then surface as ApiError). Run Demo passes { alwaysFallback: true } so it can never fail.
+// The only module that talks to the backend. Shapes follow docs/CONTRACT.md (v3.1), which wins over the guide.
+// If the server doesn't answer within 4 s, each call falls back to bundled mock JSON (recorded from the real
+// server) so the UI never goes blank. The fallback is never silent: subscribeMock() drives the "MOCK" badge,
+// and ?mock=off disables it (integration errors then surface as ApiError). Run Demo passes
+// { alwaysFallback: true } so it can never fail. A mock only stands in when it answers the same question:
+// the 2015 Amreli series never pretends to be 2025.
 import configMock from './mock/config.json';
 import reportMock from './mock/report.json';
 import reportMissedMock from './mock/report-missed.json';
@@ -9,9 +11,19 @@ import sabhaMock from './mock/sabha.json';
 import sabhaJeeraMock from './mock/sabha-jeera.json';
 import reportsMock from './mock/reports.json';
 import timeMachineMock from './mock/timemachine.json';
+import factsMock from './mock/facts.json';
+import scoreboardMock from './mock/scoreboard.json';
+import districtsMock from './mock/districts.json';
+import villagesMock from './mock/villages.json';
+import lightningMock from './mock/lightning.json';
+import waterStorageMock from './mock/water-storage.json';
+import seriesMock from './mock/series.json';
+import ndviMock from './mock/ndvi.json';
 
-export const TIMEOUT_MS = 3000;
-const KEYLESS_CONFIG = { sarvam: false, llm: false };
+export const TIMEOUT_MS = 4000;
+const KEYLESS_CONFIG = { sarvam: false, llm: false, scenarios: [] };
+/** The day the bundled replay mocks were recorded for (golden path A). */
+export const MOCK_DATE = '2015-06-25';
 
 export class ApiError extends Error {
   constructor(message, { status = null, path = '', kind = 'http' } = {}) {
@@ -46,6 +58,14 @@ export function isMockOff() {
 }
 
 const clone = (obj) => JSON.parse(JSON.stringify(obj));
+
+/** '/api/x' plus ?key=value for every value that is set. */
+export function withQuery(path, params = {}) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v != null && v !== '') q.set(k, String(v));
+  const s = q.toString();
+  return s ? `${path}?${s}` : path;
+}
 
 async function fetchJson(path, { method = 'GET', body } = {}) {
   const controller = new AbortController();
@@ -82,19 +102,22 @@ async function fetchJson(path, { method = 'GET', body } = {}) {
   }
 }
 
+/** mock: the fallback value, or null when no bundled answer fits this request (the error is then thrown). */
 async function call(path, init, mock, { alwaysFallback = false } = {}) {
   try {
     const data = await fetchJson(path, init);
     setUsingMock(false);
     return data;
   } catch (err) {
-    if (isMockOff() && !alwaysFallback) throw err;
+    if ((isMockOff() && !alwaysFallback) || mock == null) throw err;
     setUsingMock(true);
     return clone(mock);
   }
 }
 
-/** GET /api/config → { sarvam, llm }. Any failure means keyless, which is always safe. */
+const isMockDate = (date) => date == null || date === MOCK_DATE;
+
+/** GET /api/config → { sarvam, llm, today, scenarios[] }. Any failure means keyless, which is always safe. */
 export async function getConfig() {
   try {
     const data = await fetchJson('/api/config');
@@ -106,28 +129,86 @@ export async function getConfig() {
   }
 }
 
-/** POST /api/report. Send text and/or missedCalls. → { report, readBack, clarify } */
-export function postReport({ farmerId, text, missedCalls, lang }, opts) {
+/** POST /api/report. Send text and/or missedCalls; date replays a past day. → { report, readBack, clarify } */
+export function postReport({ farmerId, text, missedCalls, lang, date }, opts) {
   const body = { farmerId };
   if (text != null && text !== '') body.text = text;
   if (missedCalls != null) body.missedCalls = missedCalls;
   body.lang = lang;
+  if (date) body.date = date;
   const mock = body.text ? reportMock : reportMissedMock;
   return call('/api/report', { method: 'POST', body }, mock, opts);
 }
 
-/** POST /api/sabha. question ∈ sow | irrigate | spray | frost | harvest → { agents, referee, speech } */
-export function postSabha({ farmerId, crop, question }, opts) {
+/** POST /api/sabha, after /api/report. question ∈ sow | irrigate | spray | frost | harvest. → { agents, referee, speech, ... } */
+export function postSabha({ farmerId, crop, question, date }, opts) {
+  const body = { farmerId, crop, question };
+  if (date) body.date = date;
   const mock = crop === 'jeera' ? sabhaJeeraMock : sabhaMock;
-  return call('/api/sabha', { method: 'POST', body: { farmerId, crop, question } }, mock, opts);
+  return call('/api/sabha', { method: 'POST', body }, mock, opts);
 }
 
-/** GET /api/reports → other farmers' reports for the map. */
-export function getReports(opts) {
-  return call('/api/reports', undefined, reportsMock, opts);
+/** GET /api/reports?date= → reports for that day (replays include simulated neighbours and one fake). */
+export function getReports({ date } = {}, opts) {
+  return call(withQuery('/api/reports', { date }), undefined, isMockDate(date) ? reportsMock : [], opts);
 }
 
 /** GET /api/timemachine → the June 2015 Amreli false-start replay. */
 export function getTimeMachine(opts) {
   return call('/api/timemachine', undefined, timeMachineMock, opts);
+}
+
+/** GET /api/facts → { local[], national[] }, each { id, text, value, unit, source, url?, note? }. */
+export function getFacts(opts) {
+  return call('/api/facts', undefined, factsMock, opts);
+}
+
+/** GET /api/scoreboard → folk sayings scored against measured Amreli rain. */
+export function getScoreboard(opts) {
+  return call('/api/scoreboard', undefined, scoreboardMock, opts);
+}
+
+/** GET /api/districts → { source, normalPeriod, districts[] } (offline: Amreli only). */
+export function getDistricts(opts) {
+  return call('/api/districts', undefined, districtsMock, opts);
+}
+
+/** GET /api/villages?q= → village matches in any Indian script. */
+export function getVillages(q, opts) {
+  return call(withQuery('/api/villages', { q }), undefined, /chital/i.test(q ?? '') ? villagesMock : null, opts);
+}
+
+/** GET /api/lightning?lat=&lon= → { flashesPerKm2Year, indiaMedian, vsIndia, source }. */
+export function getLightning({ lat, lon }, opts) {
+  const nearChital = Math.abs(lat - 21.74) < 0.05 && Math.abs(lon - 71.23) < 0.05;
+  return call(withQuery('/api/lightning', { lat, lon }), undefined, nearChital ? lightningMock : null, opts);
+}
+
+/** GET /api/water-storage?district= → monthly GRACE series (cm). */
+export function getWaterStorage(district, opts) {
+  return call(withQuery('/api/water-storage', { district }), undefined, district === 'Amreli' ? waterStorageMock : null, opts);
+}
+
+/** GET /api/series?district=&year= → daily IMERG rain and ESA soil moisture, 15 May - 31 Oct. */
+export function getSeries({ district, year }, opts) {
+  const fits = district === 'Amreli' && Number(year) === 2015;
+  return call(withQuery('/api/series', { district, year }), undefined, fits ? seriesMock : null, opts);
+}
+
+/** GET /api/ndvi → MODIS greenness around Amreli, every 16 days 2000-2025. */
+export function getNdvi(opts) {
+  return call('/api/ndvi', undefined, ndviMock, opts);
+}
+
+/**
+ * Live reports from GET /api/events (Server-Sent Events). Calls onReport for every "report" event.
+ * Returns a function that closes the stream. Does nothing where EventSource is missing.
+ */
+export function subscribeEvents(onReport) {
+  if (typeof EventSource === 'undefined') return () => {};
+  const es = new EventSource('/api/events');
+  es.addEventListener('report', (e) => {
+    try { onReport(JSON.parse(e.data)); } catch { /* ignore a malformed event */ }
+  });
+  return () => es.close();
 }

@@ -16,11 +16,16 @@ const LABELS = {
   spray: 'SPRAY',
   dont_spray: "DON'T SPRAY",
   protect_frost: 'PROTECT FROM FROST',
+  no_frost: 'NO FROST EXPECTED',
+  too_late: 'TOO LATE TO SOW',
   harvest_now: 'HARVEST NOW',
 };
 
 /** Green for "go" advice, amber for "wait/don't". */
 export const adviceTone = (advice) => (GO.has(advice) ? 'go' : 'wait');
+
+/** The server's referee.go decides the colour (CONTRACT v2); the advice code is the fallback. */
+export const refereeTone = (referee) => (typeof referee?.go === 'boolean' ? (referee.go ? 'go' : 'wait') : adviceTone(referee?.advice));
 
 export function adviceLabel(referee) {
   const { advice, waitDays } = referee ?? {};
@@ -28,7 +33,7 @@ export function adviceLabel(referee) {
     if (waitDays == null) return 'WAIT';
     return `WAIT ${waitDays} DAY${waitDays === 1 ? '' : 'S'}`;
   }
-  return LABELS[advice] ?? String(advice ?? '—').toUpperCase();
+  return LABELS[advice] ?? String(advice ?? '—').replace(/_/g, ' ').toUpperCase();
 }
 
 const humanVerdict = (v) => {
@@ -85,7 +90,7 @@ function AgentCard({ agent }) {
 }
 
 function RefereeCard({ referee }) {
-  const tone = adviceTone(referee?.advice);
+  const tone = refereeTone(referee);
   return (
     <motion.article
       className={`referee-card tone-${tone}`}
@@ -108,7 +113,7 @@ function RefereeCard({ referee }) {
  * After a report is confirmed: POST /api/sabha, reveal agent cards one by one (700 ms apart),
  * the Referee card last and big, then speak speech.text.
  */
-export default function MeghSabha({ report, farmerId, crop, question = 'sow', onToast, alwaysFallback = false, onSpeech, onFinished, onDemo }) {
+export default function MeghSabha({ report, farmerId, crop, question = 'sow', date, onToast, alwaysFallback = false, onSpeech, onFinished, onDemo }) {
   const [data, setData] = useState(null);
   const [shown, setShown] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -123,7 +128,7 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', on
     if (!report) return undefined;
     let alive = true;
     setLoading(true);
-    const req = { farmerId, crop, question };
+    const req = { farmerId, crop, question, date };
     (alwaysFallback ? postSabha(req, { alwaysFallback: true }) : postSabha(req))
       .then((d) => { if (alive) setData(d); })
       .catch((err) => {
@@ -134,7 +139,7 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', on
     return () => { alive = false; };
     // A new confirmed report object means a new council.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [report, farmerId, crop, question]);
+  }, [report, farmerId, crop, question, date]);
 
   const total = data ? (data.agents?.length ?? 0) + 1 : 0; // + Referee
 

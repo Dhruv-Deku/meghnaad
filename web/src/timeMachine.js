@@ -24,16 +24,23 @@ export function sowIndex(tm) {
   return days.findIndex((d) => d.date > sow);
 }
 
+/** The last day of the dry spell: dryFrom (or the day after sowing) plus dryDays - 1. */
 export function seedDiedDate(tm) {
   const fs = tm?.falseStart;
-  return fs?.sowDate && fs.dryDays != null ? addDays(fs.sowDate, fs.dryDays) : null;
+  if (!fs?.sowDate || fs.dryDays == null) return null;
+  const from = fs.dryFrom ?? addDays(fs.sowDate, 1);
+  return addDays(from, fs.dryDays - 1);
 }
+
+const ADVICE_WORDS = { too_dry: 'too dry to sow', sow: 'sow', wait: 'wait', too_late: 'too late to sow' };
+/** The server's advice code in plain words: too_dry -> "too dry to sow". */
+export const adviceWords = (code) => ADVICE_WORDS[code] ?? String(code ?? '').replace(/_/g, ' ');
 
 export function dayVerdict(tm, index) {
   const day = tm?.days?.[index];
   if (!day) return { falseStart: false, text: '' };
   if (index === sowIndex(tm)) return { falseStart: true, text: 'MEGHNAAD would have said: WAIT' };
-  return { falseStart: false, text: day.advice ? `MEGHNAAD that day: ${day.advice}` : '' };
+  return { falseStart: false, text: day.advice ? `MEGHNAAD that day: ${adviceWords(day.advice)}` : '' };
 }
 
 /** x by date (so gaps in the data keep their true spacing), bars by rain, the line by soil moisture 0–1. */
@@ -60,6 +67,6 @@ export function summaryText(tm) {
   const maxRain = Math.max(...tm.days.map((d) => Number(d.rainMm) || 0));
   const sow = new Date(toTime(tm.falseStart.sowDate));
   const month = MONTHS[sow.getUTCMonth()];
-  return `${tm.place}, ${month} ${tm.year}: ${maxRain} mm fell on the wettest day. ` +
+  return `${tm.place}, ${month} ${tm.year}: ${Math.round(maxRain)} mm fell on the wettest day. ` +
     `Farmers sowed on ${sow.getUTCDate()} ${month}, then ${tm.falseStart.dryDays} dry days followed.`;
 }

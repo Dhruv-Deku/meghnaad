@@ -1,21 +1,49 @@
 {
-  "report": {
-    "durationMin": 30,
-    "intensity": "heavy",
-    "rainMm": 15,
-    "soilClass": "wet_20cm",
-    "soilDepthCm": 20,
-    "waterlogging": false,
-    "confidence": 0.82,
-    "original": "aadha ghanta tez hui, mitti ek bitta geeli",
-    "village": "Chital",
-    "lat": 21.7402,
-    "lon": 71.2268,
-    "provisional": false,
-    "parts": { "duration": "aadha ghanta", "intensity": "tez", "soil": "ek bitta geeli" },
-    "flags": [],
-    "source": "mock"
+ "report": {
+  "durationMin": 120,
+  "intensity": "downpour",
+  "rainMm": 120,
+  "provisional": false,
+  "soilClass": null,
+  "soilDepthCm": null,
+  "waterlogging": true,
+  "confidence": 0.8,
+  "original": "Do ghante moosladhaar hui. Haan, khet mein paani bhar gaya.",
+  "parts": [
+   {
+    "durationMin": 120,
+    "intensity": "downpour"
+   }
+  ],
+  "source": "rule-parser",
+  "flags": [],
+  "id": "r-mx0nxw2o9074",
+  "date": "2015-06-25",
+  "village": "Chital",
+  "lat": 21.7402,
+  "lon": 71.2268,
+  "villageCandidates": [],
+  "villageFacts": {
+   "name": "Chital",
+   "taluka": "Amreli",
+   "croplandPct": 94,
+   "builtPct": 3,
+   "elevM": 157,
+   "slopeDeg": 0.59,
+   "flatPct": 55
   },
-  "readBack": "Maine suna: aadha ghanta tez baarish, mitti ek bitta geeli. Sahi hai?",
-  "clarify": null
+  "lightning": {
+   "flashesPerKm2Year": 5.9,
+   "indiaMedian": 11.2,
+   "vsIndia": 0.5,
+   "source": "NASA TRMM LIS 0.1 deg climatology (1998-2013)"
+  }
+ },
+ "readBack": "Maine suna: do ghante moosladhaar baarish, khet mein paani bhara. Sahi hai?",
+ "clarify": "Mitti kitni geeli hai? Ek bitta?",
+ "crowd": {
+  "neighbours": 9,
+  "medianMm": 156,
+  "trust": 0.81
+ }
 }

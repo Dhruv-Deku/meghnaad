@@ -7,6 +7,7 @@ import { getConfig, getReports, isUsingMock, subscribeMock, isMockOff } from './
 import { setVoiceConfig, hasRecognition, speak, stopSpeaking, voiceFor } from './voice.js';
 import { friendlyError } from './errors.js';
 import { FARMER } from './farmer.js';
+import { ScenarioContext, GOLDEN_PATH_ID, pickScenario } from './scenario.js';
 import CallScreen from './CallScreen.jsx';
 const RainMap = lazy(() => import('./RainMap.jsx'));
 import MeghSabha from './MeghSabha.jsx';
@@ -173,6 +174,11 @@ function Toasts({ toasts, onDismiss }) {
 
 export default function App() {
   const [config, setConfig] = useState(null);
+  // The scenario (a replayed day or live today) is remembered; its date goes on every call.
+  const [scenarioId, setScenarioIdState] = useState(() => {
+    try { return localStorage.getItem('meghnaad-scenario'); } catch { return null; }
+  });
+  const scenario = pickScenario(config?.scenarios, scenarioId);
   const [usingMock, setUsingMock] = useState(isUsingMock());
   const [current, setCurrent] = useState(null); // { report, provisional }
   const [confirmed, setConfirmed] = useState(null);
@@ -221,12 +227,12 @@ export default function App() {
   // Other farmers' reports, loaded once (the current call's report is drawn separately, so no duplicates).
   useEffect(() => {
     let alive = true;
-    getReports()
+    getReports({ date: scenario.date })
       .then((rs) => { if (alive) setReports(Array.isArray(rs) ? rs : []); })
       .catch((err) => { if (alive) toast(friendlyError(err)); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [scenario.date]);
 
   // One marker per call: the full report replaces the provisional missed-call drop.
   const sessionCount = useRef(0);
@@ -252,6 +258,18 @@ export default function App() {
   }, []);
 
   const onConfirmed = useCallback((report) => setConfirmed(report), []);
+
+  // A new scenario starts a fresh call: the old report belongs to another day.
+  const chooseScenario = (id) => {
+    if (id === scenario.id) return;
+    stopSpeaking();
+    currentRef.current = null;
+    setCurrent(null);
+    setConfirmed(null);
+    setAdviceDone(false);
+    setScenarioIdState(id);
+    try { localStorage.setItem('meghnaad-scenario', id); } catch { /* storage blocked */ }
+  };
 
   // Run Demo: golden path A with no mic and no keys. Every API call falls back to the bundled mocks.
   const runDemo = () => {
@@ -326,6 +344,7 @@ export default function App() {
   const mapPadding = padFor(showPhone, showSabha);
 
   const startDemo = () => {
+    chooseScenario(GOLDEN_PATH_ID); // the demo is golden path A, 25 June 2015
     setShowPhone(true);
     setShowSabha(true);
     navigate('/console');
@@ -411,6 +430,7 @@ export default function App() {
   };
 
   return (
+    <ScenarioContext.Provider value={{ scenario, scenarios: config?.scenarios ?? [scenario], setScenarioId: chooseScenario }}>
     <div className={`app route-${shown === '/' ? 'home' : shown.slice(1)}`}>
       <a
         className="skip-link"
@@ -433,6 +453,16 @@ export default function App() {
           ))}
         </nav>
         <div className="topbar-right">
+          {shown === '/console' && (
+            <label className="scenario-pick" title={scenario.label}>
+              <span className="sr-only">Scenario</span>
+              <select value={scenario.id} onChange={(e) => chooseScenario(e.target.value)} disabled={Boolean(demo)}>
+                {(config?.scenarios?.length ? config.scenarios : [scenario]).map((s) => (
+                  <option key={s.id} value={s.id}>{s.label}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <button
             type="button"
             className="theme-toggle"
@@ -471,7 +501,7 @@ export default function App() {
             </div>
 
             {createPortal(
-              <CallScreen onReport={onReport} onConfirmed={onConfirmed} onToast={toast} onCaption={onCaption} onPhase={setCallPhase} demo={demo} />,
+              <CallScreen key={scenario.id} date={scenario.date} onReport={onReport} onConfirmed={onConfirmed} onToast={toast} onCaption={onCaption} onPhase={setCallPhase} demo={demo} />,
               phoneHost,
             )}
             {(() => {
@@ -533,8 +563,9 @@ export default function App() {
               <MeghSabha
                 report={confirmed}
                 farmerId={FARMER.id}
-                crop={FARMER.crop}
-                question="sow"
+                crop={scenario.crop}
+                question={scenario.question}
+                date={scenario.date}
                 alwaysFallback={Boolean(demo)}
                 onSpeech={onSabhaSpeech}
                 onFinished={onSabhaFinished}
@@ -591,5 +622,6 @@ export default function App() {
       {demo && <Caption line={caption} />}
       <Toasts toasts={toasts} onDismiss={(id) => setToasts((ts) => ts.filter((t) => t.id !== id))} />
     </div>
+    </ScenarioContext.Provider>
   );
 }

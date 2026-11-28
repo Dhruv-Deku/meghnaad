@@ -11,13 +11,23 @@ const SOIL = {
   saturated: 'Waterlogged',
 };
 
+/** 30 -> "30 minutes", 60 -> "1 hour", 120 -> "2 hours", 90 -> "1 hour 30 minutes". */
+export function formatDuration(min) {
+  if (min == null) return null;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (!h) return `${m} minutes`;
+  const hours = `${h} hour${h === 1 ? '' : 's'}`;
+  return m ? `${hours} ${m} minutes` : hours;
+}
+
 export function reportRows(report, farmer) {
   if (!report) return [];
   const pct = report.confidence != null ? `${Math.round(report.confidence * 100)}%` : null;
   return [
     ['Village', report.village ? `${report.village}, ${farmer.district}` : null],
     ['Rain', report.rainMm != null ? `${report.rainMm} mm` : null],
-    ['How long', report.durationMin != null ? `${report.durationMin} minutes` : null],
+    ['How long', formatDuration(report.durationMin)],
     ['How hard', report.intensity ? (INTENSITY[report.intensity] ?? report.intensity) : null],
     ['Soil', report.soilClass ? (SOIL[report.soilClass] ?? report.soilClass.replace(/_/g, ' ')) : null],
     ['Standing water', report.waterlogging == null ? null : report.waterlogging ? 'Yes' : 'No'],
@@ -30,10 +40,11 @@ export function reportSummary(report, farmer) {
   if (!report) return '';
   const parts = [];
   if (report.rainMm != null) parts.push(`${report.rainMm} mm`);
-  if (report.durationMin != null) parts.push(`in ${report.durationMin} minutes`);
+  if (report.durationMin != null) parts.push(`in ${formatDuration(report.durationMin)}`);
   const head = parts.join(' ');
   const tail = [];
   if (report.soilClass) tail.push(`soil ${(SOIL[report.soilClass] ?? report.soilClass.replace(/_/g, ' ')).toLowerCase()}`);
+  if (report.waterlogging) tail.push('standing water');
   if (!head && report.intensity) tail.unshift(`${(INTENSITY[report.intensity] ?? report.intensity).toLowerCase()} rain`);
   if (report.confidence != null) tail.push(`${Math.round(report.confidence * 100)}% sure`);
   const place = report.village ?? farmer.village;

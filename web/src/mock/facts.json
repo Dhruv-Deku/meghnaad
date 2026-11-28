@@ -1,0 +1,269 @@
+{
+ "local": [
+  {
+   "id": "false_start_amreli",
+   "text": "Share of the last 30 monsoons in Amreli whose first sowing rain was followed by 15+ dry days",
+   "value": 34,
+   "unit": "%",
+   "source": "IMD 0.25 deg daily gridded rainfall (Pai et al. 2014), imdpune.gov.in"
+  },
+  {
+   "id": "false_start_india",
+   "text": "The same for the median Indian district",
+   "value": 9,
+   "unit": "%",
+   "source": "IMD 0.25 deg daily gridded rainfall (Pai et al. 2014), imdpune.gov.in"
+  },
+  {
+   "id": "june_2015",
+   "text": "Dry days in a row that followed the June 2015 Amreli flood rain",
+   "value": 27,
+   "unit": "days",
+   "source": "IMD 0.25° gridded rainfall"
+  },
+  {
+   "id": "open_gauges",
+   "text": "Indian rain gauges in NOAA's open archive that have published any data since 2020",
+   "value": 181,
+   "unit": "of 3807",
+   "source": "NOAA GHCN-Daily (open international archive of station data)",
+   "note": "IMD runs many more gauges than GHCN shares openly; this measures how much station data is freely available, not how many gauges exist."
+  },
+  {
+   "id": "nearby_gauges",
+   "text": "Open-archive rain gauges within 100 km of Chital still publishing since 2020 (nearest: Rajkot, 77 km)",
+   "value": 1,
+   "unit": "of 33",
+   "source": "NOAA GHCN-Daily (open international archive of station data)",
+   "note": "IMD runs many more gauges than GHCN shares openly; this measures how much station data is freely available, not how many gauges exist."
+  },
+  {
+   "id": "rain_varies",
+   "text": "On monsoon days with 10+ mm at Chital, share of 5 km cells 12-18 km away that got within 25% of the same rain",
+   "value": 62,
+   "unit": "%",
+   "source": "CHIRPS v2.0 daily, 0.05 deg (~5 km), UCSB Climate Hazards Center",
+   "note": "CHIRPS blends satellite and gauge data and smooths small storms, so real differences are larger."
+  },
+  {
+   "id": "cyclones",
+   "text": "Cyclones and depressions that passed within 300 km of Amreli since 1980",
+   "value": 35,
+   "unit": "storms",
+   "source": "NOAA IBTrACS v04r01, North Indian Ocean"
+  },
+  {
+   "id": "frost",
+   "text": "Winters in the last 30 with a night at or below 4 °C over the Amreli 1° grid cell",
+   "value": 0,
+   "unit": "of 30",
+   "source": "IMD 1 deg daily gridded minimum temperature (imdpune.gov.in)",
+   "note": "A 1 deg (~110 km) cell averages out local frost pockets, so true field minima are colder than these values."
+  },
+  {
+   "id": "cropland",
+   "text": "Median share of cropland across Amreli's villages",
+   "value": 85,
+   "unit": "%",
+   "source": "ESA WorldCover 2021 v200 (10 m, CC-BY 4.0)"
+  },
+  {
+   "id": "villages",
+   "text": "Villages MEGHNAAD can place a farmer on, across 9 states",
+   "value": 227126,
+   "unit": "villages",
+   "source": "DataMeet Indian Village Boundaries (ODbL)"
+  },
+  {
+   "id": "amreli_cv",
+   "text": "Year-to-year swing of Amreli's monsoon total (coefficient of variation, 1996-2025)",
+   "value": 57,
+   "unit": "%",
+   "source": "IMD 0.25 deg daily gridded rainfall (Pai et al. 2014)"
+  },
+  {
+   "id": "amreli_warming",
+   "text": "Warming of Amreli's annual mean temperature since 1951 (India's median district: 0.07 °C per decade)",
+   "value": 0.14,
+   "unit": "°C per decade",
+   "source": "IMD 1 deg daily gridded max/min temperature (imdpune.gov.in)",
+   "note": "A 1 deg (~110 km) grid smooths local extremes; small districts share their cell with neighbours."
+  },
+  {
+   "id": "soil_villages",
+   "text": "Villages with their own soil texture and root-zone water capacity (SoilGrids 2.0 + Saxton & Rawls 2006)",
+   "value": 220144,
+   "unit": "villages",
+   "source": "ISRIC SoilGrids 2.0 (250 m)"
+  },
+  {
+   "id": "osm_places",
+   "text": "Villages and towns searchable in all 36 states and UTs (OpenStreetMap), 76236 with names in Indian scripts",
+   "value": 279102,
+   "unit": "places",
+   "source": "OpenStreetMap contributors (ODbL)"
+  },
+  {
+   "id": "lightning_amreli",
+   "text": "Lightning flashes per km² per year over Amreli (India's median district: 11.2); 85% strike between noon and 9 pm, peaking around 14:00",
+   "value": 3.7,
+   "unit": "flashes/km²/yr",
+   "source": "NASA TRMM LIS 0.1 deg Very High Resolution Full, Monthly and Diurnal Climatologies, 1998-2013 (GHRC DAAC)",
+   "note": "Satellite-observed flash density (cloud and ground flashes). Hours are local standard time. seasonMonths = months holding at least 10% of the year's lightning."
+  },
+  {
+   "id": "lightning_top",
+   "text": "India's most lightning-struck district (Rajouri)",
+   "value": 77.1,
+   "unit": "flashes/km²/yr",
+   "source": "NASA TRMM LIS 0.1 deg Very High Resolution Full, Monthly and Diurnal Climatologies, 1998-2013 (GHRC DAAC)"
+  },
+  {
+   "id": "sm_2015",
+   "text": "Satellite-measured topsoil moisture at Chital on 25 June 2015 (0.393), and its low in the dry weeks that followed",
+   "value": 0.208,
+   "unit": "m³/m³",
+   "source": "ESA CCI Soil Moisture v09.2 (satellite, daily)"
+  },
+  {
+   "id": "water_amreli",
+   "text": "Change in total water storage under Amreli since 2002 (GRACE satellites; groundwater + soil + surface water)",
+   "value": 2.26,
+   "unit": "cm per year",
+   "source": "NASA/JPL GRACE & GRACE-FO mascons RL06.3 v04 CRI (PO.DAAC)",
+   "note": "Total water storage (groundwater + soil + surface water); ~300 km mascons, so a regional signal. GRACE has an 11-month gap between missions (2017-2018)."
+  },
+  {
+   "id": "water_punjab",
+   "text": "Same measure in Punjab and Haryana farm districts (Ludhiana, Sangrur, Kurukshetra), where pumping drains groundwater",
+   "value": -6.1,
+   "unit": "cm per year",
+   "source": "NASA/JPL GRACE & GRACE-FO mascons RL06.3 v04 CRI (PO.DAAC)",
+   "note": "Total water storage (groundwater + soil + surface water); ~300 km mascons, so a regional signal. GRACE has an 11-month gap between missions (2017-2018)."
+  },
+  {
+   "id": "sm_percentile_2015",
+   "text": "Amreli's topsoil on 25 June 2015 was wetter than 89% of the previous 15 years; by 10 July it was wetter than only",
+   "value": 4,
+   "unit": "% of past years",
+   "source": "ESA CCI Soil Moisture v09.2 (satellite), earlier years only"
+  },
+  {
+   "id": "satellite_vs_gauges",
+   "text": "District monsoon seasons (2001-2025) where NASA's IMERG satellite rain differed from IMD rain gauges by more than 25% (median gap 17%)",
+   "value": 35,
+   "unit": "%",
+   "source": "NASA GPM IMERG Final V07 vs IMD gridded rainfall",
+   "note": "Positive = satellite saw more rain than the gauges. Both are gridded products; IMD is built from rain gauges."
+  },
+  {
+   "id": "satellite_amreli",
+   "text": "Median amount by which the satellite over-counted Amreli's monsoon rain compared with gauges",
+   "value": 27,
+   "unit": "%",
+   "source": "NASA GPM IMERG Final V07 vs IMD gridded rainfall"
+  }
+ ],
+ "national": [
+  {
+   "id": "holdings",
+   "text": "Operational farm holdings in India",
+   "value": 146.45,
+   "unit": "million (about 14.6 crore)",
+   "source": "Agriculture Census 2015-16, via Lok Sabha unstarred question AU4403",
+   "url": "https://eparlib.sansad.in/bitstream/123456789/1928985/1/AU4403.pdf"
+  },
+  {
+   "id": "small_marginal",
+   "text": "Share of holdings that are small or marginal (under 2 ha)",
+   "value": 86.21,
+   "unit": "%",
+   "source": "Agriculture Census 2015-16 (reported by Business Standard, 1 Oct 2018)",
+   "url": "https://business-standard.com/article/economy-policy/indian-farm-size-shrank-further-by-6-in-5-years-to-2015-16-census-shows-118100101057_1.html"
+  },
+  {
+   "id": "rainfed_share",
+   "text": "Share of India's net sown area that is rainfed",
+   "value": 51,
+   "unit": "%",
+   "source": "NABARD policy brief on rainfed agriculture (issue 4)",
+   "url": "https://nabard.org/auth/writereaddata/tender/2408230333nab-policy-brief-Issue-no-4.pdf",
+   "note": "Other official estimates go up to about 60% depending on the year and definition."
+  },
+  {
+   "id": "rainfed_gujarat",
+   "text": "Share of Gujarat's net sown area that is rainfed",
+   "value": 58.9,
+   "unit": "%",
+   "source": "ICAR Indian Farming article on rainfed agriculture",
+   "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/163877/59160/452052"
+  },
+  {
+   "id": "rainfed_oilseeds",
+   "text": "Share of India's oilseeds (groundnut is one) grown under rainfed conditions",
+   "value": 69,
+   "unit": "%",
+   "source": "ICAR Indian Farming article on rainfed agriculture",
+   "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/163877/59160/452052"
+  },
+  {
+   "id": "kvks",
+   "text": "Krishi Vigyan Kendras (farm science centres) in India",
+   "value": 731,
+   "unit": "",
+   "source": "ICAR / Ministry of Agriculture (reported by Krishi Jagran, 2025)",
+   "url": "https://krishijagran.com/news/centre-plans-major-push-to-strengthen-731-krishi-vigyan-kendras-nationwide"
+  },
+  {
+   "id": "lightning_2023",
+   "text": "Deaths from lightning in India in 2023",
+   "value": 2558,
+   "unit": "",
+   "source": "NCRB, Accidental Deaths and Suicides in India 2023 (reported by Down To Earth)",
+   "url": "https://www.downtoearth.org.in/natural-disasters/lightning-strikes-took-over-2500-lives-in-2023-ncrb-data"
+  },
+  {
+   "id": "lightning_2022",
+   "text": "Share of 8,060 deaths from forces of nature in 2022 caused by lightning (about 2,880 deaths)",
+   "value": 35.8,
+   "unit": "%",
+   "source": "NCRB, Accidental Deaths and Suicides in India 2022 (reported by Down To Earth)",
+   "url": "https://www.downtoearth.org.in/governance/over-8-000-accidental-deaths-in-2022-due-to-forces-of-nature-35-due-to-lightning-ncrb-93177"
+  },
+  {
+   "id": "traditional_forecasts",
+   "text": "Share of Gujarat's farmers who still depend on traditional rain forecasting",
+   "value": "50-60",
+   "unit": "%",
+   "source": "Prof. P. R. Kanani, Junagadh Agricultural University, quoted in Down To Earth, 'Timeless clues' (2016)",
+   "url": "https://www.downtoearth.org.in/environment/timeless-clues-60202"
+  },
+  {
+   "id": "amreli_2015",
+   "text": "Amreli was the worst-hit district of the June 2015 Gujarat floods (Deep Depression ARB 02); deaths reported in 48 hours",
+   "value": 33,
+   "unit": "",
+   "source": "Gujarat disaster management authority, as cited in the Wikipedia article on the 2015 Gujarat cyclone",
+   "url": "https://en.wikipedia.org/wiki/2015_Gujarat_cyclone"
+  },
+  {
+   "id": "resow_seed_cost",
+   "text": "Estimated seed cost alone of re-sowing one acre of groundnut after a false start",
+   "value": "2,700-3,400",
+   "unit": "Rs per acre",
+   "formula": "100-125 kg seed per ha x Rs 67.83/kg (2024-25 MSP of Rs 6,783/quintal) / 2.47 acres per ha",
+   "source": "Seed rate: Vikaspedia groundnut package of practices; price: CACP/PIB MSP for kharif 2024-25",
+   "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/jun/doc2024621343301.pdf",
+   "note": "An estimate, not a survey: certified seed costs more than MSP, and labour, tillage and the lost weeks of season are not counted."
+  },
+  {
+   "id": "groundnut_msp",
+   "text": "Minimum support price of groundnut, 2024-25, against its A2+FL cost of production",
+   "value": 6783,
+   "unit": "Rs per quintal (cost Rs 4,522)",
+   "source": "CACP / Ministry of Agriculture, kharif MSP 2024-25 (PIB)",
+   "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/jun/doc2024621343301.pdf"
+  }
+ ],
+ "note": "local facts are computed from cached data; national facts were checked against their sources"
+}

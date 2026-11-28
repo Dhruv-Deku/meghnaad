@@ -25,7 +25,7 @@ const IN_CALL = new Set(['asking', 'clarify', 'readBack', 'whichPart', 'submitti
  * The phone call. With `demo` = { id, listen }, Run Demo drives it: the scripted listen stands in for
  * the mic, the call starts itself, and every API call falls back to mocks so it can never fail.
  */
-export default function CallScreen({ onReport, onConfirmed, onToast, onCaption, onPhase, demo = null }) {
+export default function CallScreen({ date, onReport, onConfirmed, onToast, onCaption, onPhase, demo = null }) {
   const [state, dispatch] = useReducer(callReducer, { farmerId: FARMER.id, lang: savedLang() }, initialCallState);
   const [bubbles, setBubbles] = useState([]); // { id, who: 'meghnaad' | 'farmer', text, lang }
   const [interim, setInterim] = useState('');
@@ -105,7 +105,7 @@ export default function CallScreen({ onReport, onConfirmed, onToast, onCaption, 
   useEffect(() => {
     if (state.phase !== 'submitting' || sentSeq.current === state.submitSeq) return;
     sentSeq.current = state.submitSeq;
-    postReport(state.submit, apiOpts())
+    postReport({ ...state.submit, date }, apiOpts())
       .then((res) => {
         onReport(res.report, { provisional: false });
         dispatch({ type: 'REPORT_RESULT', report: res.report, readBack: res.readBack, clarify: res.clarify });
@@ -131,7 +131,7 @@ export default function CallScreen({ onReport, onConfirmed, onToast, onCaption, 
   const missedCall = (count, lang = state.lang) => {
     setBubbles([]);
     dispatch({ type: 'MISSED_CALL', count });
-    postReport({ farmerId: FARMER.id, missedCalls: count, lang }, apiOpts())
+    postReport({ farmerId: FARMER.id, missedCalls: count, lang, date }, apiOpts())
       .then((res) => onReport(res.report, { provisional: true }))
       .catch((err) => onToast(friendlyError(err)));
   };

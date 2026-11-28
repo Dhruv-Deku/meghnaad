@@ -1,0 +1,304 @@
+{
+ "source": "IMD 0.25 deg gridded rainfall; IMD 1 deg gridded temperature; NASA TRMM LIS lightning",
+ "normalPeriod": "1991-2020",
+ "districts": [
+  {
+   "district": "Amreli",
+   "cells": 10,
+   "monthlyNormalMm": [
+    0,
+    0,
+    1,
+    2,
+    4,
+    150,
+    247,
+    154,
+    140,
+    33,
+    4,
+    1
+   ],
+   "jjasNormalMm": 691,
+   "jjasByYear": {
+    "1996": 413,
+    "1997": 583,
+    "1998": 581,
+    "1999": 361,
+    "2000": 276,
+    "2001": 530,
+    "2002": 570,
+    "2003": 661,
+    "2004": 371,
+    "2005": 1103,
+    "2006": 1046,
+    "2007": 1042,
+    "2008": 661,
+    "2009": 491,
+    "2010": 911,
+    "2011": 2595,
+    "2012": 340,
+    "2013": 810,
+    "2014": 485,
+    "2015": 709,
+    "2016": 606,
+    "2017": 570,
+    "2018": 477,
+    "2019": 824,
+    "2020": 1090,
+    "2021": 712,
+    "2022": 669,
+    "2023": 641,
+    "2024": 750,
+    "2025": 630
+   },
+   "jjasCvPct": 57,
+   "driestYear": 2000,
+   "wettestYear": 2011,
+   "falseStartPct30y": 58,
+   "severePct30y": 34,
+   "medianOnsetDaysAfter20May": 25,
+   "temperature": {
+    "cell": [
+     21.5,
+     71.5
+    ],
+    "tmaxNormalC": [
+     28.9,
+     31.2,
+     34.8,
+     37,
+     37.3,
+     35.5,
+     32.1,
+     31.1,
+     32.5,
+     35.2,
+     33.4,
+     30.4
+    ],
+    "tminNormalC": [
+     13.3,
+     15.3,
+     19.2,
+     22.8,
+     25.8,
+     26.7,
+     25.6,
+     24.8,
+     24.1,
+     22.4,
+     18.8,
+     15
+    ],
+    "heatDaysPerYear": 2.5,
+    "coldNightsPerYear": 0,
+    "hottestC": 42.8,
+    "coldestC": 7,
+    "warmingCPerDecade": 0.14
+   },
+   "rainDays": {
+    "rainyDaysPerYear": 39.8,
+    "monsoonRainyDays": 35.9,
+    "heavyDaysPerDecade": 19.3,
+    "veryHeavyDaysPerDecade": 5.4,
+    "extremelyHeavyDaysPerDecade": 1.17,
+    "yearsWithAHeavyDayPct": 97,
+    "medianLongestMonsoonDrySpellDays": 19,
+    "heavyDaysTrendPerDecade": 0.08
+   },
+   "lightning": {
+    "flashesPerKm2Year": 3.7,
+    "maxFlashesPerKm2Year": 12.9,
+    "monthlySharePct": [
+     0.1,
+     0.2,
+     1.8,
+     6.8,
+     7.8,
+     14.1,
+     10.8,
+     8.1,
+     24.2,
+     21.3,
+     4.1,
+     0.8
+    ],
+    "seasonMonths": [
+     6,
+     7,
+     9,
+     10
+    ],
+    "peakMonth": 9,
+    "hourlySharePct": [
+     1.2,
+     3.3,
+     0,
+     0.3,
+     0,
+     0,
+     0.5,
+     0.1,
+     0,
+     1.2,
+     3.8,
+     1.2,
+     3.5,
+     5.3,
+     22.8,
+     17.8,
+     17.5,
+     7,
+     5.4,
+     2,
+     3.5,
+     1.6,
+     1.1,
+     0.9
+    ],
+    "peakHourLocal": 14,
+    "afternoonEveningSharePct": 85,
+    "cells": 61,
+    "indiaRank": 678
+   },
+   "waterStorage": {
+    "trendCmPerYear": 2.26,
+    "last12MonthsCm": 36.9,
+    "lowestCm": -68.2,
+    "lowestMonth": "2002-04"
+   },
+   "satelliteVsGauges": {
+    "medianDiffPct": 27,
+    "medianAbsDiffPct": 28,
+    "years": {
+     "2001": {
+      "imergMm": 555,
+      "imdMm": 530,
+      "diffPct": 5
+     },
+     "2002": {
+      "imergMm": 538,
+      "imdMm": 570,
+      "diffPct": -6
+     },
+     "2003": {
+      "imergMm": 866,
+      "imdMm": 661,
+      "diffPct": 31
+     },
+     "2004": {
+      "imergMm": 759,
+      "imdMm": 371,
+      "diffPct": 105
+     },
+     "2005": {
+      "imergMm": 1022,
+      "imdMm": 1103,
+      "diffPct": -7
+     },
+     "2006": {
+      "imergMm": 880,
+      "imdMm": 1046,
+      "diffPct": -16
+     },
+     "2007": {
+      "imergMm": 1334,
+      "imdMm": 1042,
+      "diffPct": 28
+     },
+     "2008": {
+      "imergMm": 884,
+      "imdMm": 661,
+      "diffPct": 34
+     },
+     "2009": {
+      "imergMm": 712,
+      "imdMm": 491,
+      "diffPct": 45
+     },
+     "2010": {
+      "imergMm": 1161,
+      "imdMm": 911,
+      "diffPct": 27
+     },
+     "2011": {
+      "imergMm": 794,
+      "imdMm": 2595,
+      "diffPct": -69
+     },
+     "2012": {
+      "imergMm": 369,
+      "imdMm": 340,
+      "diffPct": 8
+     },
+     "2013": {
+      "imergMm": 931,
+      "imdMm": 810,
+      "diffPct": 15
+     },
+     "2014": {
+      "imergMm": 645,
+      "imdMm": 485,
+      "diffPct": 33
+     },
+     "2015": {
+      "imergMm": 678,
+      "imdMm": 709,
+      "diffPct": -4
+     },
+     "2016": {
+      "imergMm": 700,
+      "imdMm": 606,
+      "diffPct": 16
+     },
+     "2017": {
+      "imergMm": 824,
+      "imdMm": 570,
+      "diffPct": 45
+     },
+     "2018": {
+      "imergMm": 688,
+      "imdMm": 477,
+      "diffPct": 44
+     },
+     "2019": {
+      "imergMm": 1005,
+      "imdMm": 824,
+      "diffPct": 22
+     },
+     "2020": {
+      "imergMm": 1200,
+      "imdMm": 1090,
+      "diffPct": 10
+     },
+     "2021": {
+      "imergMm": 880,
+      "imdMm": 712,
+      "diffPct": 24
+     },
+     "2022": {
+      "imergMm": 934,
+      "imdMm": 669,
+      "diffPct": 40
+     },
+     "2023": {
+      "imergMm": 917,
+      "imdMm": 641,
+      "diffPct": 43
+     },
+     "2024": {
+      "imergMm": 995,
+      "imdMm": 750,
+      "diffPct": 33
+     },
+     "2025": {
+      "imergMm": 938,
+      "imdMm": 630,
+      "diffPct": 49
+     }
+    }
+   }
+  }
+ ]
+}

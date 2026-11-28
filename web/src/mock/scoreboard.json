@@ -1,0 +1,409 @@
+{
+ "place": "Amreli",
+ "years": "2010-2025",
+ "sources": [
+  "ERA5 reanalysis via Open-Meteo",
+  "IMD 0.25° gridded rainfall"
+ ],
+ "rows": [
+  {
+   "id": "friday-clouds",
+   "poet": "Bhaddari (Ghagh tradition)",
+   "meaning": "If Friday's clouds are still there on Saturday, Bhaddari says they will not leave without raining.",
+   "predicts": "rain_soon",
+   "status": "scored",
+   "outcome": "At least 2.5 mm of rain in the 3 days after the Saturday",
+   "timesSignAppeared": 176,
+   "timesRight": 109,
+   "hitRatePct": 62,
+   "baseRatePct": 20,
+   "cases": [
+    {
+     "date": "2025-08-23",
+     "hit": false
+    },
+    {
+     "date": "2025-08-30",
+     "hit": true
+    },
+    {
+     "date": "2025-09-06",
+     "hit": true
+    },
+    {
+     "date": "2025-09-20",
+     "hit": false
+    },
+    {
+     "date": "2025-11-01",
+     "hit": false
+    },
+    {
+     "date": "2026-07-04",
+     "hit": true
+    },
+    {
+     "date": "2026-07-11",
+     "hit": false
+    },
+    {
+     "date": "2026-07-25",
+     "hit": true
+    },
+    {
+     "date": "2026-08-01",
+     "hit": false
+    },
+    {
+     "date": "2026-08-15",
+     "hit": false
+    },
+    {
+     "date": "2026-08-22",
+     "hit": false
+    },
+    {
+     "date": "2026-09-12",
+     "hit": true
+    }
+   ],
+   "note": "Rain followed 3.1x as often as after an ordinary Saturday."
+  },
+  {
+   "id": "rohini-mrig-ardra",
+   "poet": "Ghagh",
+   "meaning": "If it rains in Rohini, Mrigashira stays hot and Ardra gets some rain, the harvest will be so good that even dogs will tire of rice.",
+   "predicts": "good_season",
+   "status": "sign_never_appeared",
+   "outcome": "Monsoon (Jun-Sep) rain at or above the 1996-2025 median of 603 mm (proxy for a good season)",
+   "timesSignAppeared": 0,
+   "timesRight": 0,
+   "hitRatePct": null,
+   "baseRatePct": 50,
+   "cases": []
+  },
+  {
+   "id": "ardra-punarvasu",
+   "poet": "Ghagh",
+   "meaning": "If Ardra brings rain and Punarvasu passes dry, grain will be so plentiful that nobody will take it even as a gift.",
+   "predicts": "good_season",
+   "status": "scored",
+   "outcome": "Monsoon (Jun-Sep) rain at or above the 1996-2025 median of 603 mm (proxy for a good season)",
+   "timesSignAppeared": 2,
+   "timesRight": 1,
+   "hitRatePct": 50,
+   "baseRatePct": 50,
+   "cases": [
+    {
+     "year": 2015,
+     "jjasMm": 526,
+     "hit": false
+    },
+    {
+     "year": 2019,
+     "jjasMm": 769,
+     "hit": true
+    }
+   ]
+  },
+  {
+   "id": "magha",
+   "poet": "Ghagh",
+   "meaning": "If it rains in Magha, every grain will bear well.",
+   "predicts": "good_season",
+   "status": "scored",
+   "outcome": "Monsoon (Jun-Sep) rain at or above the 1996-2025 median of 603 mm (proxy for a good season)",
+   "timesSignAppeared": 14,
+   "timesRight": 9,
+   "hitRatePct": 64,
+   "baseRatePct": 50,
+   "cases": [
+    {
+     "year": 2010,
+     "jjasMm": 848,
+     "hit": true
+    },
+    {
+     "year": 2011,
+     "jjasMm": 2818,
+     "hit": true
+    },
+    {
+     "year": 2012,
+     "jjasMm": 360,
+     "hit": false
+    },
+    {
+     "year": 2013,
+     "jjasMm": 807,
+     "hit": true
+    },
+    {
+     "year": 2014,
+     "jjasMm": 511,
+     "hit": false
+    },
+    {
+     "year": 2016,
+     "jjasMm": 715,
+     "hit": true
+    },
+    {
+     "year": 2017,
+     "jjasMm": 495,
+     "hit": false
+    },
+    {
+     "year": 2018,
+     "jjasMm": 407,
+     "hit": false
+    },
+    {
+     "year": 2019,
+     "jjasMm": 769,
+     "hit": true
+    },
+    {
+     "year": 2020,
+     "jjasMm": 1106,
+     "hit": true
+    },
+    {
+     "year": 2021,
+     "jjasMm": 844,
+     "hit": true
+    },
+    {
+     "year": 2022,
+     "jjasMm": 680,
+     "hit": true
+    },
+    {
+     "year": 2024,
+     "jjasMm": 739,
+     "hit": true
+    },
+    {
+     "year": 2025,
+     "jjasMm": 502,
+     "hit": false
+    }
+   ],
+   "note": "Partly circular: the sign is rain in August/September, which itself counts toward the season total used to score it."
+  },
+  {
+   "id": "uttara",
+   "poet": "Ghagh",
+   "meaning": "When Uttara brings rain, grain will be so plentiful that even dogs won't eat it.",
+   "predicts": "good_season",
+   "status": "scored",
+   "outcome": "Monsoon (Jun-Sep) rain at or above the 1996-2025 median of 603 mm (proxy for a good season)",
+   "timesSignAppeared": 14,
+   "timesRight": 9,
+   "hitRatePct": 64,
+   "baseRatePct": 50,
+   "cases": [
+    {
+     "year": 2010,
+     "jjasMm": 848,
+     "hit": true
+    },
+    {
+     "year": 2011,
+     "jjasMm": 2818,
+     "hit": true
+    },
+    {
+     "year": 2012,
+     "jjasMm": 360,
+     "hit": false
+    },
+    {
+     "year": 2013,
+     "jjasMm": 807,
+     "hit": true
+    },
+    {
+     "year": 2015,
+     "jjasMm": 526,
+     "hit": false
+    },
+    {
+     "year": 2016,
+     "jjasMm": 715,
+     "hit": true
+    },
+    {
+     "year": 2017,
+     "jjasMm": 495,
+     "hit": false
+    },
+    {
+     "year": 2019,
+     "jjasMm": 769,
+     "hit": true
+    },
+    {
+     "year": 2020,
+     "jjasMm": 1106,
+     "hit": true
+    },
+    {
+     "year": 2021,
+     "jjasMm": 844,
+     "hit": true
+    },
+    {
+     "year": 2022,
+     "jjasMm": 680,
+     "hit": true
+    },
+    {
+     "year": 2023,
+     "jjasMm": 566,
+     "hit": false
+    },
+    {
+     "year": 2024,
+     "jjasMm": 739,
+     "hit": true
+    },
+    {
+     "year": 2025,
+     "jjasMm": 502,
+     "hit": false
+    }
+   ],
+   "note": "Partly circular: the sign is rain in August/September, which itself counts toward the season total used to score it."
+  },
+  {
+   "id": "chitra",
+   "poet": "Ghagh",
+   "meaning": "Rain in Chitra ruins the whole crop.",
+   "predicts": "crop_loss",
+   "status": "not_testable",
+   "note": "Needs crop-yield records, not just rainfall."
+  },
+  {
+   "id": "jyeshtha-mula-swati",
+   "poet": "Ghagh",
+   "meaning": "If Rohini stays dry but Jyeshtha and Mula bring rain, and a drop falls in Swati, barley, wheat and gram all do well.",
+   "predicts": "good_rabi",
+   "status": "not_testable",
+   "note": "Needs crop-yield records, not just rainfall."
+  },
+  {
+   "id": "holi-wind",
+   "poet": "Bhadli (Saurashtra)",
+   "meaning": "If the wind comes from the north and the west on the day of Holi, the year will witness heavy monsoons. If the winds come from the east, it will be a dry year.",
+   "predicts": "season_from_wind",
+   "status": "scored",
+   "outcome": "Monsoon (Jun-Sep) rain at or above the 1996-2025 median of 603 mm",
+   "timesSignAppeared": 14,
+   "timesRight": 8,
+   "hitRatePct": 57,
+   "baseRatePct": 50,
+   "cases": [
+    {
+     "year": 2010,
+     "call": "wet",
+     "windDeg": 341,
+     "jjasMm": 848,
+     "hit": true
+    },
+    {
+     "year": 2011,
+     "call": "wet",
+     "windDeg": 275,
+     "jjasMm": 2818,
+     "hit": true
+    },
+    {
+     "year": 2012,
+     "call": "wet",
+     "windDeg": 301,
+     "jjasMm": 360,
+     "hit": false
+    },
+    {
+     "year": 2013,
+     "call": "wet",
+     "windDeg": 280,
+     "jjasMm": 807,
+     "hit": true
+    },
+    {
+     "year": 2014,
+     "call": "wet",
+     "windDeg": 285,
+     "jjasMm": 511,
+     "hit": false
+    },
+    {
+     "year": 2015,
+     "call": "wet",
+     "windDeg": 303,
+     "jjasMm": 526,
+     "hit": false
+    },
+    {
+     "year": 2016,
+     "call": "wet",
+     "windDeg": 344,
+     "jjasMm": 715,
+     "hit": true
+    },
+    {
+     "year": 2017,
+     "call": "wet",
+     "windDeg": 355,
+     "jjasMm": 495,
+     "hit": false
+    },
+    {
+     "year": 2018,
+     "call": "wet",
+     "windDeg": 359,
+     "jjasMm": 407,
+     "hit": false
+    },
+    {
+     "year": 2019,
+     "call": "wet",
+     "windDeg": 290,
+     "jjasMm": 769,
+     "hit": true
+    },
+    {
+     "year": 2021,
+     "call": "wet",
+     "windDeg": 290,
+     "jjasMm": 844,
+     "hit": true
+    },
+    {
+     "year": 2022,
+     "call": "wet",
+     "windDeg": 312,
+     "jjasMm": 680,
+     "hit": true
+    },
+    {
+     "year": 2024,
+     "call": "wet",
+     "windDeg": 288,
+     "jjasMm": 739,
+     "hit": true
+    },
+    {
+     "year": 2025,
+     "call": "wet",
+     "windDeg": 301,
+     "jjasMm": 502,
+     "hit": false
+    }
+   ],
+   "note": "The wind was north-westerly on every Holi tested, so the saying could not tell good years from bad ones; its hit rate is just the share of good years."
+  }
+ ]
+}

@@ -1,16 +1,153 @@
 {
-  "agents": [
-    { "name": "Satellite", "verdict": "no_rain",
-      "line": "No rain seen over Chital in the last week.",
-      "numbers": [ { "label": "Satellite rain, 7 days", "value": 0, "unit": "mm", "source": "NASA POWER (MERRA-2)" } ] },
-    { "name": "Physics", "verdict": "dry_window",
-      "line": "All 133 forecast runs show no rain for 15 days. Nights stay 16 to 21 °C.",
-      "numbers": [
-        { "label": "Rain, next 15 days", "value": 0, "unit": "mm", "source": "Open-Meteo Ensemble (ECMWF IFS, AIFS, GFS)" },
-        { "label": "Lowest night", "value": 16, "unit": "°C", "source": "Open-Meteo Forecast" } ] },
-    { "name": "Crowd", "verdict": "no_reports", "line": "No neighbours reported rain this week.", "numbers": [] },
-    { "name": "Folk", "verdict": "neutral", "line": "…", "numbers": [] }
-  ],
-  "referee": { "advice": "sow", "waitDays": 0, "dryRiskPct": 100, "couplet": null },
-  "speech": { "text": "Haan, bo do. Baarish nahi aa rahi, sinchai karte rehna.", "lang": "hi-IN" }
+ "scenario": {
+  "date": "2026-11-28",
+  "mode": "live",
+  "village": "Chital",
+  "crop": "jeera",
+  "question": "sow",
+  "reportId": "r-mx0ns9qa5576"
+ },
+ "agents": [
+  {
+   "name": "Satellite",
+   "verdict": "dry",
+   "line": "Satellites saw no real rain over Chital in the last week (0 mm).",
+   "numbers": [
+    {
+     "label": "Rain, last 7 days",
+     "value": 0,
+     "unit": "mm",
+     "source": "NASA MERRA-2 via NASA POWER (live)"
+    }
+   ]
+  },
+  {
+   "name": "Physics",
+   "verdict": "dry_and_stable",
+   "line": "Topsoil is dry (39% full), normal for this season; sowing needs irrigation. Rain chance in 3 days: 0% (133 forecast runs).",
+   "numbers": [
+    {
+     "label": "Soil water (root zone)",
+     "value": 39,
+     "unit": "%",
+     "source": "Bucket model: ERA5 reanalysis via Open-Meteo rain + evaporation, capacity 39 mm (clay loam at Chital) from ISRIC SoilGrids 2.0 + Saxton & Rawls (2006)"
+    },
+    {
+     "label": "Rain, last 14 days",
+     "value": 15,
+     "unit": "mm",
+     "source": "ERA5 reanalysis via Open-Meteo + farmer report"
+    },
+    {
+     "label": "Rain chance, next 3 days",
+     "value": 0,
+     "unit": "%",
+     "source": "Open-Meteo Ensemble API (ECMWF IFS, ECMWF AIFS, NOAA GFS) (live)"
+    },
+    {
+     "label": "Coldest night, next 3 days",
+     "value": 19.4,
+     "unit": "°C",
+     "source": "Open-Meteo Forecast API (live)"
+    },
+    {
+     "label": "Flat land in Chital (water stands longer)",
+     "value": 55,
+     "unit": "%",
+     "source": "Copernicus GLO-30 DEM, slope under 0.5°"
+    }
+   ]
+  },
+  {
+   "name": "Crowd",
+   "verdict": "trusted",
+   "line": "4 neighbours within 10 km reported about 15 mm. Report trusted.",
+   "numbers": [
+    {
+     "label": "Neighbour reports (10 km)",
+     "value": 4,
+     "unit": "",
+     "source": "MEGHNAAD farmer reports within 10 km"
+    },
+    {
+     "label": "Neighbour median",
+     "value": 15,
+     "unit": "mm",
+     "source": "MEGHNAAD farmer reports within 10 km"
+    },
+    {
+     "label": "Trust in this report",
+     "value": 1,
+     "unit": "",
+     "source": "Agreement with neighbour median and physical limits"
+    }
+   ]
+  },
+  {
+   "name": "Folk",
+   "verdict": "no_match",
+   "line": "Checked 1 saying against this season's weather; none of their signs appeared.",
+   "numbers": [
+    {
+     "label": "Cloud cover, Friday 11-27",
+     "value": 11,
+     "unit": "%",
+     "source": "ERA5 reanalysis via Open-Meteo"
+    },
+    {
+     "label": "Cloud cover, Saturday 11-28",
+     "value": 15,
+     "unit": "%",
+     "source": "ERA5 reanalysis via Open-Meteo"
+    }
+   ]
+  }
+ ],
+ "referee": {
+  "advice": "sow",
+  "waitDays": 0,
+  "dryRiskPct": null,
+  "couplet": null,
+  "dryRisk14Pct": null,
+  "forecastThen": null,
+  "reason": "good_sowing_weather",
+  "drivenBy": "Physics",
+  "go": true,
+  "fusedRainMm": 15,
+  "folkAgrees": null,
+  "warnings": [],
+  "rules": [
+   {
+    "rule": "Sowing cumin around 5 November gave superior growth and yield; delays past mid-November reduce yield.",
+    "source": "Indian Journal of Seed Spices (ICAR), 'Effect of sowing time and spacing on growth, yield and economics of cumin'",
+    "url": "https://epubs.icar.org.in/index.php/IJSS/article/view/151830"
+   },
+   {
+    "rule": "Cumin grows best in dry, clear winter weather around 9-28 C; frost causes severe injury at flowering and fruiting.",
+    "source": "Spices Board India, cultivation practices: cumin",
+    "url": "https://www.indianspices.com/sites/default/files/cultivation_practices-CUMIN-1.pdf"
+   },
+   {
+    "rule": "Alternaria blight is favoured by Tmax 29-35.5 C, Tmin 9.6-19.7 C and morning humidity above 60%; humidity, fog and excess moisture trigger it.",
+    "source": "'Survival, epidemiology and management of Alternaria blight of cumin in Gujarat' (FAO AGRIS record)",
+    "url": "https://agris.fao.org/search/ar/records/65df9a0e7c7033e84bee6f6d"
+   },
+   {
+    "rule": "Avoid sowing or irrigating cumin right before rain: excess moisture invites blight and wilt.",
+    "source": "Spices Board India, cultivation practices: cumin",
+    "url": "https://www.indianspices.com/sites/default/files/cultivation_practices-CUMIN-1.pdf"
+   },
+   {
+    "rule": "Treat a forecast minimum of 4 C or lower as a frost warning: IMD's cold-wave threshold for the plains (2 C or lower is a severe cold wave).",
+    "source": "India Meteorological Department, cold wave definitions (plains: cold wave when minimum <= 4 C, severe <= 2 C)",
+    "url": "https://mausam.imd.gov.in/pdfs/heatcolduser/Definition.pdf"
+   }
+  ]
+ },
+ "speech": {
+  "text": "Ramesh bhai, mausam saaf hai, agle paanch din baarish nahi dikh rahi. Jeera bo do. Paani halka dena, zyada paani se jeere mein rog lagta hai.",
+  "lang": "hi-IN"
+ },
+ "folk": null,
+ "ms": 7
 }
