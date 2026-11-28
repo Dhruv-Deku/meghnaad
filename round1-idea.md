@@ -1,0 +1,15 @@
+The problem: Every June, India's kisan bets the whole season on one question: has the monsoon really arrived? After the first rain, crores of farmers sow. If a dry spell follows, the seed dies in the soil and they sow again. Forecasts are district-level, yet rain changes completely within 15 km. Ground gauges sit tens of kilometres apart, and satellites misjudge Indian rainfall. So the farmer guesses with old sayings. Meanwhile, lightning kills over two thousand Indians every year, mostly in open fields.
+
+Who has it, where and how often: Half of India's farmland is rain-fed, farmed by crores of smallholders from Maharashtra to Bihar. Every monsoon, every village faces "abhi boyein ya rukein?", and the answer shifts every few days. Many use keypad phones, many can't read, and in Saurashtra over half still trust Bhadli's folk forecasts over official ones.
+
+The voice-first product: MEGHNAAD, "the roar of the clouds", is a voice-powered monsoon intelligence network that turns farmers into India's densest rain sensor. After a shower, the farmer gives a missed call: one means light rain, two heavy, three a downpour. Or MEGHNAAD calls back in their language, and the farmer replies naturally: "Half an hour heavy, the soil is wet one hand-span deep." Even the traditional fist test becomes a soil-moisture reading, and a phone held up for ten seconds becomes an acoustic rain gauge.
+
+Speech AI turns words into millimetres, geo-tags them, and drops a glowing raindrop onto a live 3D India map. When NASA's GPM satellite passes overhead, MEGHNAAD rings villages below, calibrating space against soil, live. Then a multi-agent Megh Sabha debates. A Satellite agent fuses multi-satellite precipitation data (GPM-IMERG, ISRO INSAT), a Physics agent runs ensemble and AI weather models with a soil-water balance model, a Crowd agent trust-scores reports and rejects fakes, and a Folk-Knowledge agent carries the sayings of Ghagh and Bhadli. A Referee agent decides, with every number traced to its source.
+
+The farmer gets one clear answer: "Your soil is wet enough, but a dry week is coming. Wait four days, I'll call you." When science matches an old saying, MEGHNAAD recites the couplet. In a storm, the spoken lightning-to-thunder gap gives distance, and under 8 km it warns: "Leave the field now."
+
+A Time Machine replays real past false starts, showing when MEGHNAAD would have said wait. A live scoreboard ranks AI models, satellites and folk forecasters per district, and rainfall is sonified into Raag Megh Malhar. In Meghdoot mode, a son in Bengaluru records a message that reaches his parents' village the moment the monsoon does. Dated voice reports become PMFBY crop-insurance evidence.
+
+Why voice comes first: A farmer with a keypad phone can't type a rain report or read an app. But every farmer describes their rain, soil and sky perfectly: ground truth no satellite has. Here voice isn't the interface, it's the sensor. Folk forecasting was always oral, and farmers trust advice spoken in their own dialect.
+
+Satellites see clouds. MEGHNAAD hears the rain.
