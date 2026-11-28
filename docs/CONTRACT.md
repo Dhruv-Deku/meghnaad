@@ -1,0 +1,75 @@
+# MEGHNAAD API contract (v2, live)
+
+This is the current contract. It extends section 9 of TEAM-GUIDE.md: everything there still works,
+and the additions below are optional. **If this file and the guide disagree, this file wins.**
+
+## What changed in v2 (B2, 28 Nov)
+
+1. **`date` is optional everywhere.** Leave it out for "today" (live mode). Pass a past monsoon date
+   (e.g. `"2015-06-25"`) to **replay** a real day: every agent then uses the real data for that day.
+2. **`GET /api/config`** now also returns `today` and ready-made `scenarios` for the UI:
+   ```json
+   { "sarvam": false, "llm": false, "today": "2026-11-28",
+     "scenarios": [
+       { "id": "monsoon-2015", "label": "Monsoon replay: Amreli, 25 June 2015", "date": "2015-06-25", "crop": "groundnut", "question": "sow", "mode": "replay" },
+       { "id": "live", "label": "Live today: 2026-11-28", "date": "2026-11-28", "crop": "jeera", "question": "sow", "mode": "live" } ] }
+   ```
+3. **`POST /api/report`** accepts `date`; the response `report` also has `id`, `date`, `village`, `lat`, `lon`.
+4. **`GET /api/reports?date=YYYY-MM-DD`** returns the reports for that day (replay days come with simulated
+   neighbour reports interpolated from real IMD gauge data, each flagged `simulated: true`; one obvious fake
+   has `flags: ["contradicts_neighbours"]` and `trust: 0.05`, show it greyed/struck through).
+5. **`POST /api/sabha`** body: `{ farmerId, crop: "groundnut"|"jeera"|"wheat", question: "sow"|"irrigate"|"spray"|"frost"|"harvest", date? }`.
+   It uses the farmer's latest report for that date automatically, so call it **after** `/api/report`.
+   Takes 1.5 to 3 s live (it calls NASA and Open-Meteo), about 30 ms offline. Show a loading state.
+
+## /api/sabha response
+
+```json
+{
+  "scenario": { "date": "2015-06-25", "mode": "replay", "village": "Chital", "crop": "groundnut", "question": "sow", "reportId": "r-..." },
+  "agents": [
+    { "name": "Satellite", "verdict": "confirms", "line": "Satellites saw about 127 mm, which matches the farmer's 120 mm.",
+      "numbers": [ { "label": "Satellite rain (heaviest of last 2 days)", "value": 126.9, "unit": "mm", "source": "NASA GPM IMERG via NASA POWER (live)" } ] },
+    { "name": "Physics",   "verdict": "dry_spell_likely", "line": "...", "numbers": [ ... ] },
+    { "name": "Crowd",     "verdict": "trusted",          "line": "...", "numbers": [ ... ] },
+    { "name": "Folk",      "verdict": "predicts_wet_season", "line": "...", "numbers": [ ... ] }
+  ],
+  "referee": {
+    "advice": "wait", "waitDays": 4, "dryRiskPct": 67, "couplet": null,
+    "reason": "dry_spell_risk", "drivenBy": "Physics", "go": false, "fusedRainMm": 135.4,
+    "folkAgrees": false, "warnings": [], "rules": [ { "rule": "...", "source": "...", "url": "..." } ]
+  },
+  "speech": { "text": "Ramesh bhai, mitti mein nami hai, par agle do hafte mein 67 pratishat sookhe ka khatra hai. Chaar din ruko, main khud call karunga.", "lang": "hi-IN" },
+  "folk": { "id": "holi-wind", "poet": "Bhadli (Saurashtra)", "text": null, "roman": null, "meaning": "...", "source": { "title": "...", "url": "..." }, "verdict": "predicts_wet_season", "agreesWithScience": false },
+  "ms": 1555
+}
+```
+
+**For the UI:**
+- `referee.go` is `true` for "do it" advice (green) and `false` for wait / don't (amber). Use it instead of listing advice values.
+- `referee.advice` values: `sow`, `wait`, `too_late`, `irrigate`, `skip_irrigation`, `spray`, `dont_spray`, `protect_frost`, `no_frost`.
+- `referee.dryRiskPct` is `null` for irrigated rabi crops (jeera, wheat): hide the risk badge then.
+- `referee.couplet` is set only when the folk saying agrees with the science: show it in italics and it's also in `speech.text`.
+- `referee.warnings` may contain `report_rejected` (show the fake-report moment) and `blight_weather` (jeera).
+- `referee.rules` lists the sourced agronomy rules behind the decision: perfect for a "Why?" popover.
+- Agent `verdict` values: Satellite `confirms | sees_less | sees_more | rain_seen | dry | no_data`;
+  Physics `dry_spell_likely | rain_coming | stable | dry_and_stable`; Crowd `trusted | doubtful | rejected | neighbours_only | no_reports`;
+  Folk `predicts_rain_soon | predicts_wet_season | predicts_dry_season | predicts_good_season | predicts_crop_loss | predicts_good_rabi | no_match`.
+
+## Golden path A, updated to match the real 2015 data
+
+Replay date **2015-06-25** (pass `date` on both calls). The real rain near Chital that day was about
+120 to 160 mm (IMD gauges 136 mm, NASA satellite 127 mm), so Ramesh's lines change from "half an hour":
+
+1. Ramesh gives **3 missed calls** (downpour).
+2. MEGHNAAD: *"Namaste Ramesh bhai, MEGHNAAD bol raha hoon. Baarish kitni der hui?"*
+3. Ramesh: *"Do ghante moosladhaar hui."*
+4. MEGHNAAD: *"Khet mein paani ruka? Mitti kitni geeli hai?"*
+5. Ramesh: *"Haan, khet mein paani bhar gaya."*
+6. Read-back from the server: *"Maine suna: do ghante moosladhaar baarish, khet mein paani bhara. Sahi hai?"* Ramesh: *"Haan."*
+7. Sabha: Satellite confirms (~127 mm), Crowd trusts (9 neighbours, ~156 mm), Physics: soil full but 67% of the
+   30 monsoons before 2015 had a 10-day dry spell after the sowing rain → **WAIT 4 DAYS**.
+8. Speech: *"Ramesh bhai, mitti mein nami hai, par agle do hafte mein 67 pratishat sookhe ka khatra hai. Chaar din ruko, main khud call karunga."*
+9. Time Machine (`/api/timemachine`): what really happened next: **27 days with no rain** from 26 June 2015.
+
+Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", question: "sow"`.

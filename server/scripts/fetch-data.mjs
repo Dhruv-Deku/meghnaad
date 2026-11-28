@@ -91,7 +91,7 @@ async function ensemble() {
 async function forecast() {
   const p = new URLSearchParams({
     latitude: AMRELI.lat, longitude: AMRELI.lon,
-    daily: 'precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration,temperature_2m_max,temperature_2m_min,relative_humidity_2m_max,wind_speed_10m_max',
+    daily: 'precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration,temperature_2m_max,temperature_2m_min,relative_humidity_2m_max,relative_humidity_2m_min,wind_speed_10m_max,cloud_cover_mean,wind_direction_10m_dominant',
     hourly: 'soil_moisture_0_to_1cm,soil_moisture_3_to_9cm,soil_moisture_9_to_27cm',
     past_days: 7, forecast_days: 16, timezone: TZ,
   });
@@ -119,7 +119,7 @@ async function era5() {
   const p = new URLSearchParams({
     latitude: AMRELI.lat, longitude: AMRELI.lon,
     start_date: '2010-01-01', end_date: iso(daysAgo(6)),
-    daily: 'precipitation_sum,temperature_2m_max,temperature_2m_min,et0_fao_evapotranspiration',
+    daily: 'precipitation_sum,temperature_2m_max,temperature_2m_min,et0_fao_evapotranspiration,cloud_cover_mean,wind_direction_10m_dominant',
     models: 'era5', timezone: TZ,
   });
   const j = await getJson(`https://archive-api.open-meteo.com/v1/archive?${p}`, 'ERA5');

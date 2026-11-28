@@ -1,0 +1,41 @@
+// The Megh Sabha: four agents gather evidence in parallel, the Referee decides, and
+// MEGHNAAD speaks. Response shape follows docs/TEAM-GUIDE.md section 9.
+import { buildContext, era5 } from './context.js';
+import { forecast } from '../lib/live.js';
+import { satelliteAgent } from './satellite.js';
+import { physicsAgent } from './physics.js';
+import { crowdAgent } from './crowd.js';
+import { folkAgent } from './folk.js';
+import { referee } from './referee.js';
+import { speak } from './speech.js';
+
+const card = ({ name, verdict, line, numbers }) => ({ name, verdict, line, numbers });
+
+/** One day from the forecast response (which also carries the past 7 days). */
+function forecastDay(fc, d) {
+  const i = fc?.daily.time.indexOf(d) ?? -1;
+  if (i < 0) return null;
+  const x = fc.daily;
+  return { rain: x.precipitation_sum[i], tmax: x.temperature_2m_max[i], tmin: x.temperature_2m_min[i],
+    et0: x.et0_fao_evapotranspiration[i], cloud: x.cloud_cover_mean?.[i], wdir: x.wind_direction_10m_dominant?.[i] };
+}
+
+export async function runSabha(input) {
+  const started = Date.now();
+  const ctx = buildContext(input);
+  ctx.fc = ctx.mode === 'live' ? await forecast(ctx.place.lat, ctx.place.lon) : null;
+  ctx.day = (d) => era5(d) ?? forecastDay(ctx.fc, d);
+  const [sat, phy] = await Promise.all([satelliteAgent(ctx), physicsAgent(ctx)]);
+  const crowd = crowdAgent(ctx);
+  const folk = folkAgent(ctx);
+  const ref = referee(ctx, { sat, phy, crowd, folk });
+
+  return {
+    scenario: { date: ctx.date, mode: ctx.mode, village: ctx.place.village, crop: ctx.crop, question: ctx.question, reportId: ctx.report?.id ?? null },
+    agents: [sat, phy, crowd, folk].map(card),
+    referee: ref,
+    speech: speak(ctx, ref, phy),
+    folk: folk.saying ? { ...folk.saying, verdict: folk.verdict, agreesWithScience: ref.folkAgrees } : null,
+    ms: Date.now() - started,
+  };
+}

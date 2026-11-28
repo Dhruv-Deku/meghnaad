@@ -1,0 +1,166 @@
+{
+  "_note": "Real folk weather sayings, quoted from published sources. 'test' is MEGHNAAD's own way of checking a saying's condition against measured data (ERA5 / forecast); the thresholds are ours, not the poet's.",
+  "sources": {
+    "amarujala2016": {
+      "title": "Kisan kavi Ghagh ki kahavatein aaj bhi sateek (Amar Ujala, Rohtak, 16 Oct 2016)",
+      "url": "https://www.amarujala.com/haryana/rohtak/story-about-poet-ghagh-hindi-news"
+    },
+    "dte": {
+      "title": "Timeless clues (Down To Earth)",
+      "url": "https://www.downtoearth.org.in/environment/timeless-clues-60202"
+    }
+  },
+  "sayings": [
+    {
+      "id": "friday-clouds",
+      "poet": "Bhaddari (Ghagh tradition)",
+      "season": "any",
+      "text": "शुक्रवार की बादरी, रही सनीचर छाय। तो यों भाखै भड्डरी, बिन बरसे ना जाय॥",
+      "roman": "Shukravaar ki baadri, rahi sanichar chhaay. To yon bhaakhai Bhaddari, bin barse na jaay.",
+      "meaning": "If Friday's clouds are still there on Saturday, Bhaddari says they will not leave without raining.",
+      "predicts": "rain_soon",
+      "test": {
+        "type": "friday_saturday_clouds",
+        "minCloudPct": 70
+      },
+      "source": "amarujala2016"
+    },
+    {
+      "id": "rohini-mrig-ardra",
+      "poet": "Ghagh",
+      "season": "kharif",
+      "text": "रोहिनी बरसै मृग तपै, कुछ कुछ अद्रा जाय। कहै घाघ सुनु घाघिनी, स्वान भात नहीं खाय॥",
+      "roman": "Rohini barsai Mrig tapai, kuchh kuchh Adra jaay. Kahai Ghagh sunu Ghaghini, swaan bhaat nahin khaay.",
+      "meaning": "If it rains in Rohini, Mrigashira stays hot and Ardra gets some rain, the harvest will be so good that even dogs will tire of rice.",
+      "predicts": "good_season",
+      "test": {
+        "type": "nakshatra_pattern",
+        "wet": [
+          "Rohini"
+        ],
+        "dry": [
+          "Mrigashira"
+        ],
+        "some": [
+          "Ardra"
+        ],
+        "wetMm": 10,
+        "dryMm": 5,
+        "someMm": 5
+      },
+      "source": "amarujala2016"
+    },
+    {
+      "id": "ardra-punarvasu",
+      "poet": "Ghagh",
+      "season": "kharif",
+      "text": "आद्रा बरसे पुनर्वसु जाय, दीन अन्न कोऊ न खाय॥",
+      "roman": "Adra barse Punarvasu jaay, deen ann kou na khaay.",
+      "meaning": "If Ardra brings rain and Punarvasu passes dry, grain will be so plentiful that nobody will take it even as a gift.",
+      "predicts": "good_season",
+      "test": {
+        "type": "nakshatra_pattern",
+        "wet": [
+          "Ardra"
+        ],
+        "dry": [
+          "Punarvasu"
+        ],
+        "wetMm": 10,
+        "dryMm": 5
+      },
+      "source": "amarujala2016"
+    },
+    {
+      "id": "magha",
+      "poet": "Ghagh",
+      "season": "kharif",
+      "text": "जो कहुं मग्घा बरसै जल, सब नाजों में होगा फल॥",
+      "roman": "Jo kahun Maghha barsai jal, sab naajon mein hoga phal.",
+      "meaning": "If it rains in Magha, every grain will bear well.",
+      "predicts": "good_season",
+      "test": {
+        "type": "nakshatra_pattern",
+        "wet": [
+          "Magha"
+        ],
+        "wetMm": 10
+      },
+      "source": "amarujala2016"
+    },
+    {
+      "id": "uttara",
+      "poet": "Ghagh",
+      "season": "kharif",
+      "text": "जब बरसेगा उत्तरा, नाज न खावै कुत्तरा॥",
+      "roman": "Jab barsega Uttara, naaj na khaavai kuttara.",
+      "meaning": "When Uttara brings rain, grain will be so plentiful that even dogs won't eat it.",
+      "predicts": "good_season",
+      "test": {
+        "type": "nakshatra_pattern",
+        "wet": [
+          "Uttara Phalguni"
+        ],
+        "wetMm": 10
+      },
+      "source": "amarujala2016"
+    },
+    {
+      "id": "chitra",
+      "poet": "Ghagh",
+      "season": "kharif",
+      "text": "जब बरखा चित्रा में होय, सगरी खेती जावै खोय॥",
+      "roman": "Jab barkha Chitra mein hoy, sagri kheti jaavai khoy.",
+      "meaning": "Rain in Chitra ruins the whole crop.",
+      "predicts": "crop_loss",
+      "test": {
+        "type": "nakshatra_pattern",
+        "wet": [
+          "Chitra"
+        ],
+        "wetMm": 10
+      },
+      "source": "amarujala2016"
+    },
+    {
+      "id": "jyeshtha-mula-swati",
+      "poet": "Ghagh",
+      "season": "rabi",
+      "text": "रोहिनी जो बरसै नहीं, बरसे जेठा मूर। एक बूंद स्वाती पड़ै, लागै तीनिउ नूर॥",
+      "roman": "Rohini jo barsai nahin, barse Jetha Moor. Ek boond Swati padai, laagai teeniu noor.",
+      "meaning": "If Rohini stays dry but Jyeshtha and Mula bring rain, and a drop falls in Swati, barley, wheat and gram all do well.",
+      "predicts": "good_rabi",
+      "test": {
+        "type": "nakshatra_pattern",
+        "dry": [
+          "Rohini"
+        ],
+        "wet": [
+          "Jyeshtha",
+          "Mula"
+        ],
+        "some": [
+          "Swati"
+        ],
+        "dryMm": 5,
+        "wetMm": 2,
+        "someMm": 0.5
+      },
+      "source": "amarujala2016"
+    },
+    {
+      "id": "holi-wind",
+      "poet": "Bhadli (Saurashtra)",
+      "season": "kharif",
+      "text": null,
+      "roman": null,
+      "meaning": "If the wind comes from the north and the west on the day of Holi, the year will witness heavy monsoons. If the winds come from the east, it will be a dry year.",
+      "quoteNote": "English rendering as quoted by Down To Earth; original Gujarati wording not reproduced.",
+      "predicts": "season_from_wind",
+      "test": {
+        "type": "holi_wind"
+      },
+      "source": "dte"
+    }
+  ]
+}

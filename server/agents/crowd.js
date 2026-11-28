@@ -1,0 +1,32 @@
+// Crowd agent: compares the farmer's report with neighbours within 10 km and decides how
+// far to trust it. Physically impossible or wildly off reports are rejected out loud.
+import { reportsFor, neighbourCheck } from '../lib/reports.js';
+import { haversineKm } from '../lib/data.js';
+
+export function crowdAgent(ctx) {
+  const { place, date, report } = ctx;
+  const all = reportsFor(date);
+  const near = all.filter((r) => r.id !== report?.id && haversineKm(place.lat, place.lon, r.lat, r.lon) <= 10);
+  const rejected = near.filter((r) => r.trust < 0.35 || r.flags?.length);
+  const check = neighbourCheck(place.lat, place.lon, report?.rainMm ?? null, date, 10, report?.id);
+  const src = `MEGHNAAD farmer reports within 10 km${near.some((r) => r.simulated) ? ' (demo reports simulated from IMD gauge data)' : ''}`;
+
+  const numbers = [{ label: 'Neighbour reports (10 km)', value: check.neighbours, unit: '', source: src }];
+  if (check.medianMm != null) numbers.push({ label: 'Neighbour median', value: check.medianMm, unit: 'mm', source: src });
+
+  let verdict, line, trust = null;
+  if (!report) {
+    verdict = check.neighbours ? 'neighbours_only' : 'no_reports';
+    line = check.neighbours ? `${check.neighbours} neighbours reported a median of ${check.medianMm} mm.` : 'No rain reports within 10 km.';
+  } else {
+    trust = report.flags?.length ? 0.05 : check.trust;
+    numbers.push({ label: 'Trust in this report', value: trust, unit: '', source: 'Agreement with neighbour median and physical limits' });
+    verdict = trust >= 0.7 ? 'trusted' : trust >= 0.35 ? 'doubtful' : 'rejected';
+    line = report.flags?.length ? `Rejected: ${report.rainMm} mm is physically impossible for what was described.`
+      : check.medianMm == null ? 'No neighbours to compare with yet; report kept with medium trust.'
+      : verdict === 'rejected' ? `Rejected: ${report.rainMm} mm contradicts ${check.neighbours} neighbours (median ${check.medianMm} mm).`
+      : `${check.neighbours} neighbours within 10 km reported about ${check.medianMm} mm. Report ${verdict}.`;
+  }
+  if (rejected.length) line += ` ${rejected.length} impossible report${rejected.length > 1 ? 's' : ''} nearby ignored.`;
+  return { name: 'Crowd', verdict, line, numbers, trust, medianMm: check.medianMm, neighbours: check.neighbours, rejected: rejected.map((r) => ({ id: r.id, village: r.village, rainMm: r.rainMm })) };
+}

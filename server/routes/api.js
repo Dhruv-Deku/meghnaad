@@ -1,41 +1,60 @@
-// All /api endpoints. Shapes follow docs/TEAM-GUIDE.md section 9 (the team contract).
+// All /api endpoints. Shapes follow docs/TEAM-GUIDE.md section 9 (the team contract),
+// plus an optional `date` so the same flow can replay a real past monsoon day.
 import { Router } from 'express';
 import { farmer } from '../lib/data.js';
 import { findVillageInText } from '../lib/villages.js';
-import { allReports, addReport, neighbourCheck } from '../lib/reports.js';
+import { reportsFor, addReport, neighbourCheck } from '../lib/reports.js';
+import { todayIST } from '../lib/live.js';
 import { parseReport } from '../parser/index.js';
-import { placeholderSabha } from './sabha-placeholder.js';
+import { runSabha } from '../agents/index.js';
 import { timeMachine } from './timemachine.js';
 
 export const api = Router();
 
 const keys = () => ({ sarvam: Boolean(process.env.SARVAM_API_KEY), llm: Boolean(process.env.LLM_API_KEY) });
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-api.get('/config', (_req, res) => res.json(keys()));
+// Ready-made demo stories. "monsoon-2015" replays the real June 2015 Amreli rain; "live"
+// asks today's real question with today's real forecast.
+const scenarios = () => [
+  { id: 'monsoon-2015', label: 'Monsoon replay: Amreli, 25 June 2015', date: '2015-06-25', crop: 'groundnut', question: 'sow', mode: 'replay' },
+  { id: 'live', label: `Live today: ${todayIST()}`, date: todayIST(), crop: 'jeera', question: 'sow', mode: 'live' },
+];
+
+api.get('/config', (_req, res) => res.json({ ...keys(), today: todayIST(), scenarios: scenarios() }));
 
 api.post('/report', (req, res) => {
-  const { farmerId = 'ramesh', text = '', missedCalls = null, lang } = req.body ?? {};
+  const { farmerId = 'ramesh', text = '', missedCalls = null, lang, date } = req.body ?? {};
   if (typeof text !== 'string' || text.length > 1000) return res.status(400).json({ error: 'text must be a string under 1000 characters' });
+  if (date != null && !DATE.test(date)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
   const f = farmer(farmerId);
   const calls = missedCalls == null ? null : Number(missedCalls);
   if (calls != null && ![1, 2, 3].includes(calls)) return res.status(400).json({ error: 'missedCalls must be 1, 2 or 3' });
 
+  const day = date ?? todayIST();
   const { report, readBack, clarify } = parseReport({ text, missedCalls: calls, lang: lang ?? f.lang });
   const place = findVillageInText(text) ?? { village: f.village, lat: f.lat, lon: f.lon, candidates: [] };
-  const check = neighbourCheck(place.lat, place.lon, report.rainMm);
+  const check = neighbourCheck(place.lat, place.lon, report.rainMm, day);
   const trust = report.flags.length ? 0.05 : check.trust;
 
-  Object.assign(report, { village: place.village, lat: place.lat, lon: place.lon, villageCandidates: place.candidates });
-  addReport({ farmerId: f.id, village: place.village, lat: place.lat, lon: place.lon, rainMm: report.rainMm,
-    trust, provisional: report.provisional, flags: report.flags });
+  const saved = addReport({ farmerId: f.id, date: day, village: place.village, lat: place.lat, lon: place.lon,
+    rainMm: report.rainMm, trust, provisional: report.provisional, flags: report.flags });
+  Object.assign(report, { id: saved.id, date: day, village: place.village, lat: place.lat, lon: place.lon, villageCandidates: place.candidates });
   res.json({ report, readBack, clarify, crowd: check });
 });
 
-api.get('/reports', (_req, res) => res.json(allReports()));
+api.get('/reports', (req, res) => {
+  const date = req.query.date;
+  if (date != null && !DATE.test(date)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
+  res.json(reportsFor(date ?? todayIST()));
+});
 
-api.post('/sabha', (req, res) => {
-  const { farmerId = 'ramesh', crop, question = 'sow' } = req.body ?? {};
-  res.json(placeholderSabha(farmer(farmerId), crop, question));
+api.post('/sabha', async (req, res, next) => {
+  try {
+    res.json(await runSabha(req.body ?? {}));
+  } catch (e) {
+    next(e);
+  }
 });
 
 api.get('/timemachine', (_req, res) => {

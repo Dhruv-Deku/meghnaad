@@ -1,0 +1,67 @@
+{
+  "_note": "Agronomy rules used by the Physics agent and Referee. Every rule carries its source. Thresholds marked 'meghnaad' are our own operating choices, not published recommendations, and should be confirmed with the local KVK before a real pilot.",
+  "crops": {
+    "groundnut": {
+      "names": { "hi": "moongfali", "gu": "magfali", "en": "groundnut" },
+      "season": "kharif",
+      "rainfed": true,
+      "sowWindow": { "from": "06-10", "to": "08-07" },
+      "minCumulativeRainMm": 50,
+      "maxDryRiskPct": 50,
+      "rules": [
+        { "rule": "Sow rainfed groundnut only after a cumulative 50-60 mm of rain after monsoon onset; avoid sowing immediately after the first June rains, and avoid sowing after the first week of August.",
+          "source": "ICAR-CRIDA / NAAS agromet bulletin, 16 June 2025 (rainfed groundnut advisory, Andhra Pradesh section; applied here as a semi-arid rainfed rule)",
+          "url": "https://icar-crida.res.in/WDU/Jun_2025/NAAS-Bulletin-16-June-2025.pdf" },
+        { "rule": "In South Saurashtra, spreading and semi-spreading groundnut can be sown 21 May - 10 June with one or two pre-monsoon irrigations.",
+          "source": "Junagadh Agricultural University, agro-meteorology recommendations (2007-08)",
+          "url": "https://www.jau.in/storage/document/dynamic_document//agro_meteo_recommendation_20260508_1519.pdf" },
+        { "rule": "Do not sow when 50% or more of the evidence points to a 10+ day dry spell right after sowing.",
+          "source": "meghnaad" }
+      ]
+    },
+    "jeera": {
+      "names": { "hi": "jeera", "gu": "jiru", "en": "cumin" },
+      "season": "rabi",
+      "rainfed": false,
+      "sowWindow": { "from": "11-01", "to": "12-15", "best": "11-05" },
+      "tempC": { "growMin": 9, "growMax": 28 },
+      "frostTminC": 4,
+      "maxRainChancePctForSowing": 40,
+      "blight": { "tmaxMin": 29, "tmaxMax": 35.5, "tminMin": 9.6, "tminMax": 19.7, "rhMorningMin": 60 },
+      "rules": [
+        { "rule": "Sowing cumin around 5 November gave superior growth and yield; delays past mid-November reduce yield.",
+          "source": "Indian Journal of Seed Spices (ICAR), 'Effect of sowing time and spacing on growth, yield and economics of cumin'",
+          "url": "https://epubs.icar.org.in/index.php/IJSS/article/view/151830" },
+        { "rule": "Cumin grows best in dry, clear winter weather around 9-28 C; frost causes severe injury at flowering and fruiting.",
+          "source": "Spices Board India, cultivation practices: cumin",
+          "url": "https://www.indianspices.com/sites/default/files/cultivation_practices-CUMIN-1.pdf" },
+        { "rule": "Alternaria blight is favoured by Tmax 29-35.5 C, Tmin 9.6-19.7 C and morning humidity above 60%; humidity, fog and excess moisture trigger it.",
+          "source": "'Survival, epidemiology and management of Alternaria blight of cumin in Gujarat' (FAO AGRIS record)",
+          "url": "https://agris.fao.org/search/ar/records/65df9a0e7c7033e84bee6f6d" },
+        { "rule": "Avoid sowing or irrigating cumin right before rain: excess moisture invites blight and wilt.",
+          "source": "Spices Board India, cultivation practices: cumin",
+          "url": "https://www.indianspices.com/sites/default/files/cultivation_practices-CUMIN-1.pdf" },
+        { "rule": "Treat a forecast 2 m minimum temperature of 4 C or lower as a ground-frost warning.",
+          "source": "meghnaad" }
+      ]
+    },
+    "wheat": {
+      "names": { "hi": "gehun", "gu": "ghau", "en": "wheat" },
+      "season": "rabi",
+      "rainfed": false,
+      "sowWindow": { "from": "11-01", "to": "12-10", "best": "11-15" },
+      "earlySowing": { "until": "11-15", "tminMax": 13, "tmaxMax": 31 },
+      "frostTminC": 4,
+      "rules": [
+        { "rule": "In South Saurashtra, early wheat sowing in the first fortnight of November suits days with minimum 12-13 C and maximum 30-31 C (variety GW-366).",
+          "source": "Junagadh Agricultural University, agro-meteorology recommendations (2010-11)",
+          "url": "https://www.jau.in/storage/document/dynamic_document//agro_meteo_recommendation_20260508_1519.pdf" },
+        { "rule": "15 November sowing gave the highest grain yield at Anand, followed by 30 November.",
+          "source": "ICAR KRISHI repository, wheat sowing-date study, Anand (Gujarat)",
+          "url": "https://krishi.icar.gov.in/jspui/handle/123456789/14514" },
+        { "rule": "Treat a forecast 2 m minimum temperature of 4 C or lower as a ground-frost warning.",
+          "source": "meghnaad" }
+      ]
+    }
+  }
+}

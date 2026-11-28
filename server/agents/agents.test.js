@@ -1,0 +1,77 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { longestDryRun, memberPct } from './physics.js';
+import { referee, fuseRain } from './referee.js';
+import { nakshatra, currentNakshatra, holikaDahan, weekday } from '../lib/calendar.js';
+import { CROPS } from './context.js';
+
+const ctx = (crop, extra = {}) => ({ rules: CROPS[crop], crop, question: 'sow', date: '2015-06-25', mode: 'replay', report: null, ...extra });
+const quiet = { sat: { satMm: null }, crowd: { trust: null, medianMm: null, neighbours: 0, verdict: 'no_reports' }, folk: { direction: null } };
+
+test('dry-run counter and ensemble share', () => {
+  assert.equal(longestDryRun([0, 0, 5, 0, 0, 0, 1, 0]), 5);   // 1 mm still counts as dry (< 2.5)
+  assert.equal(longestDryRun([0, null, 0]), 1);
+  const ten = (v) => Array(12).fill(v);
+  assert.deepEqual(memberPct({ a: [ten(0), ten(0), ten(9), ten(0)] }, (s) => longestDryRun(s) >= 10), { pct: 75, n: 4 });
+});
+
+test('groundnut: wet soil but high dry-spell risk -> wait 4 days', () => {
+  const r = referee(ctx('groundnut'), { ...quiet, phy: { soilReady: true, dryRiskPct: 67, soilPct: 100 } });
+  assert.deepEqual([r.advice, r.waitDays, r.reason], ['wait', 4, 'dry_spell_risk']);
+});
+
+test('groundnut: wet soil and low risk -> sow', () => {
+  const r = referee(ctx('groundnut'), { ...quiet, phy: { soilReady: true, dryRiskPct: 20, soilPct: 90 } });
+  assert.equal(r.advice, 'sow');
+});
+
+test('groundnut: soil not wet enough -> wait for more rain', () => {
+  const r = referee(ctx('groundnut'), { ...quiet, phy: { soilReady: false, dryRiskPct: 20, soilPct: 20 } });
+  assert.deepEqual([r.advice, r.reason], ['wait', 'soil_not_ready']);
+});
+
+test('groundnut in November is too late; jeera in June is out of season', () => {
+  const late = referee(ctx('groundnut', { date: '2026-11-28', mode: 'live' }), { ...quiet, phy: { soilReady: true, dryRiskPct: 10 } });
+  assert.equal(late.advice, 'too_late');
+  const early = referee(ctx('jeera', { date: '2026-06-20', mode: 'live' }), { ...quiet, phy: { rainChance5: 0, outlook: {} } });
+  assert.deepEqual([early.advice, early.reason], ['wait', 'out_of_season']);
+  assert.ok(early.waitDays > 100);
+});
+
+test('jeera: dry week -> sow; rain coming -> wait', () => {
+  const live = { date: '2026-11-10', mode: 'live' };
+  assert.equal(referee(ctx('jeera', live), { ...quiet, phy: { rainChance5: 0, outlook: { tminC: 15 } } }).advice, 'sow');
+  const wet = referee(ctx('jeera', live), { ...quiet, phy: { rainChance5: 70, outlook: { tminC: 15 } } });
+  assert.deepEqual([wet.advice, wet.reason], ['wait', 'rain_expected']);
+});
+
+test('irrigate, spray and frost questions', () => {
+  const live = { date: '2026-12-20', mode: 'live' };
+  const ask = (question, phy) => referee(ctx('wheat', { ...live, question }), { ...quiet, phy }).advice;
+  assert.equal(ask('irrigate', { rainChance3: 80, soilPct: 10 }), 'skip_irrigation');
+  assert.equal(ask('irrigate', { rainChance3: 0, soilPct: 10 }), 'irrigate');
+  assert.equal(ask('spray', { rainChance3: 60, outlook: { windMaxKmh: 5 } }), 'dont_spray');
+  assert.equal(ask('spray', { rainChance3: 0, outlook: { windMaxKmh: 8 } }), 'spray');
+  assert.equal(ask('frost', { outlook: { tminC: 3 } }), 'protect_frost');
+  assert.equal(ask('frost', { outlook: { tminC: 12 } }), 'no_frost');
+});
+
+test('couplet only when the folk sign points the same way as the science', () => {
+  const folk = { direction: 'dry', saying: { text: 'x', roman: 'y', meaning: 'z', poet: 'Ghagh' } };
+  const agree = referee(ctx('groundnut'), { ...quiet, folk, phy: { soilReady: true, dryRiskPct: 70 } });
+  assert.equal(agree.couplet.poet, 'Ghagh');
+  const disagree = referee(ctx('groundnut'), { ...quiet, folk: { ...folk, direction: 'wet' }, phy: { soilReady: true, dryRiskPct: 70 } });
+  assert.equal(disagree.couplet, null);
+});
+
+test('rain fusion ignores a rejected farmer report', () => {
+  assert.equal(fuseRain({ rainMm: 200 }, { trust: 0.05, medianMm: 20, neighbours: 6 }, { satMm: 20 }), 20);
+  assert.equal(fuseRain({ rainMm: 120 }, { trust: 0.8, medianMm: 156, neighbours: 9 }, { satMm: 127 }), 135.4);
+});
+
+test('folk calendar: nakshatras, Holika Dahan, weekdays', () => {
+  assert.deepEqual(nakshatra('Ardra', 2015), { start: '2015-06-22', end: '2015-07-05' });
+  assert.equal(currentNakshatra('2015-06-25'), 'Ardra');
+  assert.equal(holikaDahan(2015), '2015-03-05');
+  assert.equal(weekday('2026-11-27'), 5);          // a Friday
+});

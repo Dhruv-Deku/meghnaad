@@ -46,9 +46,9 @@ Features that need a missing key answer `501 {"error":"key not set"}` instead of
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/config` | Which optional keys are set |
-| `POST /api/report` | `{ farmerId, text?, missedCalls?, lang }` → structured report, read-back, clarifying question |
+| `POST /api/report` | `{ farmerId, text?, missedCalls?, lang, date? }` → structured report, read-back, clarifying question |
 | `GET /api/reports` | Farmer reports for the map (demo reports are flagged `simulated: true`) |
-| `POST /api/sabha` | `{ farmerId, crop, question }` → agents, referee advice, speech text |
+| `POST /api/sabha` | `{ farmerId, crop, question, date? }` → four agents with sourced numbers, referee advice, speech text. Omit `date` for live data; pass a past monsoon date to replay it |
 | `GET /api/timemachine` | Replay of a real false start (Amreli, June 2015, IMD data) |
 | `POST /api/stt`, `/api/tts` | Sarvam proxies (501 without a key) |
 
