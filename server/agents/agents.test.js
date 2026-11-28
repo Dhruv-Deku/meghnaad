@@ -105,3 +105,11 @@ test('village search spans states and ranks exact names first', async () => {
   assert.ok(searchVillages('Malpura').some((v) => v.state === 'rj'));
   assert.deepEqual(searchVillages('ab'), []);                // too short to search
 });
+
+test('village search results carry land facts for every state', async () => {
+  const { searchVillages } = await import('../lib/villages-india.js');
+  const chital = searchVillages('Chital')[0];
+  assert.equal(chital.land.croplandPct, 94);
+  const anyBihar = searchVillages('Malpura', { state: 'br' })[0];
+  assert.ok(anyBihar.land && anyBihar.land.elevM > 0);
+});

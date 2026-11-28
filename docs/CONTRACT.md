@@ -101,3 +101,10 @@ Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", questio
   The same fields are now properties on every feature in `web/public/amreli-villages.json`, so the map can
   colour villages by cropland or flatness.
 - **`/api/timemachine` → `storm`**: the depression behind the June 2015 rain (passed 24 km from Chital, NOAA IBTrACS).
+
+## v2.4 additions
+
+- Every `/api/villages` result now has **`land`**: `{ croplandPct, builtPct, elevM, slopeDeg, flatPct }` for
+  **227,097 villages in 9 states** (ESA WorldCover 10 m + Copernicus 30 m elevation). Show it on the village card:
+  "94% farmland, 157 m, 55% flat land (water stands longer)". Plantation states (Kerala, Goa, Sikkim) show low
+  cropland because the land map counts plantations as trees.
