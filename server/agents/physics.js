@@ -6,6 +6,7 @@ import { ensemble, archivedForecast } from '../lib/live.js';
 import { addDays } from '../lib/calendar.js';
 import { soilAt } from './context.js';
 import { villageFacts } from '../lib/villages.js';
+import { soilMoistureAt } from '../lib/soilmoisture.js';
 
 const DRY_MM = 2.5, DRY_RUN = 10, DRY_RUN_PLAN = 14, WET_MM = 2.5;
 const SRC_PLAN = 'ICAR-CRIDA/JAU Agriculture Contingency Plan, Amreli (2 weeks under 2.5 mm/day)';
@@ -113,6 +114,12 @@ export async function physicsAgent(ctx) {
     }
     const w = dayData(date);
     if (w) outlook = { tminC: w.tmin, tmaxC: w.tmax };
+    // Measured, not modelled: what the satellites saw in the topsoil that day (2014-2024 sowing seasons).
+    const sat = soilMoistureAt(ctx.farmer.district ?? 'Amreli', date);
+    if (sat) {
+      numbers.push({ label: 'Satellite topsoil moisture', value: sat.sm, unit: 'm³/m³', source: sat.source });
+      if (sat.change7d != null) numbers.push({ label: 'Change over the last 7 days', value: sat.change7d, unit: 'm³/m³', source: sat.source });
+    }
   }
 
   // Rainfed crops need rain-filled soil; irrigated rabi crops are judged on the forecast instead.

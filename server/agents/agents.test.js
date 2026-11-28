@@ -132,3 +132,11 @@ test('lightning climate for any point and every district', async () => {
   assert.ok(chital.vsIndia < 1);                                       // Saurashtra is below India's median
   assert.equal(lightningAt(60, 10), null);                             // outside India
 });
+
+test('satellite soil moisture: measured topsoil for a district and date, no hindsight', async () => {
+  const { soilMoistureAt } = await import('../lib/soilmoisture.js');
+  const d = soilMoistureAt('Amreli', '2015-06-25');
+  assert.ok(d.sm > 0.3);                                          // soaked after the flood rain
+  assert.ok(soilMoistureAt('Amreli', '2015-07-10').sm < d.sm);     // and drier two weeks into the dry spell
+  assert.equal(soilMoistureAt('Amreli', '2015-12-01'), null);      // outside the sowing seasons we hold
+});

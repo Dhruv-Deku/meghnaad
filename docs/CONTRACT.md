@@ -129,3 +129,9 @@ Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", questio
 - `/api/districts` → `lightning: { flashesPerKm2Year, maxFlashesPerKm2Year, monthlySharePct[12], seasonMonths,
   peakMonth, hourlySharePct[24], peakHourLocal, afternoonEveningSharePct, indiaRank }`. Great for the thunder screen:
   "In your district 85% of lightning strikes between noon and 9 pm, peaking at 2 pm in September."
+
+## v2.7 additions (satellite soil moisture)
+
+- Replays (2014-2024, 15 May - 31 Aug) now include two Physics numbers measured by satellite:
+  **"Satellite topsoil moisture"** (m³/m³, district mean) and **"Change over the last 7 days"** (ESA CCI SM v09.2).
+  For the June 2015 story: 0.39 on 25 June, down to about 0.21-0.24 for three weeks, back up after 20 July.

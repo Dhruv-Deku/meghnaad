@@ -63,6 +63,12 @@ export function facts() {
     const top = Object.entries(lt.districts).sort((x, y) => y[1].flashesPerKm2Year - x[1].flashesPerKm2Year)[0];
     add('lightning_top', `India's most lightning-struck district (${top[0]})`, top[1].flashesPerKm2Year, 'flashes/km²/yr', lt.source);
   }
+  const smc = cache('sm-chital.json')?.seasons?.['2015'];
+  if (smc) {
+    const i = smc.dates.indexOf('2015-06-25');
+    const win = smc.sm.slice(i, i + 25).filter((x) => x != null);
+    if (i >= 0 && win.length) add('sm_2015', `Satellite-measured topsoil moisture at Chital on 25 June 2015 (${smc.sm[i]}), and its low in the dry weeks that followed`, Math.min(...win), 'm³/m³', 'ESA CCI Soil Moisture v09.2 (satellite, daily)');
+  }
   const national = JSON.parse(readFileSync(join(SERVER_DIR, 'data', 'national-facts.json'), 'utf8')).facts;
   memo = { local: out, national, note: 'local facts are computed from cached data; national facts were checked against their sources' };
   return memo;
