@@ -18,6 +18,10 @@ export function crowdAgent(ctx) {
   if (!report) {
     verdict = check.neighbours ? 'neighbours_only' : 'no_reports';
     line = check.neighbours ? `${check.neighbours} neighbours reported a median of ${check.medianMm} mm.` : 'No rain reports within 10 km.';
+  } else if (report.rainMm == null && !report.flags?.length) {
+    // No amount yet (e.g. only "water is standing"): nothing to compare, so neither trust nor reject.
+    verdict = 'no_amount';
+    line = check.neighbours ? `No rain amount in this report yet; ${check.neighbours} neighbours reported a median of ${check.medianMm} mm.` : 'No rain amount in this report yet.';
   } else {
     trust = report.flags?.length ? 0.05 : check.trust;
     numbers.push({ label: 'Trust in this report', value: trust, unit: '', source: 'Agreement with neighbour median and physical limits' });

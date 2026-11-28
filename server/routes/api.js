@@ -1,11 +1,14 @@
 // All /api endpoints. Shapes follow docs/TEAM-GUIDE.md section 9 (the team contract),
 // plus an optional `date` so the same flow can replay a real past monsoon day.
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { cache, farmer } from '../lib/data.js';
 import { findVillageInText } from '../lib/villages.js';
 import { reportsFor, addReport, neighbourCheck } from '../lib/reports.js';
 import { todayIST } from '../lib/live.js';
-import { parseReport } from '../parser/index.js';
+import { parseReport, mergeLLMFields, LLM_PARSE_PROMPT } from '../parser/index.js';
+import { askLLM, extractJson, llmEnabled } from '../lib/llm.js';
+import { speechToText, textToSpeech, quota, sarvamEnabled } from '../lib/sarvam.js';
+import { phrase } from '../agents/phrase.js';
 import { runSabha } from '../agents/index.js';
 import { timeMachine } from './timemachine.js';
 import { scoreboard } from '../lib/scoreboard.js';
@@ -30,9 +33,10 @@ const scenarios = () => [
   { id: 'live', label: `Live today: ${todayIST()}`, date: todayIST(), crop: 'jeera', question: 'sow', mode: 'live' },
 ];
 
-api.get('/config', (_req, res) => res.json({ ...keys(), today: todayIST(), scenarios: scenarios() }));
+api.get('/config', (_req, res) => res.json({ ...keys(), today: todayIST(), scenarios: scenarios(),
+  sarvamQuota: sarvamEnabled() ? quota() : null, llmModel: llmEnabled() ? (process.env.LLM_MODEL || 'muse-spark-1.3') : null }));
 
-api.post('/report', (req, res) => {
+api.post('/report', async (req, res) => {
   const { farmerId = 'ramesh', text = '', missedCalls = null, lang, date } = req.body ?? {};
   if (typeof text !== 'string' || text.length > 1000) return res.status(400).json({ error: 'text must be a string under 1000 characters' });
   if (date != null && !DATE.test(date)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
@@ -41,7 +45,13 @@ api.post('/report', (req, res) => {
   if (calls != null && ![1, 2, 3].includes(calls)) return res.status(400).json({ error: 'missedCalls must be 1, 2 or 3' });
 
   const day = date ?? todayIST();
-  const { report, readBack, clarify } = parseReport({ text, missedCalls: calls, lang: lang ?? f.lang });
+  let { report, readBack, clarify } = parseReport({ text, missedCalls: calls, lang: lang ?? f.lang });
+  // Messy sentence the rules couldn't fully read: ask the LLM for the missing fields only (optional, 8 s cap).
+  if (text.trim() && report.confidence < 0.5 && llmEnabled()) {
+    const fields = extractJson(await askLLM({ system: LLM_PARSE_PROMPT, user: text, timeoutMs: 8000 }));
+    const merged = mergeLLMFields(report, fields, lang ?? f.lang);
+    if (merged) ({ report, readBack, clarify } = merged);
+  }
   const place = findVillageInText(text) ?? { village: f.village, lat: f.lat, lon: f.lon, candidates: [] };
   const check = neighbourCheck(place.lat, place.lon, report.rainMm, day);
   const trust = report.flags.length ? 0.05 : check.trust;
@@ -62,7 +72,10 @@ api.get('/reports', (req, res) => {
 
 api.post('/sabha', async (req, res, next) => {
   try {
-    res.json(await runSabha(req.body ?? {}));
+    const sabha = await runSabha(req.body ?? {});
+    // Template wording by default (fast). { llm: true } waits ~8 s for LLM wording; or show this result
+    // at once and send it to POST /api/phrase to swap in friendlier lines when they arrive.
+    res.json(req.body?.llm === true ? await phrase(sabha) : { ...sabha, phrasing: 'template' });
   } catch (e) {
     next(e);
   }
@@ -146,12 +159,33 @@ api.get('/timemachine', (_req, res) => {
   res.json(tm);
 });
 
-// Sarvam proxies arrive in B3. Without a key they must answer 501, never crash.
-for (const path of ['/stt', '/tts']) {
-  api.post(path, (_req, res) => {
-    if (!keys().sarvam) return res.status(501).json({ error: 'key not set' });
-    res.status(501).json({ error: 'not implemented yet' });
-  });
-}
+// LLM rewording of a Sabha result already shown on screen (numbers and decision never change).
+api.post('/phrase', async (req, res) => {
+  const s = req.body ?? {};
+  if (!Array.isArray(s.agents) || !s.speech?.text || !s.referee) return res.status(400).json({ error: 'send the /api/sabha response body' });
+  if (!llmEnabled()) return res.status(501).json({ error: 'key not set' });
+  res.json(await phrase(s));
+});
+
+// Sarvam speech proxies. Without a key they answer 501 so the browser falls back to its own voice.
+// POST /api/stt?lang=hi-IN&mode=codemix  body = raw audio (audio/webm, audio/wav, ...), max 15 s / 10 MB
+api.post('/stt', express.raw({ type: ['audio/*', 'application/octet-stream'], limit: '10mb' }), async (req, res, next) => {
+  if (!sarvamEnabled()) return res.status(501).json({ error: 'key not set' });
+  if (!req.body?.length) return res.status(400).json({ error: 'send the recording as the request body (audio/*)' });
+  try {
+    res.json(await speechToText(req.body, { lang: req.query.lang || 'unknown', mode: req.query.mode || 'codemix', mime: req.get('content-type') }));
+  } catch (e) { next(e); }
+});
+
+// POST /api/tts { text, lang, speaker?, pace? }  -> audio/mpeg (cached lines are free)
+api.post('/tts', async (req, res, next) => {
+  if (!sarvamEnabled()) return res.status(501).json({ error: 'key not set' });
+  const { text, lang = 'hi-IN', speaker, pace } = req.body ?? {};
+  if (typeof text !== 'string' || !text.trim() || text.length > 1000) return res.status(400).json({ error: 'text must be 1-1000 characters' });
+  try {
+    const { audio, cached } = await textToSpeech(text.trim(), { lang, speaker, pace });
+    res.set({ 'Content-Type': 'audio/mpeg', 'X-Cached': String(cached) }).send(audio);
+  } catch (e) { next(e); }
+});
 
 api.use((_req, res) => res.status(404).json({ error: 'unknown endpoint' }));

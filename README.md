@@ -50,7 +50,9 @@ Features that need a missing key answer `501 {"error":"key not set"}` instead of
 | `GET /api/reports` | Farmer reports for the map (demo reports are flagged `simulated: true`) |
 | `POST /api/sabha` | `{ farmerId, crop, question, date? }` → four agents with sourced numbers, referee advice, speech text. Omit `date` for live data; pass a past monsoon date to replay it |
 | `GET /api/timemachine` | Replay of a real false start (Amreli, June 2015, IMD data) |
-| `POST /api/stt`, `/api/tts` | Sarvam proxies (501 without a key) |
+| `POST /api/stt`, `/api/tts` | Sarvam speech-to-text (saaras:v4) and voice (bulbul:v3), cached and rate-limited; 501 without a key |
+| `POST /api/phrase` | Optional LLM rewording of on-screen agent lines (numbers and spoken advice never change) |
+| `GET /api/districts`, `/api/villages`, `/api/facts`, `/api/series`, `/api/lightning`, `/api/water-storage` | National data layers: see docs/CONTRACT.md |
 
 ## Development
 

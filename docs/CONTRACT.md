@@ -163,3 +163,22 @@ Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", questio
   soilMoisture (ESA CCI, m3/m3), sources }` for Time Machine charts. Rain 2001-2025, soil moisture 2000-2024.
 - **`GET /api/ndvi`** → `{ source, box, series: [{ date, ndvi }] }` NASA MODIS greenness around Amreli, every
   16 days 2000-2025.
+
+## v3.2 additions (B3: Sarvam voice + LLM, all optional)
+
+- **`POST /api/stt?lang=hi-IN&mode=codemix`** with the raw recording as the body (`Content-Type: audio/webm`,
+  `audio/wav`, `audio/mpeg`; max 10 MB, keep clips under 15 s) → `{ transcript, languageCode, source }`
+  (Sarvam saaras:v4). `lang=unknown` lets Sarvam detect the language. 501 `{ error: "key not set" }` without a key.
+- **`POST /api/tts`** `{ text, lang, speaker?, pace? }` → `audio/mpeg` bytes (Sarvam bulbul:v3). Header
+  `X-Cached: true` when served from the disk cache (free). 501 without a key; 429 when the daily limit is used up.
+- **`GET /api/config`** adds `sarvamQuota: { used, limit, left }` and `llmModel`.
+- **`/api/sabha` stays template-worded and fast.** To get friendlier on-screen agent lines, show the result at once,
+  then `POST /api/phrase` with the same JSON body; about 6-10 s later you get it back with `phrasing: "llm"` (or
+  `"template"` plus `phrasingNote` if the LLM was unavailable). Numbers never change; **the spoken `speech.text` is
+  never reworded** (an LLM rewrite once dropped a jeera over-watering warning). `{ llm: true }` on /api/sabha does both
+  in one slower call.
+- `/api/report`: when the rules understand under half of a sentence, the LLM (if set) fills only the missing fields;
+  millimetres are still computed by our rates. `report.source` becomes `"rule-parser+llm"`.
+- Crowd agent: a report with no rain amount yet now gets `verdict: "no_amount"` instead of being rejected.
+- Voice flow suggestion: use `/api/stt` + `/api/tts` when `/api/config` says `sarvam: true`, otherwise the
+  browser's Web Speech API and speechSynthesis.

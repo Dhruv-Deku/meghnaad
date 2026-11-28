@@ -173,3 +173,34 @@ export function clarify(r, lang = 'hi-IN') {
   if (!r.soilClass) return en ? 'How wet is the soil? About one hand-span deep?' : 'Mitti kitni geeli hai? Ek bitta?';
   return null;
 }
+
+// ---------- optional LLM help for messy sentences ----------
+const INTENSITIES = ['light', 'medium', 'heavy', 'downpour'];
+
+/**
+ * Fill only the fields the rules missed with values an LLM read from the sentence, then recompute
+ * everything numeric with our own rates. The LLM supplies words-to-fields, never millimetres.
+ */
+export function mergeLLMFields(report, f, lang = 'hi-IN') {
+  if (!f || typeof f !== 'object') return null;
+  const r = { ...report, parts: [...report.parts] };
+  let used = false;
+  if (r.durationMin == null && Number.isFinite(f.durationMin) && f.durationMin > 0 && f.durationMin <= 1440) { r.durationMin = Math.round(f.durationMin); used = true; }
+  if (!r.intensity && INTENSITIES.includes(f.intensity)) { r.intensity = f.intensity; used = true; }
+  if (r.soilDepthCm == null && Number.isFinite(f.soilDepthCm) && f.soilDepthCm >= 0 && f.soilDepthCm <= 100) {
+    Object.assign(r, depthClass(f.soilDepthCm)); used = true;
+  }
+  if (r.waterlogging == null && typeof f.waterlogging === 'boolean') { r.waterlogging = f.waterlogging; used = true; }
+  if (!used) return null;
+  if (!r.parts.length && r.durationMin != null && r.intensity) r.parts = [{ durationMin: r.durationMin, intensity: r.intensity }];
+  if (r.durationMin != null && r.intensity) { r.rainMm = round1((r.durationMin / 60) * RATE[r.intensity]); r.provisional = false; }
+  r.confidence = round2((r.durationMin != null ? 0.3 : 0) + (r.intensity ? 0.3 : 0) + (r.soilClass ? 0.2 : 0) + (r.waterlogging != null ? 0.2 : 0));
+  r.flags = plausibilityFlags(r.rainMm, r.durationMin);
+  r.source = 'rule-parser+llm';
+  return { report: r, readBack: readBack(r, lang), clarify: clarify(r, lang) };
+}
+
+export const LLM_PARSE_PROMPT = `Extract a farmer's spoken rain report into JSON. Hindi, Gujarati and English are mixed.
+Units: bitta/vent = hand-span about 20 cm of wet soil; takhna = ankle-deep water; aadha ghanta = 30 minutes.
+Reply with JSON only, using null when not said:
+{"durationMin": number|null, "intensity": "light"|"medium"|"heavy"|"downpour"|null, "soilDepthCm": number|null, "waterlogging": true|false|null}`;
