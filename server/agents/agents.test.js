@@ -140,3 +140,11 @@ test('satellite soil moisture: measured topsoil for a district and date, no hind
   assert.ok(soilMoistureAt('Amreli', '2015-07-10').sm < d.sm);     // and drier two weeks into the dry spell
   assert.equal(soilMoistureAt('Amreli', '2015-12-01'), null);      // outside the sowing seasons we hold
 });
+
+test('GRACE water storage: rising in Saurashtra, falling in the Punjab-Haryana belt', async () => {
+  const { cache } = await import('../lib/data.js');
+  const g = cache('grace-districts.json').districts;
+  assert.ok(g.Amreli.trendCmPerYear > 0);
+  assert.ok(g.Kurukshetra.trendCmPerYear < -2);
+  assert.ok(Object.values(g).every((d) => Math.abs(d.trendCmPerYear) < 50));      // no ocean fill values
+});

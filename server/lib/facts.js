@@ -69,6 +69,12 @@ export function facts() {
     const win = smc.sm.slice(i, i + 25).filter((x) => x != null);
     if (i >= 0 && win.length) add('sm_2015', `Satellite-measured topsoil moisture at Chital on 25 June 2015 (${smc.sm[i]}), and its low in the dry weeks that followed`, Math.min(...win), 'm³/m³', 'ESA CCI Soil Moisture v09.2 (satellite, daily)');
   }
+  const gr = cache('grace-districts.json');
+  if (gr?.districts?.Amreli) {
+    add('water_amreli', "Change in total water storage under Amreli since 2002 (GRACE satellites; groundwater + soil + surface water)", gr.districts.Amreli.trendCmPerYear, 'cm per year', gr.source, gr.note);
+    const pb = ['Ludhiana', 'Sangrur', 'Kurukshetra'].map((n) => gr.districts[n]?.trendCmPerYear).filter((x) => x != null);
+    if (pb.length) add('water_punjab', 'Same measure in Punjab and Haryana farm districts (Ludhiana, Sangrur, Kurukshetra), where pumping drains groundwater', Math.round((pb.reduce((a, b) => a + b, 0) / pb.length) * 10) / 10, 'cm per year', gr.source, gr.note);
+  }
   const national = JSON.parse(readFileSync(join(SERVER_DIR, 'data', 'national-facts.json'), 'utf8')).facts;
   memo = { local: out, national, note: 'local facts are computed from cached data; national facts were checked against their sources' };
   return memo;

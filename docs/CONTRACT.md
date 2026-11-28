@@ -135,3 +135,10 @@ Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", questio
 - Replays (2014-2024, 15 May - 31 Aug) now include two Physics numbers measured by satellite:
   **"Satellite topsoil moisture"** (m³/m³, district mean) and **"Change over the last 7 days"** (ESA CCI SM v09.2).
   For the June 2015 story: 0.39 on 25 June, down to about 0.21-0.24 for three weeks, back up after 20 July.
+
+## v2.8 additions (GRACE water storage)
+
+- `/api/districts` → `waterStorage: { trendCmPerYear, last12MonthsCm, lowestCm, lowestMonth }` (NASA/JPL GRACE &
+  GRACE-FO, 2002-2026; total water storage = groundwater + soil + surface water; ~300 km resolution).
+- **`GET /api/water-storage?district=Amreli`** → monthly series (cm) for a chart. Amreli +2.3 cm/yr (rising);
+  Punjab-Haryana farm districts about -6 cm/yr (groundwater pumping).

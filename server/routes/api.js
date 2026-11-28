@@ -69,6 +69,15 @@ api.post('/sabha', async (req, res, next) => {
 api.get('/scoreboard', (_req, res) => res.json(scoreboard()));
 api.get('/facts', (_req, res) => res.json(facts()));
 
+// Monthly GRACE water-storage series for one district: /api/water-storage?district=Amreli
+api.get('/water-storage', (req, res) => {
+  const g = cache('grace-districts.json');
+  const d = g?.districts?.[String(req.query.district ?? '')];
+  if (!d) return res.status(404).json({ error: 'unknown district' });
+  res.json({ district: req.query.district, source: g.source, units: g.units, note: g.note, months: g.months,
+    seriesCm: d.series.map((mm) => mm / 10), trendCmPerYear: d.trendCmPerYear });
+});
+
 // Lightning climate at any point: /api/lightning?lat=21.74&lon=71.23
 api.get('/lightning', (req, res) => {
   const lat = Number(req.query.lat), lon = Number(req.query.lon);
@@ -93,10 +102,12 @@ api.get('/districts', (_req, res) => {
     const temp = cache('imd-district-temperature.json')?.districts ?? {};
     const ext = cache('imd-district-extremes.json')?.districts ?? {};
     const ltg = cache('lightning-districts.json')?.districts ?? {};
+    const grace = cache('grace-districts.json')?.districts ?? {};
     districtsMemo = { source: 'IMD 0.25 deg gridded rainfall; IMD 1 deg gridded temperature; NASA TRMM LIS lightning', normalPeriod: '1991-2020',
       districts: Object.entries(normals).map(([name, n]) => ({ district: name, ...n,
         falseStartPct30y: fs[name]?.falseStartPct30y ?? null, severePct30y: fs[name]?.severePct30y ?? null,
-        medianOnsetDaysAfter20May: fs[name]?.medianOnsetDaysAfter20May ?? null, temperature: temp[name] ?? null, rainDays: ext[name] ?? null, lightning: ltg[name] ?? null })) };
+        medianOnsetDaysAfter20May: fs[name]?.medianOnsetDaysAfter20May ?? null, temperature: temp[name] ?? null, rainDays: ext[name] ?? null, lightning: ltg[name] ?? null,
+        waterStorage: grace[name] ? { trendCmPerYear: grace[name].trendCmPerYear, last12MonthsCm: grace[name].last12MonthsCm, lowestCm: grace[name].lowestCm, lowestMonth: grace[name].lowestMonth } : null })) };
   }
   res.json(districtsMemo);
 });
