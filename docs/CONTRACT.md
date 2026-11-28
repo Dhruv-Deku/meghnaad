@@ -215,8 +215,8 @@ We backtested the advice against IMD rain-gauge data (scripts in `server/scripts
     Gujarati 4.5%, Marathi 3.6%, Kannada 8.7%, Telugu 11.7%. These are clean read-aloud sentences, not noisy calls.
   - **Satellite:** at Amreli, Jun-Sep 2015-2025, NASA IMERG saw rain on 87% of gauge rain days, and over 25 mm on
     85% of the days the gauges had 50 mm or more.
-  - **Forecasts:** 194 places, 2024-25 monsoons (47,000 forecast days). ECMWF "rain in the next 3 days": right 79%
-    of the time, catches 89% of rain, 21% false alarms. A fully dry week: catches 62%, with 38% false alarms.
+  - **Forecasts:** 194 places, 2024-25 monsoons (51,600 forecast days). ECMWF "rain in the next 3 days": right 79%
+    of the time, catches 88% of rain, 21% false alarms. A fully dry week: catches 63%, with 37% false alarms.
   - **Sowing advice**, 2,086 farmer-seasons, 2015-2025, rule chosen on 1995-2014: seed lost after sowing on the
     first rain 27.1%; with MEGHNAAD's soil and usual-onset rules 25.0%, about 6 days later on average.
     7-day forecasts added no measurable gain; the seed-killing dry spells mostly start after day 7.

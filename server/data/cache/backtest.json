@@ -1,7 +1,7 @@
 {
  "source": "IMD 0.25 deg gridded rainfall (truth) vs Open-Meteo Previous Runs API archived ECMWF IFS 0.25 + NOAA GFS forecasts",
  "places": 194,
- "placeYearsWithForecasts": 356,
+ "placeYearsWithForecasts": 388,
  "namedDistricts": [
   "Amreli",
   "Rajkot",
@@ -57,9 +57,9 @@
     "avgDaysLate": 0.0
    },
    "2025": {
-    "farmerSeasons": 161,
-    "seedLost": 30,
-    "seedLostPct": 18.6,
+    "farmerSeasons": 193,
+    "seedLost": 32,
+    "seedLostPct": 16.6,
     "neverSowed": 0,
     "avgDaysLate": 0.0
    }
@@ -73,11 +73,11 @@
     "avgDaysLate": 3.1
    },
    "2025": {
-    "farmerSeasons": 161,
-    "seedLost": 28,
-    "seedLostPct": 17.4,
-    "neverSowed": 2,
-    "avgDaysLate": 5.4
+    "farmerSeasons": 193,
+    "seedLost": 32,
+    "seedLostPct": 16.6,
+    "neverSowed": 3,
+    "avgDaysLate": 5.2
    }
   },
   "history_static (app today)": {
@@ -89,11 +89,11 @@
     "avgDaysLate": 6.7
    },
    "2025": {
-    "farmerSeasons": 161,
-    "seedLost": 26,
-    "seedLostPct": 16.1,
-    "neverSowed": 6,
-    "avgDaysLate": 9.0
+    "farmerSeasons": 193,
+    "seedLost": 34,
+    "seedLostPct": 17.6,
+    "neverSowed": 7,
+    "avgDaysLate": 8.7
    }
   },
   "history_by_date": {
@@ -105,11 +105,11 @@
     "avgDaysLate": 5.9
    },
    "2025": {
-    "farmerSeasons": 161,
-    "seedLost": 25,
-    "seedLostPct": 15.5,
-    "neverSowed": 4,
-    "avgDaysLate": 8.1
+    "farmerSeasons": 193,
+    "seedLost": 32,
+    "seedLostPct": 16.6,
+    "neverSowed": 5,
+    "avgDaysLate": 7.8
    }
   },
   "dry_week_any": {
@@ -121,10 +121,10 @@
     "avgDaysLate": 4.3
    },
    "2025": {
-    "farmerSeasons": 161,
-    "seedLost": 29,
-    "seedLostPct": 18.0,
-    "neverSowed": 3,
+    "farmerSeasons": 193,
+    "seedLost": 36,
+    "seedLostPct": 18.7,
+    "neverSowed": 4,
     "avgDaysLate": 6.3
    }
   },
@@ -137,11 +137,11 @@
     "avgDaysLate": 3.3
    },
    "2025": {
-    "farmerSeasons": 161,
-    "seedLost": 29,
-    "seedLostPct": 18.0,
-    "neverSowed": 2,
-    "avgDaysLate": 5.5
+    "farmerSeasons": 193,
+    "seedLost": 34,
+    "seedLostPct": 17.6,
+    "neverSowed": 3,
+    "avgDaysLate": 5.3
    }
   },
   "dry5_any": {
@@ -153,11 +153,11 @@
     "avgDaysLate": 5.6
    },
    "2025": {
-    "farmerSeasons": 161,
-    "seedLost": 30,
-    "seedLostPct": 18.6,
-    "neverSowed": 4,
-    "avgDaysLate": 7.6
+    "farmerSeasons": 193,
+    "seedLost": 38,
+    "seedLostPct": 19.7,
+    "neverSowed": 5,
+    "avgDaysLate": 7.4
    }
   },
   "dry5_both": {
@@ -169,11 +169,11 @@
     "avgDaysLate": 3.6
    },
    "2025": {
-    "farmerSeasons": 161,
-    "seedLost": 29,
-    "seedLostPct": 18.0,
-    "neverSowed": 2,
-    "avgDaysLate": 5.9
+    "farmerSeasons": 193,
+    "seedLost": 36,
+    "seedLostPct": 18.7,
+    "neverSowed": 3,
+    "avgDaysLate": 5.8
    }
   },
   "week_under_10mm": {
@@ -185,11 +185,11 @@
     "avgDaysLate": 3.7
    },
    "2025": {
-    "farmerSeasons": 161,
-    "seedLost": 29,
-    "seedLostPct": 18.0,
-    "neverSowed": 2,
-    "avgDaysLate": 5.9
+    "farmerSeasons": 193,
+    "seedLost": 36,
+    "seedLostPct": 18.7,
+    "neverSowed": 3,
+    "avgDaysLate": 5.8
    }
   },
   "week_under_20mm": {
@@ -201,11 +201,11 @@
     "avgDaysLate": 4.9
    },
    "2025": {
-    "farmerSeasons": 161,
-    "seedLost": 31,
-    "seedLostPct": 19.3,
-    "neverSowed": 2,
-    "avgDaysLate": 6.8
+    "farmerSeasons": 193,
+    "seedLost": 39,
+    "seedLostPct": 20.2,
+    "neverSowed": 3,
+    "avgDaysLate": 6.7
    }
   }
  },
@@ -213,34 +213,34 @@
  "forecastSkill": {
   "ecmwf_ifs025": {
    "rainNext3Days": {
-    "n": 47348,
-    "accuracyPct": 78.7,
-    "hitRatePct": 88.5,
-    "falseAlarmPct": 20.5,
-    "observedPct": 62.0
+    "n": 51604,
+    "accuracyPct": 78.6,
+    "hitRatePct": 88.4,
+    "falseAlarmPct": 20.9,
+    "observedPct": 61.1
    },
    "fullyDryWeek": {
-    "n": 47348,
-    "accuracyPct": 85.8,
-    "hitRatePct": 61.7,
-    "falseAlarmPct": 37.8,
-    "observedPct": 18.8
+    "n": 51604,
+    "accuracyPct": 85.6,
+    "hitRatePct": 62.7,
+    "falseAlarmPct": 36.9,
+    "observedPct": 19.5
    }
   },
   "gfs_seamless": {
    "rainNext3Days": {
-    "n": 47348,
+    "n": 51604,
     "accuracyPct": 76.8,
-    "hitRatePct": 81.0,
-    "falseAlarmPct": 18.5,
-    "observedPct": 62.0
+    "hitRatePct": 80.9,
+    "falseAlarmPct": 18.9,
+    "observedPct": 61.1
    },
    "fullyDryWeek": {
-    "n": 47348,
-    "accuracyPct": 80.2,
-    "hitRatePct": 74.8,
-    "falseAlarmPct": 51.7,
-    "observedPct": 18.8
+    "n": 51604,
+    "accuracyPct": 80.0,
+    "hitRatePct": 75.3,
+    "falseAlarmPct": 50.8,
+    "observedPct": 19.5
    }
   }
  },
