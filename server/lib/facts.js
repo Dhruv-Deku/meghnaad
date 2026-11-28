@@ -42,7 +42,7 @@ export function facts() {
   const vi = cache('villages/index.json');
   if (vi) add('villages', `Villages MEGHNAAD can place a farmer on, across ${Object.keys(vi.states).length} states`, vi.total, 'villages', vi.source);
   const dn = cache('imd-district-normals.json');
-  if (dn) add('amreli_cv', 'Year-to-year swing of Amreli's monsoon total (coefficient of variation, 1996-2025)', dn.districts.Amreli?.jjasCvPct, '%', dn.source);
+  if (dn) add('amreli_cv', "Year-to-year swing of Amreli's monsoon total (coefficient of variation, 1996-2025)", dn.districts.Amreli?.jjasCvPct, '%', dn.source);
   const national = JSON.parse(readFileSync(join(SERVER_DIR, 'data', 'national-facts.json'), 'utf8')).facts;
   memo = { local: out, national, note: 'local facts are computed from cached data; national facts were checked against their sources' };
   return memo;
