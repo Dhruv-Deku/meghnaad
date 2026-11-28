@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { reportRows, reportSummary, formatDuration } from './ReportCard.jsx';
+import { reportRows, reportSummary, formatDuration, villageNumbers } from './ReportCard.jsx';
 import mock from './mock/report.json';
 import missed from './mock/report-missed.json';
 
@@ -40,5 +40,19 @@ describe('reportSummary', () => {
   it('says the missed-call estimate, or the rain strength when there is no amount', () => {
     expect(reportSummary(missed.report, { village: 'Chital' })).toBe('Chital: 30 mm, 15% sure');
     expect(reportSummary({ intensity: 'heavy', confidence: 0.4 }, { village: 'Chital' })).toBe('Chital: heavy (tez) rain, 40% sure');
+  });
+});
+
+describe('villageNumbers', () => {
+  it('turns villageFacts and lightning into sourced numbers', () => {
+    const nums = villageNumbers(mock.report);
+    expect(nums.map((n) => n.label)).toEqual(['Farmland', 'Height', 'Flat land (water stands longer)', 'Slope', 'Lightning (India median 11.2)']);
+    expect(nums.find((n) => n.label === 'Farmland')).toMatchObject({ value: 94, unit: '%' });
+    expect(nums.at(-1).source).toMatch(/TRMM LIS/);
+    expect(nums.every((n) => n.source)).toBe(true);
+  });
+  it('is empty when the server sent neither', () => {
+    expect(villageNumbers({ rainMm: 10 })).toEqual([]);
+    expect(villageNumbers(null)).toEqual([]);
   });
 });

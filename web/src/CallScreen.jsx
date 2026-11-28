@@ -25,6 +25,8 @@ const IN_CALL = new Set(['asking', 'clarify', 'readBack', 'whichPart', 'submitti
  * The phone call. With `demo` = { id, listen }, Run Demo drives it: the scripted listen stands in for
  * the mic, the call starts itself, and every API call falls back to mocks so it can never fail.
  */
+const LANG_NAMES = { 'hi-IN': 'Hindi', 'gu-IN': 'Gujarati', 'en-IN': 'English' };
+
 export default function CallScreen({ date, onReport, onConfirmed, onToast, onCaption, onPhase, demo = null }) {
   const [state, dispatch] = useReducer(callReducer, { farmerId: FARMER.id, lang: savedLang() }, initialCallState);
   const [bubbles, setBubbles] = useState([]); // { id, who: 'meghnaad' | 'farmer', text, lang }
@@ -304,13 +306,13 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
               <ol className="ph-lines">
                 {bubbles.map((b) => (
                   <li key={b.id} className={`ph-line is-${b.who}`}>
-                    <span className="ph-line-meta">{b.who === 'meghnaad' ? 'MEGHNAAD' : FARMER.name}<time>{b.at != null ? formatClock(b.at) : ''}</time></span>
+                    <span className="ph-line-meta">{b.who === 'meghnaad' ? 'MEGHNAAD' : FARMER.name}<time>{b.at != null ? formatClock(b.at) : ''}</time>{LANG_NAMES[b.lang] && <span className="ph-line-lang">{LANG_NAMES[b.lang]}</span>}</span>
                     <p lang={b.lang}>{b.text}</p>
                   </li>
                 ))}
                 {listening && interim && (
                   <li className="ph-line is-farmer is-interim">
-                    <span className="ph-line-meta">{FARMER.name}</span>
+                    <span className="ph-line-meta">{FARMER.name}<span className="ph-line-lang">Listening in {LANG_NAMES[state.lang] ?? state.lang}</span></span>
                     <p lang={state.lang}>{interim}</p>
                   </li>
                 )}

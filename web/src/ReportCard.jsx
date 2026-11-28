@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { NumberChip } from './MeghSabha.jsx';
 // What the farmer's words became: the structured report the parser returned (POST /api/report).
 // This is the step MEGHNAAD exists for, so the console shows it in full, every field in plain words.
 
@@ -51,6 +52,37 @@ export function reportSummary(report, farmer) {
   return `${place}: ${[head, ...tail].filter(Boolean).join(', ')}`;
 }
 
+const LAND_SOURCE = 'ESA WorldCover 10 m land cover and Copernicus 30 m elevation, via /api/report';
+
+/** The reporting village's land facts and lightning (report.villageFacts, report.lightning) as source chips. */
+export function villageNumbers(report) {
+  const f = report?.villageFacts;
+  const l = report?.lightning;
+  const out = [];
+  if (f?.croplandPct != null) out.push({ label: 'Farmland', value: f.croplandPct, unit: '%', source: LAND_SOURCE });
+  if (f?.elevM != null) out.push({ label: 'Height', value: f.elevM, unit: 'm', source: LAND_SOURCE });
+  if (f?.flatPct != null) out.push({ label: 'Flat land (water stands longer)', value: f.flatPct, unit: '%', source: LAND_SOURCE });
+  if (f?.slopeDeg != null) out.push({ label: 'Slope', value: f.slopeDeg, unit: '°', source: LAND_SOURCE });
+  if (l?.flashesPerKm2Year != null) {
+    out.push({
+      label: l.indiaMedian != null ? `Lightning (India median ${l.indiaMedian})` : 'Lightning',
+      value: l.flashesPerKm2Year, unit: 'flashes/km²/yr', source: l.source ?? 'NASA TRMM LIS climatology',
+    });
+  }
+  return out;
+}
+
+function VillageChips({ report }) {
+  const nums = villageNumbers(report);
+  if (!nums.length) return null;
+  return (
+    <div className="report-village">
+      <h4>{report.villageFacts?.name ?? report.village ?? 'The village'}</h4>
+      <div className="chips">{nums.map((n) => <NumberChip key={n.label} n={n} />)}</div>
+    </div>
+  );
+}
+
 export default function ReportCard({ current, farmer, collapsible = false }) {
   const r = current?.report;
   const [open, setOpen] = useState(false);
@@ -71,6 +103,7 @@ export default function ReportCard({ current, farmer, collapsible = false }) {
                 <div key={k} className={v == null ? 'is-missing' : ''}><dt>{k}</dt><dd>{v ?? 'Not given yet'}</dd></div>
               ))}
             </dl>
+            <VillageChips report={r} />
           </>
         )}
       </section>

@@ -41,7 +41,8 @@ const humanVerdict = (v) => {
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
-function NumberChip({ n }) {
+/** A number with its source: click or tap to see where it came from. */
+export function NumberChip({ n }) {
   const [open, setOpen] = useState(false);
   return (
     <span className="chip-wrap">

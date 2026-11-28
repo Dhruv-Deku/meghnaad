@@ -116,8 +116,8 @@ function playAudio(src) {
   });
 }
 
-// Assumed /api/tts shape (confirm with Dhruv): request { text, lang }; response is audio bytes,
-// or JSON { audio: <base64> }.
+// POST /api/tts { text, lang } -> audio/mpeg bytes (CONTRACT v3.2, Sarvam bulbul:v3). 501 without a key and
+// 429 when the daily limit is used up: both drop to the browser voice for the rest of the session.
 async function speakSarvam(text, lang) {
   const res = await fetchWithTimeout(
     '/api/tts',
@@ -249,7 +249,8 @@ function listenBrowser(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs = SIL
 }
 
 // Sarvam STT: record until the speaker pauses, then send the audio to our server.
-// Assumed /api/stt shape (confirm with Dhruv): body = raw audio (audio/webm), ?lang=hi-IN; response { text }.
+// POST /api/stt?lang=hi-IN&mode=codemix, body = the raw recording -> { transcript, languageCode, source }
+// (CONTRACT v3.2, Sarvam saaras:v4). Clips stay under 15 s, the listen cap.
 async function listenSarvam(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs = SILENCE_MS, signal } = {}) {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new Error('no recorder');
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -292,14 +293,14 @@ async function listenSarvam(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs 
   if (outcome === 'aborted') throw new VoiceError('Aborted');
   if (outcome === 'silence') throw new VoiceError('Silence');
   const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
-  const res = await fetchWithTimeout(`/api/stt?lang=${encodeURIComponent(lang)}`, {
+  const res = await fetchWithTimeout(`/api/stt?lang=${encodeURIComponent(lang)}&mode=codemix`, {
     method: 'POST',
     headers: { 'Content-Type': blob.type },
     body: blob,
   }, SARVAM_TIMEOUT_MS);
   if (!res.ok) throw new Error(`/api/stt HTTP ${res.status}`);
   const body = await res.json();
-  const text = String(body.text ?? body.transcript ?? '').trim();
+  const text = String(body.transcript ?? body.text ?? '').trim();
   if (!text) throw new VoiceError('Silence');
   onInterim?.(text);
   return text;
