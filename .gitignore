@@ -6,3 +6,4 @@ dist/
 data/*.db
 raw/
 docs/*.pdf
+private/
