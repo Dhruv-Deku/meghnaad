@@ -11,7 +11,7 @@ import { timeMachine } from './timemachine.js';
 import { scoreboard } from '../lib/scoreboard.js';
 import { facts } from '../lib/facts.js';
 import { villageFacts } from '../lib/villages.js';
-import { searchVillages, statesAvailable } from '../lib/villages-india.js';
+import { searchVillages, searchAll, statesAvailable, osmStates } from '../lib/villages-india.js';
 import { subscribe, broadcast } from '../lib/events.js';
 
 export const api = Router();
@@ -71,8 +71,9 @@ api.get('/facts', (_req, res) => res.json(facts()));
 // Village search across all states we have (e.g. /api/villages?q=chital or ?q=nashik&state=mh).
 api.get('/villages', (req, res) => {
   const { q, state, district } = req.query;
-  if (!q) return res.json(statesAvailable());
-  res.json(searchVillages(String(q), { state, district, limit: 15 }));
+  if (!q) return res.json({ boundaries: statesAvailable(), osm: osmStates() });
+  // A state/district filter searches the DataMeet boundaries; otherwise search everywhere, any script.
+  res.json(state || district ? searchVillages(String(q), { state, district, limit: 15 }) : searchAll(String(q), { limit: 15 }));
 });
 
 // Every district's rain climate + false-start record, for the India globe.
@@ -81,10 +82,12 @@ api.get('/districts', (_req, res) => {
   if (!districtsMemo) {
     const normals = cache('imd-district-normals.json')?.districts ?? {};
     const fs = Object.fromEntries((cache('imd-districts.json')?.districts ?? []).map((d) => [d.district, d]));
-    districtsMemo = { source: 'IMD 0.25 deg gridded rainfall', normalPeriod: '1991-2020',
+    const temp = cache('imd-district-temperature.json')?.districts ?? {};
+    const ext = cache('imd-district-extremes.json')?.districts ?? {};
+    districtsMemo = { source: 'IMD 0.25 deg gridded rainfall; IMD 1 deg gridded temperature', normalPeriod: '1991-2020',
       districts: Object.entries(normals).map(([name, n]) => ({ district: name, ...n,
         falseStartPct30y: fs[name]?.falseStartPct30y ?? null, severePct30y: fs[name]?.severePct30y ?? null,
-        medianOnsetDaysAfter20May: fs[name]?.medianOnsetDaysAfter20May ?? null })) };
+        medianOnsetDaysAfter20May: fs[name]?.medianOnsetDaysAfter20May ?? null, temperature: temp[name] ?? null, rainDays: ext[name] ?? null })) };
   }
   res.json(districtsMemo);
 });

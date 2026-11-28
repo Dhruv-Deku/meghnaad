@@ -6,6 +6,7 @@ import { cache, farmer, haversineKm, SERVER_DIR } from '../lib/data.js';
 import { todayIST } from '../lib/live.js';
 import { latestReport } from '../lib/reports.js';
 import { addDays } from '../lib/calendar.js';
+import { soilNear } from '../lib/soil.js';
 
 export const CROPS = JSON.parse(readFileSync(join(SERVER_DIR, 'data', 'crops.json'), 'utf8')).crops;
 export const QUESTIONS = ['sow', 'irrigate', 'spray', 'frost', 'harvest'];
@@ -40,8 +41,11 @@ export function buildContext({ farmerId = 'ramesh', crop, question = 'sow', date
   return { farmer: f, crop: cropKey, rules: CROPS[cropKey], question, date: D, today, mode, report, place, lang: f.lang };
 }
 
-/** Soil of the nearest surveyed village (ISRIC SoilGrids). */
+/** Soil at a place: the nearest village in the 220k-village soil table, else the Amreli survey. */
 export function soilAt(lat, lon) {
+  const near = soilNear(lat, lon);
+  if (near) return { village: near.village, texture: near.texture, clayPct: near.clayPct, fieldCapPct: near.fieldCapacityPct,
+    wiltPct: near.wiltingPointPct, awcMm: near.awcMm, source: 'ISRIC SoilGrids 2.0 + Saxton & Rawls (2006)' };
   const v = cache('soil-amreli.json')?.villages ?? [];
   if (!v.length) return null;
   const s = [...v].sort((a, b) => haversineKm(lat, lon, a.lat, a.lon) - haversineKm(lat, lon, b.lat, b.lon))[0];

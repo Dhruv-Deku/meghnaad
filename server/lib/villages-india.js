@@ -3,6 +3,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { SERVER_DIR } from './data.js';
+import { villageSoil } from './soil.js';
 
 const DIR = join(SERVER_DIR, 'data', 'cache', 'villages');
 const loaded = new Map();
@@ -59,5 +60,53 @@ export function searchVillages(q, { state: code, district, limit = 10 } = {}) {
     }
   }
   return hits.sort((a, b) => a.rank - b.rank || a.name.length - b.name.length).slice(0, limit)
-    .map(({ rank, ...v }) => ({ ...v, land: landFacts(v.state, v.code, `${v.name}|${v.district}`) }));
+    .map(({ rank, ...v }) => ({ ...v, land: landFacts(v.state, v.code, `${v.name}|${v.district}`), soil: villageSoil(v.state, v.code, `${v.name}|${v.district}`) }));
+}
+
+// ---------- OpenStreetMap places: every other state, plus names in Indian scripts ----------
+const OSM_DIR = join(SERVER_DIR, 'data', 'cache', 'villages-osm');
+const osmLoaded = new Map();
+const scriptKey = (s) => s.normalize('NFC').toLowerCase().replace(/[\s\p{P}]+/gu, '');
+const hasIndicScript = (s) => /[\u0900-\u0DFF]/.test(s);
+
+export function osmStates() {
+  const p = join(OSM_DIR, 'index.json');
+  return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : { states: {}, total: 0 };
+}
+
+function osmState(slug) {
+  if (!osmLoaded.has(slug)) {
+    const p = join(OSM_DIR, `${slug}.json`);
+    const rows = existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')).rows : [];
+    osmLoaded.set(slug, rows.map(([name, local, district, lat, lon, place]) => ({
+      name, local, district, lat, lon, place, key: norm(name),
+      localKeys: local ? Object.values(local).map(scriptKey) : [],
+    })));
+  }
+  return osmLoaded.get(slug);
+}
+
+/**
+ * Search everywhere: DataMeet boundaries for the 9 states we have, OpenStreetMap places for the rest,
+ * and Indian-script names (e.g. "चितल", "ಗುಂಡ್ಲುಪೇಟೆ") across all states.
+ */
+export function searchAll(q, { limit = 10 } = {}) {
+  const query = String(q ?? '').trim();
+  if (!query) return [];
+  const script = hasIndicScript(query);
+  const covered = new Set(Object.values(statesAvailable().states).map((s) => s.state));
+  const out = script ? [] : searchVillages(query, { limit }).map((v) => ({ ...v, source: 'datameet' }));
+  const k = script ? scriptKey(query) : norm(query);
+  if (k.length < (script ? 2 : 3)) return out;
+  const hits = [];
+  for (const [slug, info] of Object.entries(osmStates().states)) {
+    if (!script && covered.has(info.state)) continue;      // DataMeet already covers this state by name
+    for (const v of osmState(slug)) {
+      const keys = script ? v.localKeys : [v.key];
+      const rank = keys.some((x) => x === k) ? 0 : keys.some((x) => x.startsWith(k)) ? 1 : -1;
+      if (rank >= 0) hits.push({ rank, state: info.state, name: v.name, localNames: v.local, district: v.district, lat: v.lat, lon: v.lon, place: v.place, source: 'osm' });
+    }
+  }
+  hits.sort((a, b) => a.rank - b.rank || a.name.length - b.name.length);
+  return [...out, ...hits.map(({ rank, ...v }) => v)].slice(0, limit);
 }

@@ -108,3 +108,15 @@ Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", questio
   **227,097 villages in 9 states** (ESA WorldCover 10 m + Copernicus 30 m elevation). Show it on the village card:
   "94% farmland, 157 m, 55% flat land (water stands longer)". Plantation states (Kerala, Goa, Sikkim) show low
   cropland because the land map counts plantations as trees.
+
+## v2.5 additions (soil, climate, villages)
+
+- **Soil for 220,144 villages** (SoilGrids 2.0 + Saxton & Rawls 2006). `/api/villages` results now carry
+  `soil: { texture, clayPct, sandPct, siltPct, organicCarbonPct, fieldCapacityPct, wiltingPointPct, awcMm }`.
+  The Physics agent uses the farmer's own village soil for the soil-water bucket.
+- **`/api/villages?q=` searches all of India**: DataMeet boundaries for 9 states plus 279,102 OpenStreetMap
+  villages/towns in all 36 states/UTs, and **Indian scripts** (e.g. `?q=ಗುಂಡ್ಲುಪೇಟೆ`). Results have `source:
+  "datameet" | "osm"`; OSM results may include `localNames` like `{ kn: "...", te: "..." }`.
+- **`/api/districts`** now also has `temperature` (monthly max/min normals, heat days >= 40 C, cold nights <= 4 C,
+  hottest/coldest, warming per decade since 1951) and `rainDays` (IMD categories: rainy >= 2.5 mm, heavy >= 64.5,
+  very heavy >= 115.6, extremely heavy >= 204.5 mm per decade; median longest monsoon dry spell; heavy-rain trend).

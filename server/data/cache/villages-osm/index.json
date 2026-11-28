@@ -1,0 +1,186 @@
+{
+ "source": "OpenStreetMap contributors (ODbL)",
+ "states": {
+  "andaman-nicobar": {
+   "state": "Andaman & Nicobar",
+   "places": 34,
+   "withLocalScript": 7
+  },
+  "andhra-pradesh": {
+   "state": "Andhra Pradesh",
+   "places": 34870,
+   "withLocalScript": 13857
+  },
+  "arunachal-pradesh": {
+   "state": "Arunachal Pradesh",
+   "places": 1833,
+   "withLocalScript": 39
+  },
+  "assam": {
+   "state": "Assam",
+   "places": 1526,
+   "withLocalScript": 85
+  },
+  "bihar": {
+   "state": "Bihar",
+   "places": 1504,
+   "withLocalScript": 182
+  },
+  "chandigarh": {
+   "state": "Chandigarh",
+   "places": 15,
+   "withLocalScript": 1
+  },
+  "chhattisgarh": {
+   "state": "Chhattisgarh",
+   "places": 4937,
+   "withLocalScript": 48
+  },
+  "dadra-and-nagar-haveli-and-daman-and-diu": {
+   "state": "Dadra and Nagar Haveli and Daman and Diu",
+   "places": 23,
+   "withLocalScript": 3
+  },
+  "delhi": {
+   "state": "Delhi",
+   "places": 41,
+   "withLocalScript": 15
+  },
+  "goa": {
+   "state": "Goa",
+   "places": 571,
+   "withLocalScript": 43
+  },
+  "gujarat": {
+   "state": "Gujarat",
+   "places": 2971,
+   "withLocalScript": 1192
+  },
+  "haryana": {
+   "state": "Haryana",
+   "places": 1990,
+   "withLocalScript": 206
+  },
+  "himachal-pradesh": {
+   "state": "Himachal Pradesh",
+   "places": 14049,
+   "withLocalScript": 391
+  },
+  "jammu-kashmir": {
+   "state": "Jammu & Kashmir",
+   "places": 4264,
+   "withLocalScript": 143
+  },
+  "jharkhand": {
+   "state": "Jharkhand",
+   "places": 6090,
+   "withLocalScript": 148
+  },
+  "karnataka": {
+   "state": "Karnataka",
+   "places": 23535,
+   "withLocalScript": 23388
+  },
+  "kerala": {
+   "state": "Kerala",
+   "places": 4306,
+   "withLocalScript": 3182
+  },
+  "ladakh": {
+   "state": "Ladakh",
+   "places": 905,
+   "withLocalScript": 28
+  },
+  "lakshadweep": {
+   "state": "Lakshadweep",
+   "places": 6,
+   "withLocalScript": 6
+  },
+  "madhya-pradesh": {
+   "state": "Madhya Pradesh",
+   "places": 30830,
+   "withLocalScript": 254
+  },
+  "maharashtra": {
+   "state": "Maharashtra",
+   "places": 31921,
+   "withLocalScript": 1544
+  },
+  "manipur": {
+   "state": "Manipur",
+   "places": 1447,
+   "withLocalScript": 10
+  },
+  "meghalaya": {
+   "state": "Meghalaya",
+   "places": 319,
+   "withLocalScript": 13
+  },
+  "mizoram": {
+   "state": "Mizoram",
+   "places": 227,
+   "withLocalScript": 20
+  },
+  "nagaland": {
+   "state": "Nagaland",
+   "places": 504,
+   "withLocalScript": 8
+  },
+  "odisha": {
+   "state": "Odisha",
+   "places": 12865,
+   "withLocalScript": 781
+  },
+  "puducherry": {
+   "state": "Puducherry",
+   "places": 67,
+   "withLocalScript": 44
+  },
+  "punjab": {
+   "state": "Punjab",
+   "places": 7485,
+   "withLocalScript": 382
+  },
+  "rajasthan": {
+   "state": "Rajasthan",
+   "places": 35774,
+   "withLocalScript": 23278
+  },
+  "sikkim": {
+   "state": "Sikkim",
+   "places": 77,
+   "withLocalScript": 14
+  },
+  "tamil-nadu": {
+   "state": "Tamil Nadu",
+   "places": 20337,
+   "withLocalScript": 4785
+  },
+  "telangana": {
+   "state": "Telangana",
+   "places": 13287,
+   "withLocalScript": 895
+  },
+  "tripura": {
+   "state": "Tripura",
+   "places": 74,
+   "withLocalScript": 25
+  },
+  "uttar-pradesh": {
+   "state": "Uttar Pradesh",
+   "places": 4448,
+   "withLocalScript": 374
+  },
+  "uttarakhand": {
+   "state": "Uttarakhand",
+   "places": 13981,
+   "withLocalScript": 124
+  },
+  "west-bengal": {
+   "state": "West Bengal",
+   "places": 1989,
+   "withLocalScript": 721
+  }
+ },
+ "total": 279102
+}

@@ -113,3 +113,14 @@ test('village search results carry land facts for every state', async () => {
   const anyBihar = searchVillages('Malpura', { state: 'br' })[0];
   assert.ok(anyBihar.land && anyBihar.land.elevM > 0);
 });
+
+test('every village gets its own soil, and search works in Indian scripts nationwide', async () => {
+  const { soilNear } = await import('../lib/soil.js');
+  const chital = soilNear(21.7402, 71.2268);
+  assert.deepEqual([chital.village, chital.texture, chital.awcMm], ['Chital', 'clay loam', 39]);
+  const nashik = soilNear(20.0, 73.79);
+  assert.equal(nashik.texture, 'clay');                                // black cotton soil country
+  const { searchAll } = await import('../lib/villages-india.js');
+  assert.equal(searchAll('ಗುಂಡ್ಲುಪೇಟೆ')[0].name, 'Gundlupet');          // Kannada script
+  assert.equal(searchAll('Madurai')[0].state, 'Tamil Nadu');           // a state DataMeet doesn't cover
+});

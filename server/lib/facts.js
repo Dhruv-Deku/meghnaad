@@ -43,6 +43,19 @@ export function facts() {
   if (vi) add('villages', `Villages MEGHNAAD can place a farmer on, across ${Object.keys(vi.states).length} states`, vi.total, 'villages', vi.source);
   const dn = cache('imd-district-normals.json');
   if (dn) add('amreli_cv', "Year-to-year swing of Amreli's monsoon total (coefficient of variation, 1996-2025)", dn.districts.Amreli?.jjasCvPct, '%', dn.source);
+  const dt = cache('imd-district-temperature.json');
+  if (dt?.districts?.Amreli) {
+    const w = Object.values(dt.districts).map((d) => d.warmingCPerDecade).filter((x) => x != null).sort((x, y) => x - y);
+    add('amreli_warming', `Warming of Amreli's annual mean temperature since 1951 (India's median district: ${w[Math.floor(w.length / 2)]} °C per decade)`, dt.districts.Amreli.warmingCPerDecade, '°C per decade', dt.source, dt.note);
+  }
+  const soilDir = cache('village-soil/gj.json');
+  if (soilDir) {
+    const states = ['br', 'ga', 'gj', 'ka', 'kl', 'mh', 'or', 'rj', 'sk'];
+    const n = states.reduce((acc, st) => acc + (cache(`village-soil/${st}.json`)?.rows.filter((r) => r[9] != null).length ?? 0), 0);
+    add('soil_villages', 'Villages with their own soil texture and root-zone water capacity (SoilGrids 2.0 + Saxton & Rawls 2006)', n, 'villages', 'ISRIC SoilGrids 2.0 (250 m)');
+  }
+  const osm = cache('villages-osm/index.json');
+  if (osm) add('osm_places', `Villages and towns searchable in all ${Object.keys(osm.states).length} states and UTs (OpenStreetMap), ${Object.values(osm.states).reduce((a, v) => a + v.withLocalScript, 0)} with names in Indian scripts`, osm.total, 'places', osm.source);
   const national = JSON.parse(readFileSync(join(SERVER_DIR, 'data', 'national-facts.json'), 'utf8')).facts;
   memo = { local: out, national, note: 'local facts are computed from cached data; national facts were checked against their sources' };
   return memo;

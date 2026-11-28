@@ -55,7 +55,7 @@ export async function physicsAgent(ctx) {
   const soilPct = Math.round((100 * bucket) / awc);
 
   const numbers = [
-    { label: 'Soil water (root zone)', value: soilPct, unit: '%', source: `Bucket model: ${SRC_ERA5} rain + evaporation, capacity ${awc} mm from ${SRC_SOIL}` },
+    { label: 'Soil water (root zone)', value: soilPct, unit: '%', source: `Bucket model: ${SRC_ERA5} rain + evaporation, capacity ${awc} mm (${soil?.texture ?? 'soil'} at ${soil?.village ?? 'nearest village'}) from ${soil?.source ?? SRC_SOIL}` },
     { label: 'Rain, last 14 days', value: Math.round(rain14), unit: 'mm', source: report ? `${SRC_ERA5} + farmer report` : SRC_ERA5 },
   ];
 
