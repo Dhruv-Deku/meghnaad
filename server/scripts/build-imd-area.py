@@ -1,4 +1,4 @@
-"""IMD 0.25 deg daily rainfall for an 8x8-cell box around Amreli, June-July 2010-2025.
+"""IMD 0.25 deg daily rainfall for an 8x8-cell box around Amreli, 15 May - 31 July 2010-2025.
 The Crowd agent's simulated neighbour reports for a replay date are interpolated from
 these real gauge-grid values, so the demo crowd matches what actually fell that day.
 Output: server/data/cache/imd-amreli-area.json
@@ -19,10 +19,10 @@ cols = [round((lo - LON0) / RES) for lo in LONS]
 days = {}
 for y in range(2010, 2026):
     a = np.fromfile(os.path.join(IMD, f'ind{y}_rfp25.grd'), dtype='<f4').reshape(-1, NY, NX)
-    start = dt.date(y, 6, 1).timetuple().tm_yday - 1
-    for k in range(61):                                  # 1 Jun - 31 Jul
+    start = dt.date(y, 5, 15).timetuple().tm_yday - 1
+    for k in range(78):                                  # 15 May - 31 Jul
         grid = a[start + k][np.ix_(rows, cols)]
-        d = dt.date(y, 6, 1) + dt.timedelta(k)
+        d = dt.date(y, 5, 15) + dt.timedelta(k)
         days[str(d)] = [[None if v < 0 else round(float(v), 1) for v in r] for r in grid]
 
 with open(OUT, 'w') as f:

@@ -75,3 +75,24 @@ test('folk calendar: nakshatras, Holika Dahan, weekdays', () => {
   assert.equal(holikaDahan(2015), '2015-03-05');
   assert.equal(weekday('2026-11-27'), 5);          // a Friday
 });
+
+test('replay from 2024 uses the forecasts archived that day (offline cache)', async () => {
+  process.env.MEGHNAAD_OFFLINE = '1';
+  const { archivedForecast } = await import('../lib/live.js');
+  const f = await archivedForecast(21.74, 71.23, '2025-05-22');
+  assert.equal(f.live, false);
+  assert.deepEqual(Object.keys(f.models).sort(), ['ecmwf_ifs025', 'gfs_seamless']);
+  assert.equal(f.models.ecmwf_ifs025.length, 7);
+  assert.equal(await archivedForecast(21.74, 71.23, '2015-06-25'), null);   // too old: no archive
+  delete process.env.MEGHNAAD_OFFLINE;
+});
+
+test('scoreboard scores sayings only when their sign appeared, against a base rate', async () => {
+  const { scoreboard } = await import('../lib/scoreboard.js');
+  const s = scoreboard();
+  const fri = s.rows.find((r) => r.id === 'friday-clouds');
+  assert.equal(fri.status, 'scored');
+  assert.ok(fri.timesSignAppeared > 50);
+  assert.ok(fri.baseRatePct > 0 && fri.baseRatePct < 100);
+  assert.equal(s.rows.find((r) => r.id === 'chitra').status, 'not_testable');
+});

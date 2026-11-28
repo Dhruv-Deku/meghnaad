@@ -85,6 +85,7 @@ export function referee(ctx, { sat, phy, crowd, folk }) {
 
   return {
     advice, waitDays, dryRiskPct: rules.rainfed ? phy.dryRiskPct : null, couplet,
+    dryRisk14Pct: rules.rainfed ? phy.dryRisk14Pct ?? null : null, forecastThen: phy.forecastThen ?? null,
     reason, drivenBy: driver, go: GO.includes(advice), fusedRainMm, folkAgrees,
     warnings: [crowd.verdict === 'rejected' ? 'report_rejected' : null, blight ? 'blight_weather' : null].filter(Boolean),
     rules: rules.rules.map((r) => ({ rule: r.rule, source: r.source, url: r.url })),

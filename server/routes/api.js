@@ -8,6 +8,8 @@ import { todayIST } from '../lib/live.js';
 import { parseReport } from '../parser/index.js';
 import { runSabha } from '../agents/index.js';
 import { timeMachine } from './timemachine.js';
+import { scoreboard } from '../lib/scoreboard.js';
+import { subscribe, broadcast } from '../lib/events.js';
 
 export const api = Router();
 
@@ -18,6 +20,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // asks today's real question with today's real forecast.
 const scenarios = () => [
   { id: 'monsoon-2015', label: 'Monsoon replay: Amreli, 25 June 2015', date: '2015-06-25', crop: 'groundnut', question: 'sow', mode: 'replay' },
+  { id: 'premonsoon-2025', label: 'Replay: pre-monsoon rain, 22 May 2025 (forecasts got it wrong)', date: '2025-05-22', crop: 'groundnut', question: 'sow', mode: 'replay' },
   { id: 'live', label: `Live today: ${todayIST()}`, date: todayIST(), crop: 'jeera', question: 'sow', mode: 'live' },
 ];
 
@@ -40,6 +43,7 @@ api.post('/report', (req, res) => {
   const saved = addReport({ farmerId: f.id, date: day, village: place.village, lat: place.lat, lon: place.lon,
     rainMm: report.rainMm, trust, provisional: report.provisional, flags: report.flags });
   Object.assign(report, { id: saved.id, date: day, village: place.village, lat: place.lat, lon: place.lon, villageCandidates: place.candidates });
+  broadcast('report', saved);
   res.json({ report, readBack, clarify, crowd: check });
 });
 
@@ -56,6 +60,11 @@ api.post('/sabha', async (req, res, next) => {
     next(e);
   }
 });
+
+api.get('/scoreboard', (_req, res) => res.json(scoreboard()));
+
+// Live stream of new reports (Server-Sent Events), so phones in the room land raindrops on the big screen.
+api.get('/events', (req, res) => subscribe(req, res));
 
 api.get('/timemachine', (_req, res) => {
   const tm = timeMachine();

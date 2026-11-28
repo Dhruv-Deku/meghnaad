@@ -73,3 +73,19 @@ Replay date **2015-06-25** (pass `date` on both calls). The real rain near Chita
 9. Time Machine (`/api/timemachine`): what really happened next: **27 days with no rain** from 26 June 2015.
 
 Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", question: "sow"`.
+
+## v2.1 additions (28 Nov, evening)
+
+- **Third scenario** in `/api/config`: `premonsoon-2025` (date `2025-05-22`). On that day both forecast
+  models predicted rain (ECMWF 18.6 mm, GFS 42.6 mm over 7 days); IMD gauges show none fell for 15 days.
+  MEGHNAAD says wait (pre-monsoon shower, groundnut season starts in June). Great "forecasts can be wrong" moment.
+- **`referee.dryRisk14Pct`**: dry-spell risk using the Amreli contingency plan's official definition
+  (2 weeks under 2.5 mm/day), shown next to MEGHNAAD's cautious 10-day `dryRiskPct`. Show both.
+- **`referee.forecastThen`** (replays from 2024 on): what the models forecast on that day,
+  e.g. `{ "ecmwf_ifs025": { "weekMm": 18.6, "dryDays": 4 }, "gfs_seamless": { "weekMm": 42.6, "dryDays": 3 } }`.
+- **`GET /api/scoreboard`**: folk sayings scored against measured Amreli data, 2010-2025. Each row has
+  `id, poet, meaning, status (scored | sign_never_appeared | not_testable), timesSignAppeared, timesRight,
+  hitRatePct, baseRatePct, outcome, note, cases`. Show hit rate vs base rate as two bars; always show `note`.
+  Headline: Friday-Saturday clouds were followed by rain 62% of the time vs 20% after an ordinary Saturday.
+- **`GET /api/events`**: Server-Sent Events. `new EventSource('/api/events')`, listen for `report` events
+  (same object as `/api/reports` items) and drop a raindrop live. Use for the "judges' phones join live" moment.

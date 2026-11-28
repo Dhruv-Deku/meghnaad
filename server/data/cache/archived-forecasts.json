@@ -1,0 +1,1 @@
+{"source":"Open-Meteo Previous Runs API (archived ECMWF IFS 0.25 and NOAA GFS runs)","2025-05-22":{"dates":["2025-05-23","2025-05-24","2025-05-25","2025-05-26","2025-05-27","2025-05-28","2025-05-29"],"models":{"ecmwf_ifs025":[0,0,0,0.3,13.5,4.8,0],"gfs_seamless":[7.1,0.1,4.3,31.1,0,0,0]}}}

@@ -2,11 +2,14 @@
 // 10-day dry spell. Live mode counts it across 133 ensemble forecast runs; replay mode
 // uses the IMD climate record for this cell (we have no archived forecast for old dates).
 import { cache } from '../lib/data.js';
-import { ensemble } from '../lib/live.js';
+import { ensemble, archivedForecast } from '../lib/live.js';
 import { addDays } from '../lib/calendar.js';
 import { soilAt } from './context.js';
 
-const DRY_MM = 2.5, DRY_RUN = 10, WET_MM = 2.5;
+const DRY_MM = 2.5, DRY_RUN = 10, DRY_RUN_PLAN = 14, WET_MM = 2.5;
+const SRC_PLAN = 'ICAR-CRIDA/JAU Agriculture Contingency Plan, Amreli (2 weeks under 2.5 mm/day)';
+const SRC_ARCH = 'Open-Meteo Previous Runs API (archived model runs)';
+const MODEL_NAME = { ecmwf_ifs025: 'ECMWF', gfs_seamless: 'NOAA GFS' };
 const SRC_ENS = 'Open-Meteo Ensemble API (ECMWF IFS, ECMWF AIFS, NOAA GFS)';
 const SRC_ERA5 = 'ERA5 reanalysis via Open-Meteo';
 const SRC_SOIL = 'ISRIC SoilGrids 2.0';
@@ -55,18 +58,25 @@ export async function physicsAgent(ctx) {
     { label: 'Rain, last 14 days', value: Math.round(rain14), unit: 'mm', source: report ? `${SRC_ERA5} + farmer report` : SRC_ERA5 },
   ];
 
-  let dryRiskPct = null, rainChance3 = null, rainChance5 = null, members = 0, outlook = null, basis;
+  // Two dry-spell definitions: our cautious 10 days for new seed, and the Amreli
+  // contingency plan's 14 days (two weeks under 2.5 mm/day).
+  let dryRiskPct = null, dryRisk14Pct = null, rainChance3 = null, rainChance5 = null, members = 0, outlook = null, basis;
+  let forecastThen = null;
   if (mode === 'live') {
     const ens = await ensemble(place.lat, place.lon);
     const from = Math.max(0, ens.dates.indexOf(date));
     const models = Object.fromEntries(Object.entries(ens.models).map(([m, mem]) => [m, mem.map((s) => s.slice(from))]));
     const dry = memberPct(models, (s) => longestDryRun(s) >= DRY_RUN);
+    const dry14 = memberPct(models, (s) => longestDryRun(s) >= DRY_RUN_PLAN);
     const wet3 = memberPct(models, (s) => s.slice(0, 3).some((v) => v >= WET_MM));
     const wet5 = memberPct(models, (s) => s.slice(0, 5).some((v) => v >= WET_MM));
-    dryRiskPct = dry.pct; rainChance3 = wet3.pct; rainChance5 = wet5.pct; members = dry.n;
+    dryRiskPct = dry.pct; dryRisk14Pct = dry14.pct; rainChance3 = wet3.pct; rainChance5 = wet5.pct; members = dry.n;
     basis = `${members} forecast runs`;
     const src = `${SRC_ENS} (${ens.live ? 'live' : `cached ${ens.fetchedAt?.slice(0, 10)}`})`;
-    if (rules.rainfed) numbers.push({ label: '10-day dry-spell risk', value: dryRiskPct, unit: '%', source: `${src}, ${members} members` });
+    if (rules.rainfed) {
+      numbers.push({ label: '10-day dry-spell risk', value: dryRiskPct, unit: '%', source: `${src}, ${members} members` });
+      numbers.push({ label: '14-day dry-spell risk (Amreli plan)', value: dryRisk14Pct, unit: '%', source: `${src}; definition from ${SRC_PLAN}` });
+    }
     numbers.push({ label: 'Rain chance, next 3 days', value: rainChance3, unit: '%', source: src });
 
     const i = Math.max(0, fc.daily.time.indexOf(date));
@@ -81,8 +91,25 @@ export async function physicsAgent(ctx) {
     const imd = cache('imd-amreli.json');
     const past = imd.years.filter((y) => y.year >= year - 30 && y.year < year);
     dryRiskPct = Math.round((100 * past.filter((y) => y.falseStart).length) / past.length);
+    dryRisk14Pct = Math.round((100 * past.filter((y) => y.falseStart && y.dryDays >= DRY_RUN_PLAN).length) / past.length);
     basis = `${past.length} past monsoons`;
     numbers.push({ label: '10-day dry-spell risk', value: dryRiskPct, unit: '%', source: `${SRC_IMD}: share of the ${past.length} monsoons before ${year} whose sowing rain was followed by 10+ dry days` });
+    numbers.push({ label: '14-day dry-spell risk (Amreli plan)', value: dryRisk14Pct, unit: '%', source: `${SRC_IMD}, same years, 14+ dry days; definition from ${SRC_PLAN}` });
+
+    // From 2024 the models' own archived runs tell us what the forecast said that day.
+    const arch = await archivedForecast(place.lat, place.lon, date);
+    if (arch) {
+      const runs = Object.entries(arch.models).filter(([, s]) => s.every((v) => v != null));
+      if (runs.length) {
+        const src = `${SRC_ARCH} (${arch.live ? 'live' : 'cached'})`;
+        forecastThen = Object.fromEntries(runs.map(([m, s]) => [m, { weekMm: Math.round(s.reduce((a, b) => a + b, 0) * 10) / 10, dryDays: longestDryRun(s) }]));
+        rainChance3 = Math.round((100 * runs.filter(([, s]) => s.slice(0, 3).some((v) => v >= WET_MM)).length) / runs.length);
+        rainChance5 = Math.round((100 * runs.filter(([, s]) => s.slice(0, 5).some((v) => v >= WET_MM)).length) / runs.length);
+        for (const [m, f] of Object.entries(forecastThen)) {
+          numbers.push({ label: `Forecast made that day: ${MODEL_NAME[m] ?? m}, next 7 days`, value: f.weekMm, unit: 'mm', source: src });
+        }
+      }
+    }
     const w = dayData(date);
     if (w) outlook = { tminC: w.tmin, tmaxC: w.tmax };
   }
@@ -97,11 +124,12 @@ export async function physicsAgent(ctx) {
     : `Topsoil is dry (${soilPct}% full), normal for this season; sowing needs irrigation.`;
   const line = [
     soilLine,
-    rules.rainfed && dryRiskPct != null ? `${dryRiskPct}% of ${basis} show a 10-day dry spell.` : '',
-    rainChance3 != null ? `Rain chance in 3 days: ${rainChance3}% (${basis}).` : '',
+    rules.rainfed && dryRiskPct != null ? `${dryRiskPct}% of ${basis} show a 10-day dry spell (${dryRisk14Pct}% a 14-day one).` : '',
+    forecastThen ? `Forecasts made that day expected ${Object.entries(forecastThen).map(([m, f]) => `${f.weekMm} mm (${MODEL_NAME[m] ?? m})`).join(' and ')} over the next week.`
+      : rainChance3 != null ? `Rain chance in 3 days: ${rainChance3}% (${basis}).` : '',
   ].filter(Boolean).join(' ');
 
-  return { name: 'Physics', verdict, line, numbers, soilPct, soilReady, rain14: Math.round(rain14), dryRiskPct, rainChance3, rainChance5, outlook, members, awcMm: awc };
+  return { name: 'Physics', verdict, line, numbers, soilPct, soilReady, rain14: Math.round(rain14), dryRiskPct, dryRisk14Pct, rainChance3, rainChance5, forecastThen, outlook, members, awcMm: awc };
 }
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));

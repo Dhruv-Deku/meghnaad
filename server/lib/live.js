@@ -83,3 +83,31 @@ export async function nasaPower(lat, lon, start, end) {
   const c = cache('nasa-power-amreli.json');
   return { days: c.days.filter((d) => d.date >= start && d.date <= end), point: c.place, live: false };
 }
+
+/**
+ * What the weather models predicted ON a past date for the next 7 days (archived runs,
+ * available from early 2024). Returns { models: { name: [mm/day for D+1..D+7] }, live } or null.
+ */
+export async function archivedForecast(lat, lon, date) {
+  if (date < '2024-03-01') return null;
+  const days = Array.from({ length: 7 }, (_, k) => new Date(Date.parse(`${date}T00:00:00Z`) + (k + 1) * 864e5).toISOString().slice(0, 10));
+  if (!offline()) {
+    try {
+      const p = new URLSearchParams({ latitude: lat, longitude: lon, start_date: days[0], end_date: days[6],
+        hourly: days.map((_, k) => `precipitation_previous_day${k + 1}`).join(','), models: 'ecmwf_ifs025,gfs_seamless', timezone: 'Asia/Kolkata' });
+      const j = await fetchJson(`https://previous-runs-api.open-meteo.com/v1/forecast?${p}`, 6000);
+      const models = {};
+      for (const m of ['ecmwf_ifs025', 'gfs_seamless']) {
+        // Day D+k comes from the run made k days before it, i.e. the run issued on D.
+        models[m] = days.map((d, k) => {
+          const col = j.hourly[`precipitation_previous_day${k + 1}_${m}`];
+          const vals = j.hourly.time.map((t, i) => (t.startsWith(d) ? col?.[i] : undefined)).filter((v) => v != null);
+          return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) * 10) / 10 : null;
+        });
+      }
+      return { dates: days, models, live: true };
+    } catch { /* fall through */ }
+  }
+  const c = cache('archived-forecasts.json')?.[date];
+  return c ? { ...c, live: false } : null;
+}
