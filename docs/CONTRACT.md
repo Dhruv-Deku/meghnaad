@@ -161,3 +161,5 @@ Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", questio
 
 - **`GET /api/series?district=Amreli&year=2015`** → `{ dates (15 May - 31 Oct), rainMm (NASA IMERG, district mean),
   soilMoisture (ESA CCI, m3/m3), sources }` for Time Machine charts. Rain 2001-2025, soil moisture 2000-2024.
+- **`GET /api/ndvi`** → `{ source, box, series: [{ date, ndvi }] }` NASA MODIS greenness around Amreli, every
+  16 days 2000-2025.

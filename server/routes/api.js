@@ -85,6 +85,13 @@ api.get('/series', (req, res) => {
     sources: { rainMm: 'NASA GPM IMERG Final V07 (district mean)', soilMoisture: 'ESA CCI Soil Moisture v09.2 (district mean, m3/m3)' } });
 });
 
+// NASA MODIS greenness around Amreli, every 16 days 2000-2025 (did crops green up after sowing?)
+api.get('/ndvi', (_req, res) => {
+  const n = cache('ndvi-amreli.json');
+  if (!n) return res.status(503).json({ error: 'ndvi data missing' });
+  res.json({ source: n.source, box: n.box, series: n.series });
+});
+
 // Monthly GRACE water-storage series for one district: /api/water-storage?district=Amreli
 api.get('/water-storage', (req, res) => {
   const g = cache('grace-districts.json');
