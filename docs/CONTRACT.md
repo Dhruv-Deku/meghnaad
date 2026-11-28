@@ -142,3 +142,9 @@ Golden path B (live, no `date`): *"Kal jeera boun?"* → `crop: "jeera", questio
   GRACE-FO, 2002-2026; total water storage = groundwater + soil + surface water; ~300 km resolution).
 - **`GET /api/water-storage?district=Amreli`** → monthly series (cm) for a chart. Amreli +2.3 cm/yr (rising);
   Punjab-Haryana farm districts about -6 cm/yr (groundwater pumping).
+
+## v2.9 additions
+
+- Satellite soil moisture now covers **25 sowing seasons (2000-2024)**. Replays add a Physics number
+  **"Wetter than this share of the previous N years (same week)"** (%, earlier years only). The 2015 story:
+  89% on 25 June (looked perfect for sowing), 4% on 10 July (drier than 96% of past years).

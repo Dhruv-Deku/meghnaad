@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cache, SERVER_DIR } from './data.js';
+import { soilMoisturePercentile } from './soilmoisture.js';
 
 let memo;
 const titleCase = (x) => x.charAt(0).toUpperCase() + x.slice(1).toLowerCase();
@@ -75,6 +76,8 @@ export function facts() {
     const pb = ['Ludhiana', 'Sangrur', 'Kurukshetra'].map((n) => gr.districts[n]?.trendCmPerYear).filter((x) => x != null);
     if (pb.length) add('water_punjab', 'Same measure in Punjab and Haryana farm districts (Ludhiana, Sangrur, Kurukshetra), where pumping drains groundwater', Math.round((pb.reduce((a, b) => a + b, 0) / pb.length) * 10) / 10, 'cm per year', gr.source, gr.note);
   }
+  const p25 = soilMoisturePercentile('Amreli', '2015-06-25'), p10 = soilMoisturePercentile('Amreli', '2015-07-10');
+  if (p25 && p10) add('sm_percentile_2015', `Amreli's topsoil on 25 June 2015 was wetter than ${p25.percentile}% of the previous ${p25.years} years; by 10 July it was wetter than only`, p10.percentile, '% of past years', 'ESA CCI Soil Moisture v09.2 (satellite), earlier years only');
   const national = JSON.parse(readFileSync(join(SERVER_DIR, 'data', 'national-facts.json'), 'utf8')).facts;
   memo = { local: out, national, note: 'local facts are computed from cached data; national facts were checked against their sources' };
   return memo;

@@ -148,3 +148,11 @@ test('GRACE water storage: rising in Saurashtra, falling in the Punjab-Haryana b
   assert.ok(g.Kurukshetra.trendCmPerYear < -2);
   assert.ok(Object.values(g).every((d) => Math.abs(d.trendCmPerYear) < 50));      // no ocean fill values
 });
+
+test('soil moisture percentile uses only earlier years', async () => {
+  const { soilMoisturePercentile } = await import('../lib/soilmoisture.js');
+  const p = soilMoisturePercentile('Amreli', '2015-06-25');
+  assert.equal(p.years, 15);                                       // 2000-2014 only
+  assert.ok(p.percentile >= 0 && p.percentile <= 100);
+  assert.equal(soilMoisturePercentile('Amreli', '2000-06-25'), null); // no earlier years to compare with
+});

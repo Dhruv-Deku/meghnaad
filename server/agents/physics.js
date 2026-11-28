@@ -6,7 +6,7 @@ import { ensemble, archivedForecast } from '../lib/live.js';
 import { addDays } from '../lib/calendar.js';
 import { soilAt } from './context.js';
 import { villageFacts } from '../lib/villages.js';
-import { soilMoistureAt } from '../lib/soilmoisture.js';
+import { soilMoistureAt, soilMoisturePercentile } from '../lib/soilmoisture.js';
 
 const DRY_MM = 2.5, DRY_RUN = 10, DRY_RUN_PLAN = 14, WET_MM = 2.5;
 const SRC_PLAN = 'ICAR-CRIDA/JAU Agriculture Contingency Plan, Amreli (2 weeks under 2.5 mm/day)';
@@ -119,6 +119,8 @@ export async function physicsAgent(ctx) {
     if (sat) {
       numbers.push({ label: 'Satellite topsoil moisture', value: sat.sm, unit: 'm³/m³', source: sat.source });
       if (sat.change7d != null) numbers.push({ label: 'Change over the last 7 days', value: sat.change7d, unit: 'm³/m³', source: sat.source });
+      const pct = soilMoisturePercentile(ctx.farmer.district ?? 'Amreli', date);
+      if (pct) numbers.push({ label: `Wetter than this share of the previous ${pct.years} years (same week)`, value: pct.percentile, unit: '%', source: `${sat.source}; earlier years only, no hindsight` });
     }
   }
 
