@@ -260,3 +260,8 @@ We backtested the advice against IMD rain-gauge data (scripts in `server/scripts
   crop, seed rate, spacing, varieties and doses go to the Kisan Call Centre (`handoff`).
 - **`GET /api/accuracy`** has a new `crops` block: the model rates India's official sowing month suitable for 95.4% of
   285 crop-district pairs.
+- **`GET /api/crops?district=`** (or `?lat=&lon=`): every crop's sowing fit by month in that district: `irrigated[12]`
+  (temperature over the season, 0-1), `rainfed[12]` (also the season's normal rain), `season` (kharif/rabi or null),
+  `cycleDays`, `tempOptC`, `tempAbsC`, and for Amreli the sourced `localWindow` of groundnut, cumin and wheat.
+- **Data desk → Crops tab** (`web/src/CropDesk.jsx`): a sowing calendar (crops by month), days to harvest, and each
+  crop's temperature range against the district's year, for field crops, vegetables, fruit trees and the rest.

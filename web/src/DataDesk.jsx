@@ -10,6 +10,7 @@ import {
 import { friendlyError } from './errors.js';
 
 const Bars3D = lazy(() => import('./Bars3D.jsx'));
+const CropDesk = lazy(() => import('./CropDesk.jsx'));
 
 const round = (v, d = 0) => (v == null ? '—' : Number(v).toFixed(d));
 const niceMax = (v) => {
@@ -537,6 +538,7 @@ const VIEWS = [
   { id: 'district', label: 'District' },
   { id: 'india', label: 'All India' },
   { id: 'reports', label: 'Reports' },
+  { id: 'crops', label: 'Crops' },
   { id: '3d', label: '3D' },
 ];
 
@@ -597,6 +599,11 @@ export default function DataDesk({ district = 'Amreli', year, layer, onLayerChan
           : view === 'district' ? <DistrictView rec={rec} year={year} />
           : view === 'india' ? <IndiaView districts={table} layerId={layer} onLayer={onLayerChange} year={year} mine={rec.district} />
           : view === 'reports' ? <ReportsView reports={reports} />
+          : view === 'crops' ? (
+            <Suspense fallback={<div className="proof-skeleton" role="status" aria-label="Loading the crop calendar"><span /><span /><span /></div>}>
+              <CropDesk district={rec.district} />
+            </Suspense>
+          )
           : (
             <div className="viz-grid-3d">
               <Figure className="is-3d" title={`${rec.district} and its neighbours, every monsoon`}

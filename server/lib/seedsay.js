@@ -1,5 +1,5 @@
 // Spoken answers to crop questions, from FAO ECOCROP crop needs and the farmer's district normals (lib/seeds.js).
-import { SEEDS, climateFor, suitability, windows } from './seeds.js';
+import { SEEDS, SEEDS_SOURCE, SEEDS_MODEL, climateFor, suitability, windows } from './seeds.js';
 import { CROPS } from '../agents/context.js';
 
 // Kharif and rabi crops as the Government of India's Arthapedia (Indian Economic Service) names them.
@@ -28,7 +28,7 @@ const SAY = {
     irrig: ', par sinchai chahiye',
     offNow: (m) => `${m} iske bone ka season nahi hai.`,
     now: (n, d, m, c, v) => `${n}, ${d} zile ke 30 saal ke mausam ke hisaab se ${m} mein ${c} bone par ${v}.`,
-    v: ['poori fasal ke dauran taapmaan theek rahega', 'taapmaan thoda pratikool rahega, paidavar kam ho sakti hai', 'taapmaan sahi nahi rahega'],
+    v: ['poori fasal ke dauran taapmaan theek rahega', 'taapmaan chal jayega, par sabse achha nahi rahega', 'taapmaan sahi nahi rahega'],
     cold: (m, t, c, lo) => `${m} mein ausat ${t}°C rehta hai, jabki ${c} ko ${lo}°C se upar pasand hai.`,
     heat: (m, t, c, hi) => `${m} mein ausat ${t}°C rehta hai, jabki ${c} ko ${hi}°C tak pasand hai.`,
     frost: (m, t) => `${m} mein raat ${t}°C tak girti hai, paale ka khatra hai.`,
@@ -54,7 +54,7 @@ const SAY = {
     drain: { well: 'Paani rukna nahi chahiye.', poorly: 'Ruka paani bhi seh leti hai.', excessive: 'Halki, jaldi sookhne wali mitti bhi chalegi.' },
     salt: 'Khaari mitti bhi seh leti hai.',
     perennial: (n, c, d, v) => `${n}, ${c} saalon chalne wali fasal hai. ${d} zile ka taapmaan iske liye ${v}.`,
-    pv: ['theek hai', 'thoda pratikool hai', 'theek nahi hai'],
+    pv: ['theek hai', 'chal jayega, par sabse achha nahi', 'theek nahi hai'],
     plant: 'Paudha lagane ka mahina apni nursery ya KVK se pakka karein.',
     lowRain: (mm, need) => `Yahan saal mein lagbhag ${mm} mm baarish hoti hai, jabki ise ${need} mm se zyada pasand hai; sinchai ke bina mushkil hai.`,
   },
@@ -69,7 +69,7 @@ const SAY = {
     irrig: ', but it will need irrigation',
     offNow: (m) => `${m} is not its sowing season.`,
     now: (n, d, m, c, v) => `${n}, going by 30 years of ${d} district's weather, if you sow ${c} in ${m}: ${v}.`,
-    v: ['the temperature stays right through the crop', 'the temperature is somewhat unfavourable, so the yield may be lower', 'the temperature will not suit it'],
+    v: ['the temperature stays right through the crop', 'the temperature is workable, though not the best', 'the temperature will not suit it'],
     cold: (m, t, c, lo) => `${m} averages ${t}°C, while ${c} likes above ${lo}°C.`,
     heat: (m, t, c, hi) => `${m} averages ${t}°C, while ${c} likes up to ${hi}°C.`,
     frost: (m, t) => `${m} nights fall to ${t}°C, so there is a frost risk.`,
@@ -95,7 +95,7 @@ const SAY = {
     drain: { well: 'Water should not stand in the field.', poorly: 'It tolerates standing water.', excessive: 'Light, fast-drying soil also works.' },
     salt: 'It tolerates salty soil.',
     perennial: (n, c, d, v) => `${n}, ${c} is a perennial crop. ${d} district's temperature ${v} for it.`,
-    pv: ['is right', 'is somewhat unfavourable', 'is not right'],
+    pv: ['is right', 'is workable, though not the best', 'is not right'],
     plant: 'Confirm the planting month with your nursery or KVK.',
     lowRain: (mm, need) => `About ${mm} mm of rain falls here in a year, while it likes over ${need} mm; it is hard without irrigation.`,
   },
@@ -110,7 +110,7 @@ const SAY = {
     irrig: ', પણ પિયત જોઈશે',
     offNow: (m) => `${m} એની વાવણીની ઋતુ નથી.`,
     now: (n, d, m, c, v) => `${n}, ${d} જિલ્લાના 30 વર્ષના હવામાન પ્રમાણે ${m}માં ${c} વાવો તો ${v}.`,
-    v: ['આખા પાક દરમિયાન તાપમાન બરાબર રહેશે', 'તાપમાન થોડું પ્રતિકૂળ રહેશે, ઉત્પાદન ઓછું આવી શકે', 'તાપમાન માફક નહીં આવે'],
+    v: ['આખા પાક દરમિયાન તાપમાન બરાબર રહેશે', 'તાપમાન ચાલી જશે, પણ સૌથી સારું નહીં રહે', 'તાપમાન માફક નહીં આવે'],
     cold: (m, t, c, lo) => `${m}માં સરેરાશ ${t}°C રહે છે, જ્યારે ${c}ને ${lo}°C થી વધુ ગમે છે.`,
     heat: (m, t, c, hi) => `${m}માં સરેરાશ ${t}°C રહે છે, જ્યારે ${c}ને ${hi}°C સુધી ગમે છે.`,
     frost: (m, t) => `${m}માં રાત્રે ${t}°C સુધી ઠંડી પડે છે, હિમનું જોખમ છે.`,
@@ -136,7 +136,7 @@ const SAY = {
     drain: { well: 'પાણી ભરાવું ન જોઈએ.', poorly: 'ભરાયેલું પાણી પણ સહન કરે છે.', excessive: 'હલકી, ઝડપથી સુકાતી જમીન પણ ચાલે.' },
     salt: 'ખારી જમીન પણ સહન કરે છે.',
     perennial: (n, c, d, v) => `${n}, ${c} વર્ષો સુધી ચાલતો પાક છે. ${d} જિલ્લાનું તાપમાન એના માટે ${v}.`,
-    pv: ['માફક છે', 'થોડું પ્રતિકૂળ છે', 'માફક નથી'],
+    pv: ['માફક છે', 'ચાલી જાય એવું છે, પણ સૌથી સારું નથી', 'માફક નથી'],
     plant: 'રોપા વાવવાનો મહિનો તમારી નર્સરી કે KVK પાસેથી પાકો કરો.',
     lowRain: (mm, need) => `અહીં વર્ષે આશરે ${mm} mm વરસાદ પડે છે, જ્યારે એને ${need} mm થી વધુ ગમે છે; પિયત વગર અઘરું છે.`,
   },
@@ -282,4 +282,37 @@ export function seedSuggest({ place, date, month = null, group = 'field', lang =
   const parts = [group === 'fruit' ? S.fruitList(n, clim.district, S.kind.fruit, names) : S.list(n, clim.district, M[m], S.kind[group] ?? S.kind.field, names, group === 'field'),
     ...(group !== 'fruit' && rain3 < 100 ? [S.dry] : []), S.kvk];
   return { text: parts.join(' '), sources };
+}
+
+// ---------- the whole pack for one district, for the Data desk's Crops view ----------
+const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, keys]) => keys.map((k) => [k, g])));
+const calendarMemo = new Map();
+/**
+ * Every crop's sowing fit by month in the district of `place` (by name, else the nearest): `irrigated[m]` is how
+ * well the temperature over the season suits sowing in month m (0-1), `rainfed[m]` also needs the season's rain.
+ */
+export function cropCalendar(place) {
+  const clim = climateFor(place);
+  if (!clim) return null;
+  if (calendarMemo.has(clim.district)) return calendarMemo.get(clim.district);
+  const r1 = (x) => Math.round(x * 10) / 10;
+  const out = {
+    district: clim.district,
+    rainMm: clim.rainMm, tmaxC: clim.tmax, tminC: clim.tmin, tavgC: clim.tmax.map((x, i) => r1((x + clim.tmin[i]) / 2)),
+    sowMonths: SOW_MONTHS,
+    sources: { crops: SEEDS_SOURCE, model: SEEDS_MODEL, seasons: SEASON_SOURCE, climate: 'IMD district normals 1991-2020 (rain 0.25°, temperature 1°)' },
+    crops: Object.entries(SEEDS).map(([key, c]) => {
+      const s = suitability(key, clim);
+      // Groundnut, cumin and wheat have sowing windows from Gujarat sources (data/crops.json) for Amreli. FAO's
+      // global range calls Amreli too warm for wheat; the local window is what farmers there actually follow.
+      const w = clim.district === 'Amreli' ? CROPS[key]?.sowWindow : null;
+      const localWindow = w ? { from: w.from, to: w.to, months: Array.from({ length: Number(w.to.slice(0, 2)) - Number(w.from.slice(0, 2)) + 1 }, (_, i) => Number(w.from.slice(0, 2)) - 1 + i),
+        source: CROPS[key].rules?.[0]?.source ?? 'data/crops.json' } : null;
+      return { key, names: c.names, group: GROUP_OF[key] ?? 'other', season: SEASON[key] ?? null, lifespan: c.lifespan, months: s.months,
+        irrigated: s.irrigated, rainfed: s.rainfed, cycleDays: NO_CYCLE.has(key) ? null : c.cycleDays,
+        tempOptC: c.tempOptC, tempAbsC: c.tempAbsC, rainOptMm: c.rainOptMm, ...(localWindow ? { localWindow } : {}) };
+    }),
+  };
+  calendarMemo.set(clim.district, out);
+  return out;
 }

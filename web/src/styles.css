@@ -615,6 +615,7 @@ button.scroll-cue:hover { color: var(--ink); }
 
 /* column 3: the Megh Sabha, a ruled column */
 .desk-sabha {
+  position: relative; /* so its overflow clips absolutely placed children (sr-only labels made the page scroll sideways) */
   grid-row: 2; grid-column: 3; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
   padding: 20px 20px 24px; background: var(--paper);
 }

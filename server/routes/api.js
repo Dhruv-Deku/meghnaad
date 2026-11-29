@@ -16,6 +16,7 @@ import { timeMachine } from './timemachine.js';
 import { scoreboard } from '../lib/scoreboard.js';
 import { facts } from '../lib/facts.js';
 import { accuracy } from '../lib/accuracy.js';
+import { cropCalendar } from '../lib/seedsay.js';
 import { ask, asks, cleanPlace, searchPlaces } from '../lib/ask.js';
 import { nearestPlace } from '../lib/villages-india.js';
 import { lightningAt } from '../lib/lightning.js';
@@ -175,6 +176,14 @@ api.get('/villages', (req, res) => {
 
 // Every district's rain climate + false-start record, for the India globe.
 let districtsMemo;
+// Sowing fit by month for all 121 crops in one district: /api/crops?district=Amreli (or ?lat=&lon=).
+api.get('/crops', (req, res) => {
+  const { district, lat, lon } = req.query;
+  const out = cropCalendar({ district: district ? String(district) : undefined, lat: lat != null ? Number(lat) : undefined, lon: lon != null ? Number(lon) : undefined });
+  if (!out) return res.status(404).json({ error: 'unknown district; pass ?district= or ?lat=&lon=' });
+  res.json(out);
+});
+
 api.get('/districts', (_req, res) => {
   if (!districtsMemo) {
     const normals = cache('imd-district-normals.json')?.districts ?? {};

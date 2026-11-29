@@ -222,6 +222,11 @@ export function getDistrictsCached() {
   return districtsCache;
 }
 
+/** GET /api/crops?district= → every crop's sowing fit by month in that district, for the Data desk. */
+export function getCrops(district) {
+  return call(withQuery('/api/crops', { district }), { timeoutMs: DATA_TIMEOUT_MS }, null, { allowMock: false });
+}
+
 /** GET /api/places?q= → towns (geocoder) and villages for the location picker. */
 export function getPlaces(q) {
   return call(withQuery('/api/places', { q }), { timeoutMs: 8000 }, null, { allowMock: false });

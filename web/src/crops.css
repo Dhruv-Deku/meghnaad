@@ -1,0 +1,38 @@
+/* The Data desk's Crops view (CropDesk.jsx). Green: a crop that fits. Blue: rain that can carry it.
+   Amber: the district's own climate and the month on show. */
+.crop-desk { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.crop-groups { display: flex; flex-wrap: wrap; gap: 6px; }
+.crop-groups button {
+  min-height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--rule); background: transparent;
+  color: var(--ink-2); font-size: 14px; transition: background 0.12s var(--ease-out), color 0.12s var(--ease-out);
+}
+.crop-groups button:hover { color: var(--ink); border-color: var(--ink-2); }
+.crop-groups button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.crop-now-text { margin: 0; font-size: 14px; color: var(--ink-2); }
+.crop-now-text b { color: var(--ink); font-family: var(--mono); font-weight: 500; }
+.crop-now-list { color: var(--paddy-ink); }
+.crop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; }
+.crop-grid .is-main { grid-column: 1 / -1; }
+@media (max-width: 760px) { .crop-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.crop-row-label { font: 400 11px var(--serif); fill: var(--ink-2); }
+.crop-cell { transition: opacity 0.12s var(--ease-out); }
+.crop-cell.is-good { fill: var(--paddy); }
+.crop-cell.is-fair { fill: color-mix(in srgb, var(--paddy) 50%, transparent); }
+.crop-local { fill: var(--haldi); }
+.crop-cell.is-poor { fill: var(--rule-soft); }
+.crop-season { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.crop-rain { fill: var(--rain); stroke: var(--paper); stroke-width: 1; }
+.crop-now { fill: color-mix(in srgb, var(--haldi) 16%, transparent); }
+.crop-now-label { fill: var(--ink); font-weight: 600; }
+.crop-range { fill: var(--paddy); }
+.crop-abs { stroke: var(--muted); stroke-width: 1.5; }
+.crop-band { fill: color-mix(in srgb, var(--haldi) 20%, transparent); }
+.crop-now-line { stroke: var(--haldi); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.crop-key.is-good { background: var(--paddy); }
+.crop-key.is-fair { background: color-mix(in srgb, var(--paddy) 50%, transparent); }
+.crop-key.is-local { background: var(--haldi); height: 4px; vertical-align: 2px; }
+.crop-key.is-poor { background: var(--rule-soft); border: 1px solid var(--rule); }
+.crop-key.is-season { background: transparent; border: 1.5px solid var(--ink); }
+.crop-key.is-rain { background: var(--rain); border-radius: 50%; }
+.crop-note { font-size: 11px; }

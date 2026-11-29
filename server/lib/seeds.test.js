@@ -111,3 +111,16 @@ test('"which crop / vegetable / fruit?" lists what suits the month here, by seas
     assert.ok(a?.text && !/undefined|NaN|null/.test(a.text), `${lang} ${group} ${month}`);
   }
 });
+
+test('the Data desk gets every crop\'s month-by-month fit for any district', async () => {
+  const { cropCalendar } = await import('./seedsay.js');
+  const c = cropCalendar({ district: 'Ludhiana' });
+  assert.equal(c.district, 'Ludhiana');
+  assert.equal(c.crops.length, Object.keys(SEEDS).length);
+  assert.ok(c.crops.every((x) => x.irrigated.length === 12 && x.rainfed.length === 12 && x.irrigated.every((v) => v >= 0 && v <= 1)));
+  assert.equal(c.crops.find((x) => x.key === 'wheat').season, 'rabi');
+  const am = cropCalendar({ lat: 21.53, lon: 71.22 });
+  assert.equal(am.district, 'Amreli');
+  assert.deepEqual(am.crops.find((x) => x.key === 'wheat').localWindow.months, [10, 11]);   // 1 Nov - 10 Dec
+  assert.equal(c.crops.find((x) => x.key === 'wheat').localWindow, undefined);              // Amreli only
+});
