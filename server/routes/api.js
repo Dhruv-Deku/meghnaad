@@ -15,7 +15,8 @@ import { timeMachine } from './timemachine.js';
 import { scoreboard } from '../lib/scoreboard.js';
 import { facts } from '../lib/facts.js';
 import { accuracy } from '../lib/accuracy.js';
-import { ask, asks } from '../lib/ask.js';
+import { ask, asks, cleanPlace, searchPlaces } from '../lib/ask.js';
+import { nearestPlace } from '../lib/villages-india.js';
 import { lightningAt } from '../lib/lightning.js';
 import { soilMoistureAt } from '../lib/soilmoisture.js';
 import { imergAt } from '../lib/imerg.js';
@@ -43,7 +44,7 @@ api.get('/config', (_req, res) => res.json({ ...keys(), today: todayIST(), scena
   languages: (sarvamEnabled() ? ALL_LANGS : ['hi-IN', 'gu-IN', 'en-IN']).map((code) => ({ code, voice: !sarvamEnabled() || VOICE_LANGS.includes(code) })) }));
 
 api.post('/report', async (req, res) => {
-  const { farmerId = 'ramesh', text = '', missedCalls = null, lang, date } = req.body ?? {};
+  const { farmerId = 'ramesh', text = '', missedCalls = null, lang, date, place: chosen } = req.body ?? {};
   if (typeof text !== 'string' || text.length > 1000) return res.status(400).json({ error: 'text must be a string under 1000 characters' });
   if (date != null && !DATE.test(date)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
   const f = farmer(farmerId);
@@ -66,7 +67,9 @@ api.post('/report', async (req, res) => {
   if (viaEnglish) [readBack, clarify] = await Promise.all([fromEnglish(readBack, callLang), fromEnglish(clarify, callLang)]);
   report.original = text;
   if (heard !== text) report.understood = heard;
-  const place = findVillageInText(heard) ?? { village: f.village, lat: f.lat, lon: f.lon, candidates: [] };
+  // A village named in the sentence, else the farmer's chosen place (search or GPS), else the demo village.
+  const own = cleanPlace(chosen);
+  const place = findVillageInText(heard) ?? (own ? { ...own, candidates: [] } : { village: f.village, lat: f.lat, lon: f.lon, candidates: [] });
   const check = neighbourCheck(place.lat, place.lon, report.rainMm, day);
   const trust = report.flags.length ? 0.05 : check.trust;
 
@@ -78,12 +81,22 @@ api.post('/report', async (req, res) => {
   res.json({ report, readBack, clarify, crowd: check });
 });
 
+// The farmer's location: search towns and villages, or the nearest village to a GPS point.
+api.get('/places', async (req, res) => res.json(await searchPlaces(req.query.q)));
+api.get('/places/near', (req, res) => {
+  const lat = Number(req.query.lat), lon = Number(req.query.lon);
+  if (!cleanPlace({ lat, lon })) return res.status(400).json({ error: 'lat and lon must be a point in India' });
+  const near = nearestPlace(lat, lon);
+  // Far from any village we hold: keep the exact point, named by its coordinates.
+  res.json(near && near.km <= 15 ? { ...near, gps: { lat, lon } } : { name: `${lat.toFixed(3)}, ${lon.toFixed(3)}`, lat, lon, district: null, state: null, km: 0, gps: { lat, lon } });
+});
+
 // Anything the farmer says: sorted into rain report / decision / forecast / event / answer / handoff.
 api.post('/ask', async (req, res) => {
-  const { farmerId = 'ramesh', text = '', lang, date, context } = req.body ?? {};
+  const { farmerId = 'ramesh', text = '', lang, date, context, place } = req.body ?? {};
   if (typeof text !== 'string' || text.length > 1000) return res.status(400).json({ error: 'text must be a string under 1000 characters' });
   if (date != null && !DATE.test(date)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
-  res.json(await ask({ farmerId, text, lang, date, context }));
+  res.json(await ask({ farmerId, text, lang, date, context, place }));
 });
 
 // What farmers asked, newest first (questions MEGHNAAD could not answer are kept for the agronomists).

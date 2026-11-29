@@ -187,7 +187,7 @@ function RefereeCard({ referee }) {
  * After a report is confirmed: POST /api/sabha, reveal agent cards one by one (700 ms apart),
  * the Referee card last and big, then speak speech.text.
  */
-export default function MeghSabha({ report, farmerId, crop, question = 'sow', date, lang, onToast, alwaysFallback = false, llm = false, onSpeech, onFinished, onDemo, onJeeraDemo }) {
+export default function MeghSabha({ report, farmerId, crop, question = 'sow', date, lang, place, onToast, alwaysFallback = false, llm = false, onSpeech, onFinished, onDemo, onJeeraDemo }) {
   const [data, setData] = useState(null);
   const [phrased, setPhrased] = useState(null);   // { for: data, agents } once the LLM rewording arrives
   const [shown, setShown] = useState(0);
@@ -204,7 +204,7 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
     if (!report) return undefined;
     let alive = true;
     setLoading(true);
-    const req = { farmerId, crop, question, date, lang };
+    const req = { farmerId, crop, question, date, lang, place };
     (alwaysFallback ? postSabha(req, { alwaysFallback: true }) : postSabha(req))
       .then((d) => { if (alive) setData(d); })
       .catch((err) => {
@@ -216,7 +216,7 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
     return () => { alive = false; };
     // A new confirmed report object means a new council.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [report, farmerId, crop, question, date, lang, attempt]);
+  }, [report, farmerId, crop, question, date, lang, place, attempt]);
 
   // With an LLM key, ask for warmer agent lines in the background and swap them in when they arrive.
   // Kept apart from `data` so the reveal and the spoken advice do not restart.

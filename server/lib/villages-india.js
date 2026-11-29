@@ -112,3 +112,16 @@ export function searchAll(q, { limit = 10 } = {}) {
   hits.sort((a, b) => a.rank - b.rank || a.name.length - b.name.length);
   return [...out, ...hits.map(({ rank, ...v }) => v)].slice(0, limit);
 }
+
+/** The nearest village or town to a point (DataMeet states and OpenStreetMap everywhere), for "use my location". */
+export function nearestPlace(lat, lon) {
+  let best = null, bd = Infinity;
+  const k = Math.cos((lat * Math.PI) / 180);
+  const consider = (v, st) => {
+    const d = (v.lat - lat) ** 2 + ((v.lon - lon) * k) ** 2;
+    if (d < bd) { bd = d; best = { name: v.name, district: v.district ?? null, state: st, lat: v.lat, lon: v.lon }; }
+  };
+  for (const c of Object.keys(statesAvailable().states)) for (const v of state(c)) consider(v, c);
+  for (const [slug, info] of Object.entries(osmStates().states)) for (const v of osmState(slug)) consider(v, info.state);
+  return best ? { ...best, km: Math.round(Math.sqrt(bd) * 111.2 * 10) / 10 } : null;
+}

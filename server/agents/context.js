@@ -26,8 +26,13 @@ export function era5(date) {
   return era5Map.get(date) ?? null;
 }
 
-export function buildContext({ farmerId = 'ramesh', crop, question = 'sow', date, lang } = {}) {
-  const f = farmer(farmerId);
+export function buildContext({ farmerId = 'ramesh', crop, question = 'sow', date, lang, place: chosen } = {}) {
+  const base = farmer(farmerId);
+  // The place chosen in the app (search or GPS) replaces the demo farmer's village.
+  const lat = Number(chosen?.lat), lon = Number(chosen?.lon);
+  const own = Number.isFinite(lat) && Number.isFinite(lon) && lat > 6 && lat < 37.5 && lon > 68 && lon < 97.5
+    ? { village: String(chosen.village ?? chosen.name ?? `${lat.toFixed(2)}, ${lon.toFixed(2)}`).slice(0, 80), lat, lon, district: chosen.district ? String(chosen.district) : base.district } : null;
+  const f = own ? { ...base, ...own } : base;
   const cropKey = (crop ?? f.crop).toLowerCase();
   if (!CROPS[cropKey]) throw new InputError(`unknown crop "${crop}". Known: ${Object.keys(CROPS).join(', ')}`);
   if (!QUESTIONS.includes(question)) throw new InputError(`question must be one of ${QUESTIONS.join(', ')}`);

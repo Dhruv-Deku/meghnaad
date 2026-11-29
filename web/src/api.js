@@ -133,8 +133,9 @@ export async function getConfig() {
 }
 
 /** POST /api/report. Send text and/or missedCalls; date replays a past day. → { report, readBack, clarify } */
-export function postReport({ farmerId, text, missedCalls, lang, date }, opts) {
+export function postReport({ farmerId, text, missedCalls, lang, date, place }, opts) {
   const body = { farmerId };
+  if (place) body.place = place;
   if (text != null && text !== '') body.text = text;
   if (missedCalls != null) body.missedCalls = missedCalls;
   body.lang = lang;
@@ -151,8 +152,9 @@ export const SABHA_TIMEOUT_MS = 25000;
 /** POST /api/sabha, after /api/report. question ∈ sow | irrigate | spray | frost | harvest. → { agents, referee, speech, ... }
  *  The bundled answers stand in only for the question they were recorded for (2015 groundnut sow, live jeera sow);
  *  any other question shows the error with Retry rather than another crop's advice. */
-export function postSabha({ farmerId, crop, question, date, lang }, opts) {
+export function postSabha({ farmerId, crop, question, date, lang, place }, opts) {
   const body = { farmerId, crop, question };
+  if (place) body.place = place;
   if (date) body.date = date;
   if (lang) body.lang = lang;   // the advice is spoken in the chat's language
   const mock = question !== 'sow' ? null
@@ -163,8 +165,9 @@ export function postSabha({ farmerId, crop, question, date, lang }, opts) {
 
 /** POST /api/ask: anything the farmer said → { intent: rain_report | decision | forecast | event | answer | handoff | done,
  *  crop?, question?, speech?: { text, lang } }. The fallback is a rain report, so the call never dead-ends offline. */
-export function postAsk({ farmerId, text, lang, date, context }, opts) {
+export function postAsk({ farmerId, text, lang, date, context, place }, opts) {
   const body = { farmerId, text, lang };
+  if (place) body.place = place;      // the farmer's chosen location
   if (date) body.date = date;
   if (context) body.context = context;   // the last answer's, so "aur kal?" follows on
   return call('/api/ask', { method: 'POST', body, timeoutMs: 20000 }, { intent: 'rain_report', speech: null }, opts);
@@ -217,6 +220,16 @@ let districtsCache = null;
 export function getDistrictsCached() {
   districtsCache ??= getDistricts().catch((err) => { districtsCache = null; throw err; });
   return districtsCache;
+}
+
+/** GET /api/places?q= → towns (geocoder) and villages for the location picker. */
+export function getPlaces(q) {
+  return call(withQuery('/api/places', { q }), { timeoutMs: 8000 }, null, { allowMock: false });
+}
+
+/** GET /api/places/near?lat&lon → the nearest village or town to a GPS point. */
+export function getNearPlace(lat, lon) {
+  return call(withQuery('/api/places/near', { lat, lon }), { timeoutMs: 15000 }, null, { allowMock: false });
 }
 
 /** GET /api/villages?q= → village matches in any Indian script. */

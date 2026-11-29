@@ -1344,6 +1344,23 @@ button.scroll-cue:hover { color: var(--ink); }
 .ph-title { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.05; font-stretch: 80%; }
 .ph-sub { margin: 3px 0 0; display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
 .ph-sub.is-listening { color: var(--danger); font-weight: 500; }
+/* The farmer's location on the phone: a chip that opens search and "use my location". */
+.loc { position: relative; margin-top: 3px; }
+.loc-chip { border: none; background: none; padding: 0; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; text-align: left; }
+.loc-chip:hover { color: var(--ink); text-decoration: underline; }
+.loc-panel {
+  position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; width: min(270px, 78vw); display: grid; gap: 6px; padding: 10px;
+  background: var(--white); color: var(--ink); border-radius: 12px; box-shadow: 0 12px 32px -12px rgba(12, 15, 14, 0.45);
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.loc-panel input { min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); font-size: 15px; background: var(--white); color: var(--ink); }
+.loc-gps, .loc-reset { min-height: 38px; border-radius: 8px; border: none; background: var(--rain); color: var(--white); font-weight: 500; cursor: pointer; }
+.loc-reset { background: none; color: var(--muted); text-decoration: underline; min-height: 30px; }
+.loc-status { margin: 0; font-size: 13px; color: var(--muted); }
+.loc-results { list-style: none; margin: 0; padding: 0; max-height: 210px; overflow: auto; }
+.loc-results button { width: 100%; text-align: left; padding: 7px 6px; border: none; background: none; border-radius: 6px; cursor: pointer; font: inherit; font-size: 14px; color: var(--ink); }
+.loc-results button:hover, .loc-results button:focus-visible { background: var(--rain-soft); }
+.loc-results span { color: var(--muted); font-size: 12px; }
 .ph-sub .call-clock { margin-left: 0; color: var(--muted); font-weight: 600; }
 .ph .lang-select select { min-height: 36px; font-size: 14px; border-radius: 10px; }
 

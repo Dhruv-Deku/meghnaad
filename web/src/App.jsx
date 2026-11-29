@@ -215,7 +215,13 @@ export default function App() {
   const [confirmed, setConfirmed] = useState(null);
   // A question the farmer asked on the call ("gehun mein sinchai karun?"): the Sabha answers for that crop.
   const [asked, setAsked] = useState(null);
-  const [callLang, setCallLang] = useState(null);   // the chat's language: the Megh Sabha answers in it too   // { crop, question } or null for the scenario's own
+  const [callLang, setCallLang] = useState(null);
+  // The farmer's location, chosen on the phone (search or GPS); null is the demo farmer's village.
+  const [place, setPlaceState] = useState(() => { try { return JSON.parse(localStorage.getItem('meghnaad-place')) ?? null; } catch { return null; } });
+  const setPlace = useCallback((p) => {
+    setPlaceState(p);
+    try { if (p) localStorage.setItem('meghnaad-place', JSON.stringify(p)); else localStorage.removeItem('meghnaad-place'); } catch { /* storage blocked */ }
+  }, []);   // the chat's language: the Megh Sabha answers in it too   // { crop, question } or null for the scenario's own
   const [reports, setReports] = useState([]);
   const [reportsTry, setReportsTry] = useState(0);
   const [toasts, setToasts] = useState([]);
@@ -592,7 +598,7 @@ export default function App() {
             </div>
 
             {createPortal(
-              <CallScreen key={scenario.id} date={scenario.date} languages={config?.languages} onLang={setCallLang} onReport={onReport} onConfirmed={onConfirmed} onAsk={onAsk} onStart={onChatStart} onToast={toast} onCaption={onCaption} onPhase={setCallPhase} demo={demo?.kind === 'jeera' ? null : demo} />,
+              <CallScreen key={scenario.id} date={scenario.date} languages={config?.languages} place={place} onPlace={setPlace} onLang={setCallLang} onReport={onReport} onConfirmed={onConfirmed} onAsk={onAsk} onStart={onChatStart} onToast={toast} onCaption={onCaption} onPhase={setCallPhase} demo={demo?.kind === 'jeera' ? null : demo} />,
               phoneHost,
             )}
             {(() => {
@@ -672,6 +678,7 @@ export default function App() {
                 crop={asked?.crop ?? scenario.crop}
                 question={asked?.question ?? scenario.question}
                 lang={callLang}
+                place={place}
                 date={scenario.date}
                 alwaysFallback={Boolean(demo)}
                 llm={Boolean(config?.llm)}

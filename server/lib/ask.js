@@ -214,6 +214,34 @@ async function geocode(name) {
 }
 
 /**
+ * The farmer's own place, chosen in the app (search or GPS): { village, lat, lon, district? } inside India, or null.
+ * Anything malformed is ignored and the demo farmer's village is used.
+ */
+export function cleanPlace(p) {
+  if (!p || typeof p !== 'object') return null;
+  const lat = Number(p.lat), lon = Number(p.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < 6 || lat > 37.5 || lon < 68 || lon > 97.5) return null;
+  const name = String(p.village ?? p.name ?? '').trim().slice(0, 80) || `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+  return { village: name, lat, lon, district: p.district ? String(p.district).slice(0, 60) : null, state: p.state ? String(p.state).slice(0, 40) : null };
+}
+
+/** Places for the location search: towns and cities (geocoder) first, then villages we hold. */
+export async function searchPlaces(q) {
+  const term = String(q ?? '').trim().slice(0, 60);
+  if (term.length < 2) return [];
+  const towns = [];
+  try {
+    const p = new URLSearchParams({ name: SCRIPT_PLACES[term] ?? term, count: 6, language: 'en', format: 'json', countryCode: 'IN' });
+    const j = await fetchJson(`https://geocoding-api.open-meteo.com/v1/search?${p}`, 4000);
+    for (const g of j.results ?? []) if (g.country_code === 'IN') towns.push({ name: g.name, district: g.admin2 ?? null, state: g.admin1 ?? null, lat: g.latitude, lon: g.longitude, kind: 'town' });
+  } catch { /* offline: villages only */ }
+  const villages = searchAll(term, { limit: 8 }).filter((v) => v.lat != null)
+    .map((v) => ({ name: v.name, district: v.district ?? null, state: v.state ?? null, lat: v.lat, lon: v.lon, kind: 'village' }));
+  const seen = new Set();
+  return [...towns, ...villages].filter((x) => { const k = `${flat(x.name)}|${x.lat.toFixed(2)}|${x.lon.toFixed(2)}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10);
+}
+
+/**
  * The place a sentence names: an Amreli village, else an exact village/town name we hold, else a town or
  * city from the geocoder. Null when the sentence names no place (the farmer's own village is used).
  */
@@ -705,8 +733,11 @@ const LLM_INTENTS = { about: 'about', off_topic: 'off_topic', greet: 'greet', ra
  * Sort one sentence and answer it. Returns { intent, subtype?, crop?, question?, place?, speech, sources, via, context, id }.
  * speech is null for rain_report (the chat asks what is missing) and decision (the Megh Sabha speaks).
  */
-export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, context = null } = {}) {
-  const f = farmer(farmerId);
+export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, context = null, place: chosen = null } = {}) {
+  const base = farmer(farmerId);
+  // The farmer's own place when chosen in the app (search or GPS); else the demo farmer's village.
+  const own = cleanPlace(chosen);
+  const f = own ? { ...base, village: own.village, lat: own.lat, lon: own.lon, district: own.district ?? base.district } : base;
   const callLang = lang ?? f.lang;
   // Tamil, Bengali, Urdu...: the rules read the English translation; answers are made in English.
   const foreign = !readsNatively(callLang);

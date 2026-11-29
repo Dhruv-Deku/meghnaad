@@ -119,3 +119,15 @@ test('"mausam kaisa hai?" is today\'s general weather; "yeh galat hai" is a corr
   assert.match(r.speech.text, /galat bhi ho sakta hai/);
   assert.doesNotMatch(r.speech.text, /0 pratishat/);
 });
+
+test('the farmer\'s chosen location is used, and junk locations are ignored', async () => {
+  const { cleanPlace } = await import('./ask.js');
+  assert.equal(cleanPlace({ village: 'Pune', lat: 18.52, lon: 73.86 }).village, 'Pune');
+  assert.equal(cleanPlace({ lat: 51.5, lon: -0.1 }), null);            // not in India
+  assert.equal(cleanPlace({ lat: 'x', lon: 73 }), null);
+  const r = await ask({ text: 'kal baarish hogi?', date: '2015-06-25', place: { village: 'Pune', lat: 18.52, lon: 73.86 } });
+  assert.equal(r.intent, 'forecast');
+  const { nearestPlace } = await import('./villages-india.js');
+  const near = nearestPlace(21.74, 71.23);
+  assert.ok(near && near.km < 5, JSON.stringify(near));
+});

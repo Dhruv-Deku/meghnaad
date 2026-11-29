@@ -5,6 +5,7 @@ import { postReport, postAsk, postTranslate } from './api.js';
 import { FARMER, offeredLanguages } from './farmer.js';
 import { DEMO } from './demoScript.js';
 import { friendlyError } from './errors.js';
+import LocationPicker from './LocationPicker.jsx';
 import { callKeyAction, isTypingTarget, formatClock } from './shortcuts.js';
 
 const LANG_KEY = 'meghnaad-call-lang';
@@ -23,7 +24,7 @@ const CAN_START = new Set(['idle', 'confirmed', 'ended', 'error', 'deciding', 'b
  */
 const LANG_NAMES = { 'hi-IN': 'Hindi', 'gu-IN': 'Gujarati', 'en-IN': 'English' };
 
-export default function CallScreen({ date, languages, onReport, onConfirmed, onAsk, onStart, onLang, onToast, onCaption, onPhase, demo = null }) {
+export default function CallScreen({ date, languages, place, onPlace, onReport, onConfirmed, onAsk, onStart, onLang, onToast, onCaption, onPhase, demo = null }) {
   const [state, dispatch] = useReducer(callReducer, { farmerId: FARMER.id, lang: savedLang() }, initialCallState);
   const [bubbles, setBubbles] = useState([]); // { id, who: 'meghnaad' | 'farmer', text, lang }
   const [interim, setInterim] = useState('');
@@ -128,7 +129,7 @@ export default function CallScreen({ date, languages, onReport, onConfirmed, onA
   useEffect(() => {
     if (state.phase !== 'submitting' || sentSeq.current === state.submitSeq) return;
     sentSeq.current = state.submitSeq;
-    postReport({ ...state.submit, date }, apiOpts())
+    postReport({ ...state.submit, date, place }, apiOpts())
       .then((res) => {
         onReport(res.report, { provisional: false });
         dispatch({ type: 'REPORT_RESULT', report: res.report, readBack: res.readBack, clarify: res.clarify });
@@ -144,7 +145,7 @@ export default function CallScreen({ date, languages, onReport, onConfirmed, onA
   useEffect(() => {
     if (state.phase !== 'routing' || askedSeq.current === state.askSeq) return;
     askedSeq.current = state.askSeq;
-    postAsk({ ...state.ask, date }, apiOpts())
+    postAsk({ ...state.ask, date, place }, apiOpts())
       .then((result) => dispatch({ type: 'ASK_RESULT', result }))
       .catch(() => dispatch({ type: 'ASK_ERROR' }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -339,10 +340,12 @@ export default function CallScreen({ date, languages, onReport, onConfirmed, onA
           <header className="ph-head">
             <div>
               <p className="ph-title">{inCall ? 'MEGHNAAD' : `${FARMER.name}’s phone`}</p>
-              <p className={`ph-sub${listening ? ' is-listening' : ''}`}>
-                {inCall ? (status || 'On the call') : `${FARMER.village}, ${FARMER.district}`}
-                {inCall && answeredAt != null && <span className="call-clock" aria-label="Call time">{formatClock(now - answeredAt)}</span>}
-              </p>
+              {inCall ? (
+                <p className={`ph-sub${listening ? ' is-listening' : ''}`}>
+                  {status || 'On the call'}
+                  {answeredAt != null && <span className="call-clock" aria-label="Call time">{formatClock(now - answeredAt)}</span>}
+                </p>
+              ) : <LocationPicker place={place} onPlace={onPlace} />}
             </div>
             <label className="lang-select">
               <span className="sr-only">Call language</span>
