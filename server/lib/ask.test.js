@@ -131,3 +131,17 @@ test('the farmer\'s chosen location is used, and junk locations are ignored', as
   const near = nearestPlace(21.74, 71.23);
   assert.ok(near && near.km < 5, JSON.stringify(near));
 });
+
+test('season totals, Hindi in Gujarati letters, best guesses, and who is addressed', async () => {
+  const s = classify('is saal 25 inch baarish hui');
+  assert.deepEqual([s.intent, s.mm], ['season_report', 635]);                // not a one-day report
+  assert.equal(classify('kal બારિશ hogi?').intent, 'forecast');
+  assert.equal(classify('હવામાન કેવું છે').subtype, 'general');               // still Gujarati first
+  const { salvage } = await import('./ask.js');
+  assert.equal(salvage('moongfali ke baare mein batao').intent, 'decision');
+  assert.equal(salvage('aasman mein kaale baadal').intent, 'forecast');
+  const live = await ask({ text: 'namaste', place: { village: 'Pune', lat: 18.52, lon: 73.86 } });
+  assert.match(live.speech.text, /Kisan bhai/);
+  const replay = await ask({ text: 'namaste', date: '2015-06-25', place: { village: 'Pune', lat: 18.52, lon: 73.86 } });
+  assert.match(replay.speech.text, /Ramesh bhai/);                          // replays stay on the demo farmer
+});

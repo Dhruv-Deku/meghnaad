@@ -5,6 +5,7 @@ import { cache, farmer } from '../lib/data.js';
 import { findVillageInText } from '../lib/villages.js';
 import { reportsFor, addReport, neighbourCheck } from '../lib/reports.js';
 import { todayIST } from '../lib/live.js';
+import { addDays } from '../lib/calendar.js';
 import { parseReport, mergeLLMFields, LLM_PARSE_PROMPT } from '../parser/index.js';
 import { askLLM, extractJson, llmEnabled, llmQuota } from '../lib/llm.js';
 import { speechToText, textToSpeech, quota, sarvamEnabled, translate, VOICE_LANGS, ALL_LANGS } from '../lib/sarvam.js';
@@ -68,7 +69,7 @@ api.post('/report', async (req, res) => {
   report.original = text;
   if (heard !== text) report.understood = heard;
   // A village named in the sentence, else the farmer's chosen place (search or GPS), else the demo village.
-  const own = cleanPlace(chosen);
+  const own = day >= addDays(todayIST(), -1) ? cleanPlace(chosen) : null;   // replays stay on the demo village
   const place = findVillageInText(heard) ?? (own ? { ...own, candidates: [] } : { village: f.village, lat: f.lat, lon: f.lon, candidates: [] });
   const check = neighbourCheck(place.lat, place.lon, report.rainMm, day);
   const trust = report.flags.length ? 0.05 : check.trust;

@@ -19,6 +19,9 @@
 // Each answer returns a `context`; sent back with the next sentence it lets "aur kal?" follow on.
 // Other languages Sarvam knows (Tamil, Bengali, Urdu...) are translated to English for the rules, and the
 // answer is translated back (lib/lang.js); `understood` shows what the rules read.
+import { appendFileSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { normalise, parseReport } from '../parser/index.js';
 import { farmer } from './data.js';
 import { forecast, archivedForecast, todayIST, nasaPower, fetchJson } from './live.js';
@@ -42,6 +45,9 @@ const nat = (words) => new RegExp(`(?:^|[\\s,.;:!?।"'(])(?:${words.map((w) => 
 const rom = (src) => new RegExp(`\\b(?:${src})\\b`);
 const rule = (roman, native = []) => ({ roman: rom(roman), native: native.length ? nat(native) : null });
 const hit = (r, t, raw) => r.roman.test(t) || Boolean(r.native?.test(raw));
+// Gujarati and Devanagari letters sit 0x180 apart, one for one: "બારિશ" (Hindi typed in Gujarati letters) -> "बारिश".
+const GUJ = /[\u0A80-\u0AFF]/;
+const toDevanagari = (s) => s.replace(/[\u0A80-\u0AFF]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x180));
 
 const R = {
   done: rule('nahi|nahin|nai|na|no|bas|nothing|kuch nahi|theek hai|thik hai|dhanyavaad|dhanyawad|shukriya|thanks|thank you|aabhar|bas itna|nathi|kai nahi|bye|ok|okay|accha|achha|acha|samajh gaya|samjha|samaj gaya|got it|fine|saru|saras',
@@ -57,7 +63,7 @@ const R = {
     ['हो रही है', 'पड़ रही है', 'बरस रही है', 'चालू है', 'ચાલુ છે', 'हुई', 'हुआ', 'पड़ी', 'पड़ा', 'बरसा', 'बरसी', 'गिरा', 'गिरी', 'गिरे', 'आई', 'गया', 'गई', 'थी', 'था', 'પડી રહ્યો', 'પડે છે', 'પડ્યો', 'આવ્યો', 'થયો', 'હતો', 'હતી']),
   future: rule('kadkegi|kadkega|garjegi|garjega|chamkegi|avse|aavse|padse|thase|rehse|rahese|raheshe|barsenge|barsega|barsegi|varshe|hogi|hoga|honge|aayegi|aaegi|aayega|aaega|padegi|padega|rahegi|rahega|rahenge|chalegi|girega|giregi|barsega|barsegi|niklegi|nikalegi|niklega|chhayenge|aane wala|aane wali|aane vala|aavanu che|chance|chances|any chance|possibility|sambhavna|ummeed|anumaan|asaar|aasar|will|tomorrow|parso|agle|aage|aane wale|aavshe|padshe|thashe|raheshe|forecast|expected|going to|gonna',
     ['आसार', 'संभावना', 'उम्मीद', 'बरसेंगे', 'बरसेगा', 'होगी', 'होगा', 'आएगी', 'आएगा', 'पड़ेगी', 'पड़ेगा', 'गिरेगा', 'गिरेगी', 'रहेगी', 'रहेगा', 'आने वाला', 'आने वाली', 'परसों', 'अगले', 'આવવાનું', 'આવશે', 'પડશે', 'રહેશે', 'થશે']),
-  weather: rule('kadak\\w*|kadk\\w*|garaj\\w*|garje\\w*|thunder\\w*|chamak\\w*|kohra|kohraa|dhundh|fog|foggy|jhakal|hawaman|havaman|paara|taapmaan|baras\\w*|mehulo|meh|meghraja|sookha|sukha|drought|dukal|akal|baarish|barish|barsat|barsaat|varsad|varsaad|varsha|rain|rains|rained|rainy|raining|rainfall|rimjhim|jharmar|zarmar|drizzle|drizzling|phuhaar|phuhar|bauchhar|bauchar|boond|boonde|boondein|boonda\\w*|bunda\\w*|mavthu|mavtha|mausam|mosam|weather|hawa|hava|wind|windy|pavan|garmi|thand|thandi|tapman|temperature|badal|vadal|clouds|cloudy|dhoop|dhup|dhoopi|tadko|sunny|sun|hot|cold|paani gir\\w*|pani gir\\w*',
+  weather: rule('baadal|aasman|aasmaan|akash|sky|kadak\\w*|kadk\\w*|garaj\\w*|garje\\w*|thunder\\w*|chamak\\w*|kohra|kohraa|dhundh|fog|foggy|jhakal|hawaman|havaman|paara|taapmaan|baras\\w*|mehulo|meh|meghraja|sookha|sukha|drought|dukal|akal|baarish|barish|barsat|barsaat|varsad|varsaad|varsha|rain|rains|rained|rainy|raining|rainfall|rimjhim|jharmar|zarmar|drizzle|drizzling|phuhaar|phuhar|bauchhar|bauchar|boond|boonde|boondein|boonda\\w*|bunda\\w*|mavthu|mavtha|mausam|mosam|weather|hawa|hava|wind|windy|pavan|garmi|thand|thandi|tapman|temperature|badal|vadal|clouds|cloudy|dhoop|dhup|dhoopi|tadko|sunny|sun|hot|cold|paani gir\\w*|pani gir\\w*',
     ['बूंदाबांदी', 'बूँदाबाँदी', 'बूंद', 'सूखा', 'अकाल', 'દુકાળ', 'મેહુલો', 'बारिश', 'बरसात', 'वर्षा', 'पानी गिर', 'पानी बरस', 'रिमझिम', 'मौसम', 'हवा', 'गर्मी', 'ठंड', 'तापमान', 'बादल', 'धूप', 'પાણી પડ', 'માવઠ', 'વરસાદ', 'હવામાન', 'મોસમ', 'મૌસમ', 'વાતાવરણ', 'પવન', 'ગરમી', 'ઠંડી', 'વાદળ', 'તડકો']),
   wind: rule('hawa|hava|wind|windy|pavan|aandhi', ['हवा', 'पवन', 'પવન']),
   temp: rule('garmi|thand|thandi|tapman|taapmaan|paara|para|temperature|cold|hot|garam', ['गर्मी', 'ठंड', 'तापमान', 'ગરમી', 'ઠંડી']),
@@ -260,6 +266,20 @@ export async function placeIn(text) {
   return null;
 }
 
+// ---------- best guess when nothing else could say ----------
+/** The likeliest topic from the words alone, for when the rules found none and the LLM can't answer in time. */
+export function salvage(text) {
+  const said = String(text ?? '').normalize('NFC').toLowerCase();
+  const raw = GUJ.test(said) ? `${said} | ${toDevanagari(said)}` : said;
+  const t = spellFix(normalise(raw));
+  const crop = cropIn(t, raw);
+  if (crop) return { intent: 'decision', crop, question: null, salvaged: true };
+  if (hit(R.rainWord, t, raw)) return { intent: 'forecast', subtype: 'rain', when: 'week', salvaged: true };
+  if (hit(R.weather, t, raw)) return { intent: 'forecast', subtype: 'general', when: 'today', salvaged: true };
+  if (/\b(khet|kheti|fasal|mitti|beej|bij|paudh\w*|crop|farm|field|seed|khetar|pak)\b/.test(t)) return { intent: 'handoff', subtype: 'farm', salvaged: true };
+  return null;
+}
+
 // ---------- spelling ----------
 // Typed and misheard spellings of the words everything turns on: "barrish", "baris", "baa rish", "mosam kesa he",
 // "wether", "rian". A token one or two letters off a key word (or two tokens that join into one) is read as it.
@@ -301,7 +321,15 @@ export function spellFix(t) {
  * `ctx` is the previous answer's context, so a bare follow-up ("aur kal?", "aur gehun?") continues it.
  */
 export function classify(text, ctx = null) {
-  const raw = String(text ?? '').normalize('NFC').toLowerCase();
+  const said = String(text ?? '').normalize('NFC').toLowerCase();
+  const first = classifyText(text, said, ctx);
+  // Hindi typed in Gujarati letters ("kal બારિશ hogi?"): only when nothing was found, read it again as Devanagari.
+  if (first.intent !== 'unknown' || !GUJ.test(said)) return first;
+  const again = classifyText(text, toDevanagari(said).normalize('NFC'), ctx);
+  return again.intent !== 'unknown' ? again : first;
+}
+
+function classifyText(text, raw, ctx) {
   const t = spellFix(normalise(raw));
   const words = t.split(/\s+/).filter(Boolean);
   if (!words.length) return { intent: 'done', sure: true };
@@ -359,6 +387,10 @@ export function classify(text, ctx = null) {
   // "pichhli raat kitna paani gira hoga" (how much would have fallen): still a question about the past.
   if (hit(R.rainWord, t, raw) && hit(R.howMuch, t, raw) && isPast && !rainSaid && !/\b(kal|kale)\b/.test(t.replace(/\b(kal|kale) raat\b/, ''))) {
     return { intent: 'past_rain', when: whenIn(t, raw, true) ?? 'yesterday', sure: true };
+  }
+  // "Is saal 25 inch baarish hui": the season's total, not one day's (which would be flagged as impossible).
+  if (report.amountSaid != null && report.rainMm > 150 && (hit(R.season, t, raw) || /\b(ab tak|abhi tak|total|kul|so far|till now|atyar sudhi)\b/.test(t))) {
+    return { intent: 'season_report', mm: report.rainMm, said: report.amountSaid, sure: true };
   }
   // A measurement ("1 inch varsad", "do ghante tez baarish") is a report unless it is plainly about the future.
   if ((report.amountSaid != null && report.rainMm > 0 || report.durationMin != null && rainSaid) && !isFuture) return { intent: 'rain_report', sure: true };
@@ -457,6 +489,7 @@ const SAY = {
     noRainPast: (n, w, sum) => `Achha ${n}. ${cap(w)} pichhle saat din mein ${sum} mm baarish darj hui thi.`,
     past: (n, w, what, mm, src) => (mm < 0.5 ? `${n}, ${w} ${what} baarish nahi hui, ${src} ke hisaab se.` : `${n}, ${w} ${what} ${mm} mm baarish hui, ${src} ke hisaab se.`),
     pastNone: (n, w) => `${n}, ${w} baarish ka record mere paas abhi nahi hai.`,
+    seasonHeard: (n, said, mm, w, ours) => `Achha ${n}, aapke hisaab se is mausam ${said} baarish hui, yaani ${mm} mm.${ours != null ? ` Hamare ERA5 record mein ${w} 1 June se ${ours} mm darj hai.` : ''} Aapki ginti likh li hai.`,
     whatPast: { yesterday: 'kal', dayBefore: 'parso', today: 'aaj ab tak', week: 'pichhle saat din mein', season: 'is monsoon mein, 1 June se' },
     src: { satellite: 'NASA satellite', model: 'mausam model', gauge: 'IMD rain gauge', era5: 'ERA5 mausam record' },
     seasonNote: 'Poore mausam ka pakka anumaan koi nahi de sakta.',
@@ -506,13 +539,14 @@ const SAY = {
     noRainPast: (n, w, sum) => `I see, ${n}. ${cap(w)}, the last seven days had ${sum} mm.`,
     past: (n, w, what, mm, src) => (mm < 0.5 ? `${n}, no rain ${w} ${what}, from ${src}.` : `${n}, ${w} ${what}: ${mm} mm of rain, from ${src}.`),
     pastNone: (n, w) => `${n}, I don't have a rain record ${w} yet.`,
+    seasonHeard: (n, said, mm, w, ours) => `I see, ${n}: ${said} this season by your count, that is ${mm} mm.${ours != null ? ` Our ERA5 record ${w} shows ${ours} mm since 1 June.` : ''} I have noted your figure.`,
     whatPast: { yesterday: 'yesterday', dayBefore: 'the day before yesterday', today: 'today so far', week: 'in the last seven days', season: 'this monsoon, since 1 June' },
     src: { satellite: 'the NASA satellite', model: 'the weather model', gauge: 'IMD rain gauges', era5: 'the ERA5 weather record' },
     seasonNote: 'Nobody can forecast a whole season reliably.',
     days: { today: 'today', tomorrow: 'tomorrow', dayAfter: 'the day after tomorrow' },
   },
   gu: {
-    n: (name) => `${{ Ramesh: 'રમેશ' }[name] ?? name}ભાઈ`,
+    n: (name) => `${{ Ramesh: 'રમેશ', Kisan: 'ખેડૂત' }[name] ?? name}ભાઈ`,
     where: (v) => `${v}માં`,
     join: ' અને ',
     hail: (n) => `${n}, કરા પડ્યાની વાત નોંધી લીધી છે. પાક વીમો હોય તો નુકસાનની જાણ 72 કલાકમાં ${PMFBY} પર કરો, અને ખેતરના ફોટા પાડી લો.`,
@@ -555,6 +589,7 @@ const SAY = {
     noRainPast: (n, w, sum) => `સારું ${n}. ${w} છેલ્લા સાત દિવસમાં ${sum} mm વરસાદ નોંધાયો હતો.`,
     past: (n, w, what, mm, src) => (mm < 0.5 ? `${n}, ${w} ${what} વરસાદ નથી પડ્યો, ${src} પ્રમાણે.` : `${n}, ${w} ${what} ${mm} mm વરસાદ પડ્યો, ${src} પ્રમાણે.`),
     pastNone: (n, w) => `${n}, ${w} વરસાદનો રેકોર્ડ હમણાં મારી પાસે નથી.`,
+    seasonHeard: (n, said, mm, w, ours) => `સારું ${n}, તમારા હિસાબે આ ઋતુમાં ${said} વરસાદ પડ્યો, એટલે ${mm} mm.${ours != null ? ` અમારા ERA5 રેકોર્ડમાં ${w} 1 જૂનથી ${ours} mm છે.` : ''} તમારો આંકડો નોંધી લીધો છે.`,
     whatPast: { yesterday: 'ગઈકાલે', dayBefore: 'ગઈ પરમદિવસે', today: 'આજે અત્યાર સુધી', week: 'છેલ્લા સાત દિવસમાં', season: 'આ ચોમાસામાં, 1 જૂનથી' },
     src: { satellite: 'NASA ઉપગ્રહ', model: 'હવામાન મોડેલ', gauge: 'IMD વરસાદ માપક', era5: 'ERA5 હવામાન રેકોર્ડ' },
     seasonNote: 'આખી ઋતુનો પાક્કો અંદાજ કોઈ આપી શકે નહીં.',
@@ -716,13 +751,15 @@ async function factsFor({ f, place, date, live, crop }) {
 }
 
 // ---------- the log of everything farmers said ----------
-const LOG = [];
+const LOG_FILE = join(tmpdir(), 'meghnaad-asks.jsonl');
+const LOG = (() => { try { return readFileSync(LOG_FILE, 'utf8').split('\n').filter(Boolean).slice(-500).map((l) => JSON.parse(l)); } catch { return []; } })();
 let seq = 0;
 export const asks = ({ date } = {}) => LOG.filter((a) => !date || a.date === date).slice().reverse();
 function log(entry) {
   const saved = { id: `q-${Date.now().toString(36)}-${++seq}`, ts: new Date().toISOString(), ...entry };
   LOG.push(saved);
   if (LOG.length > 500) LOG.shift();
+  try { appendFileSync(LOG_FILE, `${JSON.stringify(saved)}\n`); } catch { /* best effort */ }
   broadcast('ask', saved);
   return saved;
 }
@@ -736,8 +773,10 @@ const LLM_INTENTS = { about: 'about', off_topic: 'off_topic', greet: 'greet', ra
 export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, context = null, place: chosen = null } = {}) {
   const base = farmer(farmerId);
   // The farmer's own place when chosen in the app (search or GPS); else the demo farmer's village.
-  const own = cleanPlace(chosen);
-  const f = own ? { ...base, village: own.village, lat: own.lat, lon: own.lon, district: own.district ?? base.district } : base;
+  // Replays stay on the demo farmer's village: their records (IMD gauges, ERA5) are Amreli's.
+  const isLive = (date ?? todayIST()) >= addDays(todayIST(), -1);
+  const own = isLive ? cleanPlace(chosen) : null;
+  const f = own ? { ...base, name: 'Kisan', village: own.village, lat: own.lat, lon: own.lon, district: own.district ?? base.district } : base;
   const callLang = lang ?? f.lang;
   // Tamil, Bengali, Urdu...: the rules read the English translation; answers are made in English.
   const foreign = !readsNatively(callLang);
@@ -759,6 +798,7 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
   const place = named ?? ctxPlace ?? home;
   const atHome = place.lat === home.lat && place.lon === home.lon;
 
+  if (cls.intent === 'unknown' && !llmEnabled()) cls = salvage(text) ?? cls;
   if (cls.intent === 'unknown' && llmEnabled()) {
     const facts = await factsFor({ f, place, date: day, live, crop: f.crop });
     const reply = extractJson(await askLLM({ system: LLM_ASK_PROMPT, timeoutMs: 10_000,
@@ -776,12 +816,20 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
     else if (reply?.intent === 'forecast') cls = { intent: 'forecast', subtype: 'rain', when: 'tomorrow' };
     else if (reply?.intent === 'event' && ok(reply.event, Object.keys(EVENTS))) cls = { intent: 'event', subtype: reply.event };
     else if (LLM_INTENTS[reply?.intent]) cls = { intent: LLM_INTENTS[reply.intent] };
-    else cls = { intent: 'handoff', subtype: reply?.intent === 'handoff' ? 'farm' : 'unknown' };
+    else if (reply?.intent === 'handoff') cls = { intent: 'handoff', subtype: 'farm' };
+    else cls = salvage(text) ?? { intent: 'handoff', subtype: 'unknown' };   // no reply in time: best guess
   }
 
   let speech = null, sources = [];
   try {
-    if (['about', 'off_topic', 'greet', 'prompt', 'disagree'].includes(cls.intent)) {
+    if (cls.intent === 'season_report') {
+      const y = day.slice(0, 4);
+      let ours = null;
+      if (atHome) { let mm = 0, any = false; for (let d = `${y}-06-01`; d <= day && d <= `${y}-09-30`; d = addDays(d, 1)) { const e = era5(d); if (e?.rain != null) { mm += e.rain; any = true; } } ours = any ? r1(mm) : null; }
+      speech = L.seasonHeard(n, cls.said, cls.mm, L.where(place.village), ours);
+      sources = ours != null ? ['ERA5 reanalysis via Open-Meteo'] : [];
+    }
+    if (cls.intent === 'season_report') { /* answered above */ } else if (['about', 'off_topic', 'greet', 'prompt', 'disagree'].includes(cls.intent)) {
       speech = L[cls.intent](n);
     } else if (cls.intent === 'event') {
       const extra = await rainExtra({ subtype: cls.subtype, place, live, L });
