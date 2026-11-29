@@ -15,8 +15,9 @@ export function friendlyError(err) {
   if (!err) return 'Something went wrong. Try again.';
 
   if (err.name === 'VoiceError') {
-    if (err.code === 'MicBlocked') return 'The microphone is blocked. Allow it from the lock icon in the address bar, or use the keypad.';
-    if (err.code === 'NoRecognition') return 'Voice input needs Chrome or Edge. Use the keypad instead.';
+    if (err.code === 'MicBlocked') return 'MEGHNAAD can\'t hear you: the microphone is blocked. Allow it from the icon in the address bar (and in Windows microphone privacy settings), or type your answers.';
+    if (err.code === 'NoRecognition') return 'This browser can\'t listen. Type your answers, or open the site in Chrome.';
+    if (err.code === 'Unavailable') return `MEGHNAAD can't hear you here. ${err.message} Type your answers, or try the microphone again.`;
     return err.message || 'Voice input stopped. Try again or use the keypad.';
   }
 

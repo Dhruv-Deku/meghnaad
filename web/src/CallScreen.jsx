@@ -38,6 +38,10 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
   const logRef = useRef(null);
   const listenCtrl = useRef(null);
   const [typing, setTyping] = useState(false);
+  // Set when the browser can't listen (no mic, no speech service): the call carries on by typing.
+  const [voiceProblem, setVoiceProblem] = useState(null);
+  const voiceProblemRef = useRef(null);
+  const [voiceNote, setVoiceNote] = useState(null);
   const [typed, setTyped] = useState('');
   const [answeredAt, setAnsweredAt] = useState(null);
   const [now, setNow] = useState(() => Date.now());
@@ -64,10 +68,12 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
       addBubble({ id: `m-${state.turn}`, who: 'meghnaad', text: p.text, lang: p.lang });
       caption('MEGHNAAD', p.text);
       setSpeaking(true);
-      await speak(p.say, p.lang);
+      const spoke = await speak(p.say, p.lang);
+      if (spoke?.error) setVoiceNote(`MEGHNAAD's voice didn't play here (${spoke.error}). The question is on screen.`);
       if (cancelled || ctrl.signal.aborted) return; // answered by typing while MEGHNAAD spoke
       setSpeaking(false);
       if (!needsListen(state)) return;
+      if (voiceProblemRef.current) { setTyping(true); return; } // can't listen here: type the answer
       // Let MEGHNAAD's voice die away in the room before the microphone opens.
       await new Promise((r) => setTimeout(r, 300));
       if (cancelled || ctrl.signal.aborted) return;
@@ -85,8 +91,15 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
         if (err.code === 'Silence') {
           dispatch({ type: 'SILENCE' });
         } else {
-          if (err.fatal) onToast(friendlyError(err));
-          dispatch({ type: 'LISTEN_FAILED', fatal: Boolean(err.fatal) });
+          if (err.fatal) {
+            // A technical failure, not the farmer: say why, stay on this question, and type instead.
+            const why = friendlyError(err);
+            voiceProblemRef.current = why;
+            setVoiceProblem(why);
+            setTyping(true);
+          } else {
+            dispatch({ type: 'LISTEN_FAILED' });
+          }
         }
       } finally {
         if (!cancelled) {
@@ -130,7 +143,7 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
   }, [state.phase, state.submitSeq, state.report, onConfirmed]);
 
   useEffect(() => {
-    logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: 'smooth' });
+    logRef.current?.scrollTo?.({ top: logRef.current.scrollHeight, behavior: 'smooth' });
   }, [bubbles, interim]);
 
   const missedCall = (count, lang = state.lang) => {
@@ -331,6 +344,17 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
             )}
           </div>
 
+          {inCall && (voiceProblem || voiceNote) && (
+            <div className="ph-voice-problem" role="alert">
+              {voiceProblem && <p>{voiceProblem}</p>}
+              {!voiceProblem && voiceNote && <p>{voiceNote}</p>}
+              {voiceProblem && (
+                <button type="button" onClick={() => { voiceProblemRef.current = null; setVoiceProblem(null); setTyping(false); dispatch({ type: 'REASK' }); }}>
+                  Try the microphone again
+                </button>
+              )}
+            </div>
+          )}
           {listening && <span className="listen-cap" style={{ animationDuration: `${LISTEN_CAP_MS}ms` }} aria-hidden="true" />}
           {canType && (typing ? (
             <form className="type-answer" onSubmit={submitTyped}>
@@ -340,7 +364,7 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
                 autoFocus
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
-                placeholder="Aadha ghanta tez hui"
+                placeholder="Do ghante moosladhaar hui"
                 lang={state.lang}
                 autoComplete="off"
               />

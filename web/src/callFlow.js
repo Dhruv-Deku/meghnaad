@@ -214,6 +214,10 @@ export function callReducer(state, event) {
       return { ...state, phase: 'asking', qIndex: 0, turn: state.turn + 1 };
     case 'HEARD':
       return heard(state, String(event.text ?? '').trim());
+    case 'REASK':
+      // Ask the current question again (after the microphone is fixed).
+      if (!LISTEN_PHASES.has(state.phase)) return state;
+      return { ...state, turn: state.turn + 1 };
     case 'LISTEN_FAILED':
       if (!LISTEN_PHASES.has(state.phase)) return state;
       return fail(state, Boolean(event.fatal));

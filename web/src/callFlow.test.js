@@ -154,3 +154,12 @@ describe('callReducer', () => {
     expect(p.lang).toBe('hi-IN');
   });
 });
+
+describe('REASK', () => {
+  it('asks the current question again, only while a question is open', () => {
+    const asking = { ...initialCallState({ farmerId: 'ramesh', lang: 'hi-IN' }), phase: 'asking', qIndex: 1, turn: 5 };
+    expect(callReducer(asking, { type: 'REASK' })).toMatchObject({ phase: 'asking', qIndex: 1, turn: 6 });
+    const idle = initialCallState({ farmerId: 'ramesh', lang: 'hi-IN' });
+    expect(callReducer(idle, { type: 'REASK' })).toBe(idle);
+  });
+});

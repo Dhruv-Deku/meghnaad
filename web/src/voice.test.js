@@ -216,7 +216,7 @@ describe('listen keeps the farmer\'s turn open (Chrome ends sessions early)', ()
     vi.useFakeTimers();
     install((rec) => setTimeout(() => { rec.onerror?.({ error: 'network' }); rec.onend?.(); }, 100));
     const p = listen('hi-IN');
-    const assertion = expect(p).rejects.toMatchObject({ code: 'Failed' });
+    const assertion = expect(p).rejects.toMatchObject({ code: 'Unavailable', fatal: true });
     await vi.advanceTimersByTimeAsync(2000);
     await assertion;
     expect(made).toBe(3);

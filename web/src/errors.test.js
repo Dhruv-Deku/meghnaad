@@ -30,9 +30,11 @@ describe('friendlyError', () => {
 
   it('explains voice problems', () => {
     expect(friendlyError(new VoiceError('MicBlocked', 'm', { fatal: true })))
-      .toBe('The microphone is blocked. Allow it from the lock icon in the address bar, or use the keypad.');
+      .toBe("MEGHNAAD can't hear you: the microphone is blocked. Allow it from the icon in the address bar (and in Windows microphone privacy settings), or type your answers.");
     expect(friendlyError(new VoiceError('NoRecognition', 'm', { fatal: true })))
-      .toBe('Voice input needs Chrome or Edge. Use the keypad instead.');
+      .toBe("This browser can't listen. Type your answers, or open the site in Chrome.");
+    expect(friendlyError(new VoiceError('Unavailable', "The browser couldn't reach its speech service (it needs the internet).", { fatal: true })))
+      .toMatch(/can't hear you here\. The browser couldn't reach its speech service.*Type your answers/);
   });
 
   it('falls back to the message, or a generic line', () => {

@@ -82,7 +82,7 @@ async function speakBrowser(text, lang, { pitch = 1, rate = 0.95 } = {}) {
   const Utterance = typeof window !== 'undefined' ? window.SpeechSynthesisUtterance : undefined;
   if (!synth || !Utterance) return;
   const voices = await loadVoices(synth);
-  await new Promise((resolve) => {
+  return new Promise((resolve) => {
     const u = new Utterance(text);
     u.lang = lang;
     u.voice = pickVoice(voices, lang);
@@ -91,9 +91,15 @@ async function speakBrowser(text, lang, { pitch = 1, rate = 0.95 } = {}) {
     // Chrome sometimes never fires onend for an utterance; don't let the call hang on it.
     const guard = setTimeout(resolve, 3000 + text.length * 120);
     u.onend = () => { clearTimeout(guard); resolve(); };
-    u.onerror = () => { clearTimeout(guard); resolve(); };
-    synth.cancel?.();
-    synth.speak(u);
+    // Resolve with the reason, so the call can say MEGHNAAD's voice didn't play.
+    u.onerror = (e) => { clearTimeout(guard); resolve(e?.error && e.error !== 'interrupted' && e.error !== 'canceled' ? { error: e.error } : undefined); };
+    const go = () => synth.speak(u);
+    if (synth.speaking || synth.pending) {
+      synth.cancel?.();
+      setTimeout(go, 60); // Chrome can drop an utterance spoken right after cancel()
+    } else {
+      go();
+    }
   });
 }
 
@@ -146,12 +152,12 @@ export async function speak(text, lang = 'hi-IN', opts = {}) {
   if (config.sarvam && !ttsBroken) {
     try {
       await speakSarvam(text, lang);
-      return;
+      return undefined;
     } catch {
       ttsBroken = true;
     }
   }
-  await speakBrowser(text, lang, opts);
+  return speakBrowser(text, lang, opts);
 }
 
 export function stopSpeaking() {
@@ -160,7 +166,8 @@ export function stopSpeaking() {
 
 // ---------- listen ----------
 
-const FATAL_ERRORS = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported']);
+const MIC_ERRORS = new Set(['not-allowed', 'audio-capture']);
+const SERVICE_ERRORS = new Set(['service-not-allowed', 'language-not-supported', 'bad-grammar']);
 /** After the farmer's last word, this much quiet ends the answer (farmers pause mid-sentence). */
 export const END_PAUSE_MS = 1600;
 
@@ -262,9 +269,12 @@ function listenBrowser(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs = SIL
       r.onerror = (e) => { lastError = e.error; };
       r.onend = () => {
         if (rec !== r || settled) return;
-        if (FATAL_ERRORS.has(lastError)) return fail('MicBlocked', `Microphone unavailable (${lastError})`, { fatal: true });
+        if (MIC_ERRORS.has(lastError)) return fail('MicBlocked', `Microphone unavailable (${lastError})`, { fatal: true });
+        if (SERVICE_ERRORS.has(lastError)) return fail('Unavailable', `The browser's speech service refused (${lastError}).`, { fatal: true });
         if (text) return done();
-        if (lastError === 'network' && ++networkErrors >= 3) return fail('Failed', 'The speech service could not be reached');
+        if (lastError === 'network' && ++networkErrors >= 3) {
+          return fail('Unavailable', "The browser couldn't reach its speech service (it needs the internet).", { fatal: true });
+        }
         if (Date.now() - started >= silenceMs) return; // the silence timer decides
         // Ended early with nothing: keep the farmer's turn open with a fresh session.
         restartTimer = setTimeout(startSession, 150);
@@ -272,7 +282,7 @@ function listenBrowser(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs = SIL
       try {
         r.start();
       } catch (err) {
-        fail('Failed', err.message);
+        fail('Unavailable', `Listening couldn't start (${err.message}).`, { fatal: true });
       }
     }
     startSession();
