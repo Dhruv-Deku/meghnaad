@@ -221,3 +221,30 @@ We backtested the advice against IMD rain-gauge data (scripts in `server/scripts
     first rain 27.1%; with MEGHNAAD's soil and usual-onset rules 25.0%, about 6 days later on average.
     7-day forecasts added no measurable gain; the seed-killing dry spells mostly start after day 7.
 - `"khet bhar gaya"` / `"ખેતર ભરાયું"` now sets `waterlogging: true` (no need to say "paani").
+
+## v3.4: the farmer can say anything (29 Nov)
+
+- **`POST /api/ask`** `{ farmerId, text, lang, date? }` → `{ intent, subtype?, crop?, question?, speech: { text, lang } | null, sources, via, id }`.
+  `intent` is one of:
+  - `rain_report`: continue with the rain questions.
+  - `decision`: run the Sabha with `crop` (or the scenario's) and `question`.
+  - `forecast`: rain, wind, temp or usual monsoon start.
+  - `event`: hail, flood, storm, lightning, pest, disease, lodging or wilting; it is logged.
+  - `answer`: an LLM answer from our facts, with every number checked.
+  - `handoff`: chemical, fertiliser, money, insurance, a crop we don't cover, or unknown.
+  - `done`.
+
+  `via` is `rules` (instant, no key) or `llm`. Hail and flood answers give the PMFBY rule (report within
+  72 hours on 14447). Pests, chemicals and the rest give the Kisan Call Centre (1800-180-1551). Answers are
+  Roman Hinglish or English; a Gujarati call gets Hinglish answers for now.
+- **`GET /api/asks?date=`**: everything farmers asked, newest first; also pushed live as SSE `ask` events.
+  A panel "What farmers asked (and what went to the helpline)" would show the questions we can't answer yet.
+- **Call flow** (`web/src/callFlow.js`): the call now opens with "Bataiye, kya hua? Baarish kitni der hui, ya kuch
+  aur poochna hai?". New phases are `open`, `routing`, `answer`, `deciding` and `bye`. A rain report asks only the
+  questions not yet answered. A decision calls `App.onAsk({ crop, question })` and the Sabha answers for that
+  crop. Other answers are spoken, then "Aur kuch poochna hai?". If `/api/ask` fails, the call carries on as a
+  rain report.
+- **Fixed:** every request had 4 s, and a cold Sabha takes 5-10 s, so the screen silently showed the bundled
+  2015 groundnut answer. The Sabha now has 25 s and the report 15 s. Bundled answers only stand in for the
+  question and day they were recorded for.
+- **Known glitch:** "Type the answer instead" sometimes needs two clicks.
