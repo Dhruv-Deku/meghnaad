@@ -5,6 +5,15 @@ const DEFAULT_MODEL = 'muse-spark-1.3';
 
 export const llmEnabled = () => Boolean(process.env.LLM_API_KEY);
 
+// Calls per day from this server (LLM_DAILY_LIMIT, default 300): a public demo link can't run up the bill.
+let day = '', used = 0;
+export function llmQuota() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (today !== day) { day = today; used = 0; }
+  const limit = Number(process.env.LLM_DAILY_LIMIT) || 300;
+  return { used, limit, left: Math.max(0, limit - used) };
+}
+
 /** Why the most recent call returned null (for honest diagnostics in API responses). */
 export let lastLLMError = null;
 
@@ -12,6 +21,8 @@ export let lastLLMError = null;
 export async function askLLM({ system, user, maxTokens = 2000, timeoutMs = 10_000 }) {
   const key = process.env.LLM_API_KEY;
   if (!key) return null;
+  if (llmQuota().left <= 0) { lastLLMError = 'daily LLM limit reached'; return null; }
+  used += 1;
   const base = (process.env.LLM_BASE_URL || 'https://api.meta.ai').replace(/\/$/, '');
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);

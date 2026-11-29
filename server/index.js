@@ -3,8 +3,10 @@
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { SERVER_DIR } from './lib/data.js';
+import { SERVER_DIR, farmer } from './lib/data.js';
 import { api } from './routes/api.js';
+import { ensemble, forecast, nasaPower, todayIST } from './lib/live.js';
+import { addDays } from './lib/calendar.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const WEB_DIST = join(SERVER_DIR, '..', 'web', 'dist');
@@ -37,3 +39,15 @@ app.listen(PORT, () => {
   const k = [process.env.SARVAM_API_KEY && 'Sarvam', process.env.LLM_API_KEY && 'LLM'].filter(Boolean);
   console.log(`MEGHNAAD on http://localhost:${PORT}  (keys: ${k.length ? k.join(', ') : 'none, keyless mode'})`);
 });
+
+// Live answers are cached for an hour (lib/live.js); fetch them now and every 50 minutes for the demo
+// farmer, so nobody waits 5-10 s for the first Megh Sabha. Offline or failing, the cached files answer.
+const warm = () => {
+  const f = farmer('ramesh');
+  const d = todayIST();
+  return Promise.allSettled([ensemble(f.lat, f.lon), forecast(f.lat, f.lon), nasaPower(f.lat, f.lon, addDays(d, -8), d)]);
+};
+if (process.env.MEGHNAAD_OFFLINE !== '1' && process.env.NODE_ENV !== 'test') {
+  warm();
+  setInterval(warm, 50 * 60_000).unref();
+}

@@ -6,7 +6,7 @@ import { findVillageInText } from '../lib/villages.js';
 import { reportsFor, addReport, neighbourCheck } from '../lib/reports.js';
 import { todayIST } from '../lib/live.js';
 import { parseReport, mergeLLMFields, LLM_PARSE_PROMPT } from '../parser/index.js';
-import { askLLM, extractJson, llmEnabled } from '../lib/llm.js';
+import { askLLM, extractJson, llmEnabled, llmQuota } from '../lib/llm.js';
 import { speechToText, textToSpeech, quota, sarvamEnabled } from '../lib/sarvam.js';
 import { phrase } from '../agents/phrase.js';
 import { runSabha } from '../agents/index.js';
@@ -36,7 +36,7 @@ const scenarios = () => [
 ];
 
 api.get('/config', (_req, res) => res.json({ ...keys(), today: todayIST(), scenarios: scenarios(),
-  sarvamQuota: sarvamEnabled() ? quota() : null, llmModel: llmEnabled() ? (process.env.LLM_MODEL || 'muse-spark-1.3') : null }));
+  sarvamQuota: sarvamEnabled() ? quota() : null, llmModel: llmEnabled() ? (process.env.LLM_MODEL || 'muse-spark-1.3') : null, llmQuota: llmEnabled() ? llmQuota() : null }));
 
 api.post('/report', async (req, res) => {
   const { farmerId = 'ramesh', text = '', missedCalls = null, lang, date } = req.body ?? {};
