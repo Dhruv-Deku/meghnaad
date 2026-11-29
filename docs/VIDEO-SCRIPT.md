@@ -16,7 +16,7 @@ Everything shown is the real app (`docker compose up`, http://localhost:3000). N
 | 1:45 | Language menu: தமிழ்; type *"நாளை மழை பெய்யுமா?"* | "23 languages through Sarvam: it listens, understands and answers in Tamil, Bengali, Urdu..." |
 | 1:55 | Type *"ole gire"*, then *"kaunsi dawa daalun?"* | "Damage is logged with the right helpline: crop insurance on 14447 within 72 hours. It never names a pesticide or a dose: that goes to the Kisan Call Centre." |
 | 2:05 | Type *"yeh galat hai"* | "If the forecast is wrong, it says so and asks for the farmer's own report. Farmers are the rain sensor." |
-| 2:15 | Proof page / accuracy numbers | "Measured, not claimed: Hindi speech 3.6% words wrong; the satellite caught 85% of big-rain days; tested on 55,000 farmer sentences in five scripts. Where it helps only a little, we say so: seed lost 27.1% to 25.0%." |
+| 2:15 | Proof page / accuracy numbers | "Measured, not claimed: Hindi speech 3.6% words wrong; the satellite caught 85% of big-rain days; tested on 55,000 generated farmer sentences in five scripts. Where it helps only a little, we say so: seed lost 27.1% to 25.0%." |
 | 2:30 | Logo | "MEGHNAAD. Satellites see clouds. MEGHNAAD hears the rain." |
 
 Notes for recording

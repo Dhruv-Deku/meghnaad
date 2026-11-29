@@ -1073,6 +1073,7 @@ button.scroll-cue:hover { color: var(--ink); }
 .loc { position: relative; margin-top: 4px; }
 .loc-chip { border: none; background: none; padding: 0; font: inherit; font-size: 14px; color: var(--muted); text-align: left; text-decoration: underline 1px dotted; text-underline-offset: 4px; }
 .loc-chip:hover { color: var(--ink); text-decoration-style: solid; }
+.loc-chip svg { vertical-align: -2px; margin-right: 2px; }
 .loc-panel {
   position: absolute; z-index: 5; top: calc(100% + 8px); left: 0; width: min(272px, 78vw); display: grid; gap: 8px; padding: 12px;
   border-radius: 8px; border: 1px solid var(--ink); background: var(--white); color: var(--ink); box-shadow: 0 8px 24px -12px rgba(20, 20, 16, 0.35);

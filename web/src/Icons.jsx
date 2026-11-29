@@ -1,6 +1,14 @@
 // Small stroke icons for the Megh Sabha agents (24×24, currentColor).
 const base = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
 
+/** A map pin, for the farmer's chosen place. */
+export const PinIcon = () => (
+  <svg {...base} width={14} height={14}>
+    <path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11Z" />
+    <circle cx="12" cy="10" r="2.3" />
+  </svg>
+);
+
 export const SatelliteIcon = () => (
   <svg {...base}>
     <rect x="9" y="9" width="6" height="6" rx="1" transform="rotate(45 12 12)" />

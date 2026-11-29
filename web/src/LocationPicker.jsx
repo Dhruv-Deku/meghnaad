@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getPlaces, getNearPlace } from './api.js';
 import { FARMER } from './farmer.js';
+import { PinIcon } from './Icons.jsx';
 
 /** Where the farmer is: shown on the phone, changed by search (towns and villages) or GPS. */
 export default function LocationPicker({ place, onPlace }) {
@@ -44,7 +45,7 @@ export default function LocationPicker({ place, onPlace }) {
   return (
     <div className="loc">
       <button type="button" className="loc-chip" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`Location: ${label}. Change`}>
-        <span aria-hidden="true">📍</span> {label}
+        <PinIcon /> {label}
       </button>
       {open && (
         <div className="loc-panel" role="dialog" aria-label="Choose your location">

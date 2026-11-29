@@ -88,7 +88,7 @@ function Calendar({ data, rows, month }) {
         ))}
         {rows.map((c, r) => (
           <g key={c.key} transform={`translate(0 ${r * RH})`}>
-            <text className="crop-row-label" x={LW - 8} y={RH / 2 + 4} textAnchor="end">{cropLabel(c)}{c.lifespan === 'perennial' ? ' ✦' : ''}</text>
+            <text className="crop-row-label" x={LW - 8} y={RH / 2 + 4} textAnchor="end">{cropLabel(c)}</text>
             {c.irrigated.map((s, m) => {
               const level = fitLevel(s);
               const season = inSowSeason(c, m, data.sowMonths);
@@ -240,7 +240,7 @@ export default function CropDesk({ district, month = new Date().getMonth() }) {
             <span><i className="viz-key crop-key is-season" />Official kharif / rabi sowing month</span>
             <span><i className="viz-key crop-key is-rain" />Rain alone can carry it</span>
             {rows.some((c) => c.localWindow) && <span><i className="viz-key crop-key is-local" />Local sowing window (Gujarat sources)</span>}
-            {rows.some((c) => c.lifespan === 'perennial') && <span>✦ Planted once, for years</span>}
+            {rows.some((c) => c.lifespan === 'perennial') && <span>Rows the same every month: planted once, for years</span>}
           </p>
         </Figure>
         <Figure title="Days from sowing to harvest" sub="The range across varieties worldwide; Indian varieties sit near the short end." source="FAO ECOCROP"
