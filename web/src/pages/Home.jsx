@@ -109,7 +109,7 @@ export default function Home({ dark, webgl, onDemo }) {
         <div className="orbit-intro wrap">
           <h1 id="hero-title" data-reveal><span className="h-line">Satellites see clouds<span className="sr-only">.</span></span> <span className="h-line">MEGHNAAD hears the rain</span></h1>
           <p className="lede">
-            After rain, a farmer in Saurashtra just tells MEGHNAAD what happened, in Hindi or Gujarati, by voice or text.
+            After rain, a farmer in Saurashtra just tells MEGHNAAD what happened, in Hindi, Gujarati or 21 other Indian languages, by voice or text.
             MEGHNAAD listens and says whether to sow now or wait.
           </p>
           <div className="actions">
@@ -124,7 +124,7 @@ export default function Home({ dark, webgl, onDemo }) {
           </p>
           <p className="orbit-cap">
             <span className="cap-big">Forecast models see 9 to 25 km</span>
-            <span className="cap-small">Rain can change completely within 15 km.</span>
+            <span className="cap-small">On 38% of rainy days, a spot 15 km away gets over a quarter more or less rain.</span>
           </p>
           <p className="orbit-cap">
             <span className="cap-big">MEGHNAAD sees the village</span>
@@ -162,7 +162,7 @@ export default function Home({ dark, webgl, onDemo }) {
               <span className="strip-note">Then 27 dry days</span>
             </div>
           </figure>
-          <p className="body">Farmers saw 165 mm in two days and sowed. MEGHNAAD would have read the 133 forecast runs and said: wait.</p>
+          <p className="body">Farmers saw 165 mm in two days and sowed. No forecast was saved for that day; today MEGHNAAD reads 133 forecast runs before it answers.</p>
         </div>
       </section>
 

@@ -37,7 +37,7 @@ export default function Evidence({ onDemo }) {
       <header className="page-head wrap">
         <h1 data-reveal>The evidence</h1>
         <p className="lede">
-          Every claim on this site comes from public data. We analysed 125 years of India Meteorological Department
+          Every number on this site comes from public data; the demo farmer and his neighbours&rsquo; reports are simulated. We analysed 125 years of India Meteorological Department
           rainfall for false starts in all 696 districts. Here is what it shows.
         </p>
       </header>
@@ -66,15 +66,16 @@ export default function Evidence({ onDemo }) {
 
       <section className="satellites wrap" aria-labelledby="s-title">
         <div className="split">
-          <div className="sat-bars" role="img" aria-label="16 June 2025, same place: one NASA product said 193.6 mm, another said 76.4 mm">
-            <div className="sat-col"><span className="sat-val"><Reading value="193.6" unit="mm" /></span><span className="sat-bar"><span className="sat-fill" style={{ height: '100%' }} /></span></div>
-            <div className="sat-col"><span className="sat-val"><Reading value="76.4" unit="mm" /></span><span className="sat-bar"><span className="sat-fill is-b" style={{ height: `${(76.4 / 193.6) * 100}%` }} /></span></div>
+          <div className="sat-bars" role="img" aria-label="Amreli, 16 June 2025: IMD gauges 173.6 mm, NASA satellite estimate 193.6 mm, NASA MERRA-2 weather model 87.2 mm">
+            <div className="sat-col"><span className="sat-val"><Reading value="173.6" unit="mm" /></span><span className="sat-bar"><span className="sat-fill is-gauge" style={{ height: `${(173.6 / 193.6) * 100}%` }} /></span><span className="sat-name">Gauges</span></div>
+            <div className="sat-col"><span className="sat-val"><Reading value="193.6" unit="mm" /></span><span className="sat-bar"><span className="sat-fill" style={{ height: '100%' }} /></span><span className="sat-name">Satellite</span></div>
+            <div className="sat-col"><span className="sat-val"><Reading value="87.2" unit="mm" /></span><span className="sat-bar"><span className="sat-fill is-b" style={{ height: `${(87.2 / 193.6) * 100}%` }} /></span><span className="sat-name">Model</span></div>
           </div>
           <div>
-            <h2 id="s-title" data-reveal>Two satellites, one day, two answers</h2>
+            <h2 id="s-title" data-reveal>One storm, three answers</h2>
             <p className="body-lg">
-              On 16 June 2025, two NASA rain products gave 193.6 mm and 76.4 mm for the same spot. Satellites
-              misjudge Indian rain. A farmer standing in the field does not.
+              On 16 June 2025 a storm hit Amreli. IMD&rsquo;s rain gauges caught 173.6 mm, NASA&rsquo;s satellite estimate
+              said 193.6 mm, and NASA&rsquo;s MERRA-2 weather model said 87.2 mm. Each sees a grid box, not a field.
             </p>
           </div>
         </div>
@@ -83,10 +84,10 @@ export default function Evidence({ onDemo }) {
       <section className="precision wrap" aria-labelledby="p-title">
         <div className="split">
           <div>
-            <h2 id="p-title" data-reveal>The farmer is the finest sensor we have</h2>
+            <h2 id="p-title" data-reveal>The farmer sees his own field</h2>
             <p className="body-lg">
               Satellites and IMD see a box about 27 km wide. Weather models see 9 to 25 km. MEGHNAAD pins each report to
-              one of 18,797 Gujarat villages.
+              the farmer&rsquo;s own village, among 279,102 villages and towns across India.
             </p>
           </div>
           <svg className="precision-svg" viewBox="0 0 300 300" role="img" aria-label="A 27 km grid box, a 9 km model cell inside it, and one village inside that">

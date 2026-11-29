@@ -89,7 +89,7 @@ describe('MeghSabha panel', () => {
     data.placeholder = true;
     data.referee = { advice: 'sow', waitDays: null, dryRiskPct: null, couplet: 'Tittar pankhi badri…' };
     await mount(data);
-    expect(screen.getByText(/placeholder agents/i)).toBeTruthy();
+    expect(screen.getByText(/sample answers/i)).toBeTruthy();
     await tick(700 * 5);
     const referee = screen.getByTestId('referee-card');
     expect(referee.className).toContain('tone-go');

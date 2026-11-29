@@ -283,7 +283,7 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
         </div>
       )}
       {error && <p className="sabha-error" role="alert">{error}</p>}
-      {data?.placeholder && <p className="sabha-note">Placeholder agents: the real ones arrive with backend B2.</p>}
+      {data?.placeholder && <p className="sabha-note">Sample answers: the server is not reachable, so these are not for today.</p>}
       <div className="sabha-cards">
         {agents.slice(0, Math.min(shown, agents.length)).map((a, i) => <AgentCard key={`${a.name}-${i}`} agent={a} />)}
         {refereeShown && data.referee?.warnings?.map((w) => (

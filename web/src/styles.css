@@ -401,6 +401,8 @@ button.scroll-cue:hover { color: var(--ink); }
 .dist-row.is-median { border-top: 1px solid var(--ink); }
 .dist-row.is-median .dist-fill { background: var(--muted); }
 .sat-bars { display: flex; gap: clamp(24px, 4vw, 56px); align-items: flex-end; justify-content: center; height: 360px; border-bottom: 1px solid var(--ink); }
+.sat-name { font: 500 11px var(--mono); color: var(--muted); }
+.sat-fill.is-gauge { background: var(--rain); }
 .sat-col { display: flex; flex-direction: column; align-items: center; gap: 12px; height: 100%; justify-content: flex-end; }
 .sat-val { font: 500 clamp(26px, 2.8vw, 40px) var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
 .sat-bar { width: clamp(72px, 8vw, 120px); height: 268px; display: flex; align-items: flex-end; }

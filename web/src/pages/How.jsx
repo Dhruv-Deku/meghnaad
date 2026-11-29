@@ -34,7 +34,7 @@ function EnsembleSketch() {
 function CrowdSketch() {
   const pts = [[-62, -30, 22], [48, -52, 28], [70, 24, 19], [-30, 58, 31], [-80, 40, 12], [20, 70, 25]];
   return (
-    <svg className="crowd" viewBox="-120 -110 240 220" role="img" aria-label="Six neighbouring reports within 10 km, one fake report rejected">
+    <svg className="crowd" viewBox="-120 -110 240 220" role="img" aria-label="Simulated neighbouring reports within 10 km, one fake report ignored">
       <circle r="100" className="crowd-ring" />
       <circle r="50" className="crowd-ring is-inner" />
       {pts.map(([x, y, mm]) => <circle key={`${x}${y}`} cx={x} cy={y} r={4 + mm / 6} className="crowd-pt" />)}
@@ -58,8 +58,8 @@ const AGENTS = [
   },
   {
     id: 'crowd', name: 'Crowd', reads: 'Reports from neighbouring farmers within 10 km',
-    says: '10 neighbours within 10 km reported about 156 mm. Report trusted; one impossible report nearby ignored.',
-    figure: '156 mm', role: 'Whether this report agrees with the village around it. It rejects fakes.',
+    says: '9 simulated neighbours (from IMD gauges) within 10 km reported about 156 mm. Report trusted; one impossible report nearby ignored.',
+    figure: '156 mm', role: 'Whether this report agrees with the village around it. It flags reports that disagree with the neighbours.',
   },
   {
     id: 'folk', name: 'Folk', reads: 'Sayings of Ghagh and Bhadli, the folk weather poets of north India and Gujarat',
