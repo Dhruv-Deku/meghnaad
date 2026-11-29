@@ -142,7 +142,7 @@ export default function How({ dark, webgl, onDemo }) {
         <h1 data-reveal>How MEGHNAAD decides</h1>
         <p className="lede">
           Five agents meet after every report. Code computes every number from real data. A language model only
-          phrases the sentences, and it never invents a number.
+          rewords the sentences, and a reworded line that changes a number is thrown out.
         </p>
       </header>
 
