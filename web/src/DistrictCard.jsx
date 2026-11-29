@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getDistrictsCached, getWaterStorage } from './api.js';
 import { friendlyError } from './errors.js';
+import { notifyError } from './notify.js';
 import { NumberChip } from './MeghSabha.jsx';
 import Reading from './Reading.jsx';
 import { Bars, lightningLine } from './pages/Proof.jsx';
@@ -141,6 +142,8 @@ export default function DistrictCard({ name }) {
   const [rec, setRec] = useState(null);
   const [ws, setWs] = useState(null);
   const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt((n) => n + 1);
 
   useEffect(() => {
     let alive = true;
@@ -153,12 +156,23 @@ export default function DistrictCard({ name }) {
         const r = d?.districts?.find((x) => x.district === name);
         if (r) setRec(r); else setError(`No district data for ${name}.`);
       })
-      .catch((err) => alive && setError(friendlyError(err)));
+      .catch((err) => {
+        if (!alive) return;
+        setError(friendlyError(err));
+        notifyError(friendlyError(err), () => setAttempt((n) => n + 1));
+      });
     getWaterStorage(name).then((w) => alive && setWs(w)).catch(() => {});
     return () => { alive = false; };
-  }, [name]);
+  }, [name, attempt]);
 
-  if (error) return <p className="proof-note" role="alert">{error}</p>;
+  if (error) {
+    return (
+      <div className="proof-error" role="alert">
+        <p>{error}</p>
+        <button type="button" className="btn btn-secondary" onClick={retry}>Try again</button>
+      </div>
+    );
+  }
   if (!rec) return <div className="proof-skeleton" role="status" aria-label={`Loading ${name}`}><span /><span /><span /></div>;
 
   const t = rec.temperature ?? {};

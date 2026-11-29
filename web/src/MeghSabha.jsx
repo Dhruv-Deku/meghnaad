@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { postSabha } from './api.js';
 import { speak } from './voice.js';
+import { notifyError } from './notify.js';
 import { AGENT_ICONS, RefereeIcon } from './Icons.jsx';
 import Reading from './Reading.jsx';
 import { friendlyError } from './errors.js';
@@ -192,6 +193,7 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const spokenFor = useRef(null);
+  const [attempt, setAttempt] = useState(0);
   const verdictRef = useRef(null);
 
   useEffect(() => {
@@ -206,13 +208,14 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
       .then((d) => { if (alive) setData(d); })
       .catch((err) => {
         if (!alive) return;
-        setError(friendlyError(err)); // shown inline in the panel, so no toast as well
+        setError(friendlyError(err));
+        notifyError(friendlyError(err), () => setAttempt((n) => n + 1));
       })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
     // A new confirmed report object means a new council.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [report, farmerId, crop, question, date]);
+  }, [report, farmerId, crop, question, date, attempt]);
 
   const total = data ? (data.agents?.length ?? 0) + 1 : 0; // + Referee
 

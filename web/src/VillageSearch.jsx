@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getVillages, getDistrictsCached } from './api.js';
 import { normName } from './mapLayers.js';
+import { notifyError } from './notify.js';
 import { NumberChip } from './MeghSabha.jsx';
 
 const STATES = {
@@ -16,6 +17,7 @@ export default function VillageSearch({ onPick, onPickDistrict, onClose }) {
   const [results, setResults] = useState([]);
   const [districtHits, setDistrictHits] = useState([]);
   const [status, setStatus] = useState('idle'); // idle | loading | done | error
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const term = q.trim();
@@ -37,10 +39,15 @@ export default function VillageSearch({ onPick, onPickDistrict, onClose }) {
           setResults((Array.isArray(r) ? r : r?.results ?? []).slice(0, 8));
           setStatus('done');
         })
-        .catch(() => { if (alive) { setResults([]); setStatus('error'); } });
+        .catch(() => {
+          if (!alive) return;
+          setResults([]);
+          setStatus('error');
+          notifyError('Village search needs the server. Start it and try again.', () => setAttempt((n) => n + 1));
+        });
     }, 250);
     return () => { alive = false; clearTimeout(timer); };
-  }, [q]);
+  }, [q, attempt]);
 
   return (
     <div className="village-search" role="dialog" aria-label="Find a village" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}>

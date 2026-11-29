@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getFacts, getScoreboard, getAccuracy, getDistrictsCached } from '../api.js';
 import { friendlyError } from '../errors.js';
+import { notifyError } from '../notify.js';
 import Reading from '../Reading.jsx';
 import Thunder from '../Thunder.jsx';
 import { FARMER } from '../farmer.js';
@@ -10,17 +11,32 @@ import { FARMER } from '../farmer.js';
 
 function useData(load) {
   const [state, setState] = useState({ data: null, error: null });
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
-    load().then((data) => alive && setState({ data, error: null })).catch((err) => alive && setState({ data: null, error: friendlyError(err) }));
+    const retry = () => { setState({ data: null, error: null }); setAttempt((n) => n + 1); };
+    load()
+      .then((data) => alive && setState({ data, error: null, retry }))
+      .catch((err) => {
+        if (!alive) return;
+        setState({ data: null, error: friendlyError(err), retry });
+        notifyError(friendlyError(err), retry);
+      });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
   return state;
 }
 
-function Loading({ error, what }) {
-  if (error) return <p className="proof-note" role="alert">{error}</p>;
+function Loading({ error, what, retry }) {
+  if (error) {
+    return (
+      <div className="proof-error" role="alert">
+        <p>{error}</p>
+        {retry && <button type="button" className="btn btn-secondary" onClick={retry}>Try again</button>}
+      </div>
+    );
+  }
   return <div className="proof-skeleton" role="status" aria-label={`Loading ${what}`}><span /><span /><span /></div>;
 }
 
@@ -58,8 +74,8 @@ export function orderFacts(local) {
 }
 
 function WhyPanel() {
-  const { data, error } = useData(getFacts);
-  if (!data) return <Loading error={error} what="facts" />;
+  const { data, error, retry } = useData(getFacts);
+  if (!data) return <Loading error={error} retry={retry} what="facts" />;
   const { lead, rest, india } = orderFacts(data.local);
   return (
     <>
@@ -68,9 +84,9 @@ function WhyPanel() {
           <FactTile key={f.id} fact={f} extra={f.id === 'false_start_amreli' && india ? <span className="fact-vs"> vs <Reading value={india.value} unit={india.unit} /> for India</span> : null} />
         ))}
       </ul>
-      <h3 className="proof-h3">Amreli and Saurashtra</h3>
+      <h2 className="proof-h3">Amreli and Saurashtra</h2>
       <ul className="facts">{rest.map((f) => <FactTile key={f.id} fact={f} />)}</ul>
-      <h3 className="proof-h3">India</h3>
+      <h2 className="proof-h3">India</h2>
       <ul className="facts">{(data.national ?? []).map((f) => <FactTile key={f.id} fact={f} />)}</ul>
       {data.note && <p className="proof-note">{data.note}</p>}
     </>
@@ -80,8 +96,8 @@ function WhyPanel() {
 const STATUS = { sign_never_appeared: 'The sign never appeared in these years', not_testable: 'Not testable with measured data' };
 
 function FolkPanel() {
-  const { data, error } = useData(getScoreboard);
-  if (!data) return <Loading error={error} what="the folk scoreboard" />;
+  const { data, error, retry } = useData(getScoreboard);
+  if (!data) return <Loading error={error} retry={retry} what="the folk scoreboard" />;
   return (
     <>
       <p className="proof-lead">Folk sayings scored against measured rain in {data.place}, {data.years}.</p>
@@ -136,8 +152,8 @@ export function Bars({ values, labels, peak, label, tone = 'danger' }) {
 }
 
 function LightningProfile({ district }) {
-  const { data, error } = useData(getDistrictsCached);
-  if (!data) return <Loading error={error} what="the lightning profile" />;
+  const { data, error, retry } = useData(getDistrictsCached);
+  if (!data) return <Loading error={error} retry={retry} what="the lightning profile" />;
   const rec = data.districts?.find((d) => d.district === district);
   const l = rec?.lightning;
   if (!l?.monthlySharePct) return <p className="proof-note">No lightning profile for {district}.</p>;
@@ -145,7 +161,7 @@ function LightningProfile({ district }) {
   const peakHour = l.hourlySharePct?.indexOf(Math.max(...l.hourlySharePct)) ?? -1;
   return (
     <section className="lp">
-      <h3 className="proof-h3">When lightning strikes in {district}</h3>
+      <h2 className="proof-h3">When lightning strikes in {district}</h2>
       <p className="proof-lead">{lightningLine(district, l)}</p>
       <p className="lp-cap">Share of the year's flashes, by month</p>
       <Bars values={l.monthlySharePct} labels={MONTHS} peak={peakMonth} label={`Lightning by month in ${district}`} />
@@ -178,15 +194,15 @@ const RULES = [
 ];
 
 function AccuracyPanel() {
-  const { data, error } = useData(getAccuracy);
-  if (!data) return <Loading error={error} what="accuracy" />;
+  const { data, error, retry } = useData(getAccuracy);
+  if (!data) return <Loading error={error} retry={retry} what="accuracy" />;
   const { speech, satellite, forecasts, sowingAdvice: sow } = data;
   const fc = (m) => forecasts?.[m];
   return (
     <>
       {sow && (
         <section className="acc">
-          <h3 className="proof-h3">Sowing advice, {sow.places} places, {sow.testYears} ({sow.firstRain?.farmerSeasons} farmer-seasons)</h3>
+          <h2 className="proof-h3">Sowing advice, {sow.places} places, {sow.testYears} ({sow.firstRain?.farmerSeasons} farmer-seasons)</h2>
           <table className="acc-table">
             <thead><tr><th scope="col">Rule</th><th scope="col">Seed lost</th><th scope="col">Never sowed</th><th scope="col">Days later</th></tr></thead>
             <tbody>
@@ -209,7 +225,7 @@ function AccuracyPanel() {
       )}
       {forecasts && (
         <section className="acc">
-          <h3 className="proof-h3">Forecasts, {forecasts.places} places, {forecasts.years?.join(' and ')} monsoons</h3>
+          <h2 className="proof-h3">Forecasts, {forecasts.places} places, {forecasts.years?.join(' and ')} monsoons</h2>
           <table className="acc-table">
             <thead><tr><th scope="col">Model and question</th><th scope="col">Right</th><th scope="col">Caught</th><th scope="col">False alarms</th></tr></thead>
             <tbody>
@@ -230,7 +246,7 @@ function AccuracyPanel() {
       )}
       {satellite && (
         <section className="acc">
-          <h3 className="proof-h3">Satellite rain at Amreli, {satellite.period}</h3>
+          <h2 className="proof-h3">Satellite rain at Amreli, {satellite.period}</h2>
           <ul className="facts is-small">
             <li className="fact"><span className="fact-value"><Reading value={satellite.rainDaysCaughtPct} unit="%" /></span><span className="fact-text">of the days the gauges had rain, the satellite saw rain too</span></li>
             <li className="fact"><span className="fact-value"><Reading value={satellite.bigRainDaysCaughtPct} unit="%" /></span><span className="fact-text">of the days the gauges had 50 mm or more, it saw over 25 mm</span></li>
@@ -240,7 +256,7 @@ function AccuracyPanel() {
       )}
       {speech?.languages && (
         <section className="acc">
-          <h3 className="proof-h3">Speech to text ({speech.model})</h3>
+          <h2 className="proof-h3">Speech to text ({speech.model})</h2>
           <table className="acc-table">
             <thead><tr><th scope="col">Language</th><th scope="col">Words wrong</th><th scope="col">Clips</th></tr></thead>
             <tbody>
@@ -266,14 +282,25 @@ const TABS = [
 export default function Proof() {
   const [tab, setTab] = useState('why');
   const { Panel } = TABS.find((t) => t.id === tab);
+  // Arrow keys, Home and End move between tabs (the WAI-ARIA tabs pattern).
+  const onTabKey = (e) => {
+    const i = TABS.findIndex((t) => t.id === tab);
+    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+    if (next == null) return;
+    e.preventDefault();
+    const t = TABS[(next + TABS.length) % TABS.length];
+    setTab(t.id);
+    document.getElementById(`proof-tab-${t.id}`)?.focus();
+  };
   return (
     <div className="page proof">
       <header className="proof-head wrap">
         <h1>Proof</h1>
         <p className="body-lg">Every number here comes from MEGHNAAD's server with its source. Tap a number to see where it came from.</p>
-        <div className="proof-tabs" role="tablist" aria-label="Proof">
+        <div className="proof-tabs" role="tablist" aria-label="Proof" onKeyDown={onTabKey}>
           {TABS.map((t) => (
-            <button key={t.id} type="button" role="tab" id={`proof-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="proof-panel" onClick={() => setTab(t.id)}>
+            <button key={t.id} type="button" role="tab" id={`proof-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="proof-panel"
+              tabIndex={tab === t.id ? 0 : -1} onClick={() => setTab(t.id)}>
               {t.label}
             </button>
           ))}

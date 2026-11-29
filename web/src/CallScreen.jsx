@@ -234,10 +234,11 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
           className="ph-key"
           disabled={!rainKeysLive}
           onClick={() => pressRainKey(n)}
-          aria-label={`${n}, ${RAIN_KEYS[n].hi} (${RAIN_KEYS[n].en} rain)`}
         >
-          <span className="ph-key-num">{n}</span>
+          {/* The visible text names the key ("2 tez"), so voice control finds it; the rain words follow for screen readers. */}
+          <span className="ph-key-num">{n}</span>{' '}
           <span className="ph-key-word">{RAIN_KEYS[n].hi}</span>
+          <span className="sr-only">, {RAIN_KEYS[n].en} rain</span>
         </button>
       ))}
     </div>

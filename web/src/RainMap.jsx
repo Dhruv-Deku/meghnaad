@@ -13,7 +13,7 @@ const INDIA_VIEW = { center: [79.5, 22.5], zoom: 3.6 };
 let districtData = null;
 function loadDistrictData() {
   districtData ??= Promise.all([
-    fetch('/india-districts.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetch('/india-districts.json', { cache: 'force-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     getDistrictsCached().then((d) => d?.districts ?? []).catch(() => []),
   ]);
   return districtData;

@@ -1868,3 +1868,17 @@ button, a, select, input, [role='button'] { touch-action: manipulation; -webkit-
 /* Sheets hold charts and paragraphs: fully opaque, and above the map's legend card */
 .c4-sheet.glass { background: var(--paper); z-index: 6; }
 :root[data-theme='dark'] .c4-sheet.glass { background: var(--paper); }
+
+/* P8: toasts with a retry; inline errors with a retry */
+.toast { display: flex; align-items: center; gap: 10px; }
+.toast-text { flex: 1; min-width: 0; }
+.toast-retry {
+  flex: none; min-height: 36px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 500;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent); background: transparent; color: inherit;
+}
+.toast-close { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: none; border-radius: 8px; background: transparent; color: inherit; }
+.toast-retry:hover, .toast-close:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.proof-error { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.proof-error p { margin: 0; font-size: 16px; color: var(--danger); }
+/* Units keep the figure's full colour (contrast); the smaller size is what sets them apart */
+.reading small { opacity: 1; }

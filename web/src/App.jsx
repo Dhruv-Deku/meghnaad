@@ -9,6 +9,7 @@ import VillageSearch, { VillageCard } from './VillageSearch.jsx';
 import DistrictCard from './DistrictCard.jsx';
 import { setVoiceConfig, hasRecognition, speak, stopSpeaking, voiceFor } from './voice.js';
 import { friendlyError } from './errors.js';
+import { onNotify } from './notify.js';
 import { FARMER } from './farmer.js';
 import { ScenarioContext, GOLDEN_PATH_ID, pickScenario } from './scenario.js';
 import CallScreen from './CallScreen.jsx';
@@ -40,11 +41,12 @@ function useOnline() {
 
 function Status({ config, usingMock, hindiVoice }) {
   const online = useOnline();
-  const key = (on, name, why) => (
+  const key = (on, name, why, detail) => (
     <span className={`stat ${on ? 'is-on' : ''}`} title={why}>
-      <i aria-hidden="true" />{name} {config ? (on ? 'on' : 'key not set') : '…'}
+      <i aria-hidden="true" />{name} {config ? (on ? `on${detail ? `, ${detail}` : ''}` : 'key not set') : '…'}
     </span>
   );
+  const quota = config?.sarvamQuota;
   return (
     <div className="status" aria-label="Status">
       {usingMock && (
@@ -54,8 +56,9 @@ function Status({ config, usingMock, hindiVoice }) {
       )}
       {!online && <span className="stat is-warn" title="No network. The console runs on data cached in the app."><i aria-hidden="true" />Offline, using cached data</span>}
       {isMockOff() && <span className="stat">Mock fallback off</span>}
-      {key(config?.sarvam, 'Sarvam voice', "Optional upgrade. Without a key, the browser's own voice is used.")}
-      {key(config?.llm, 'LLM wording', 'Optional upgrade. Without a key, template sentences are used.')}
+      {key(config?.sarvam, 'Sarvam voice', "Optional upgrade. Without a key, the browser's own voice is used.",
+        quota?.left != null ? `${quota.left} of ${quota.limit} calls left today` : '')}
+      {key(config?.llm, 'LLM wording', 'Optional upgrade. Without a key, template sentences are used.', config?.llmModel ?? '')}
       {config && !config.sarvam && hindiVoice === null && (
         <span className="stat is-warn" title="Windows: Settings, Time & language, Speech, Add voices, Hindi. Then restart Chrome.">
           <i aria-hidden="true" />No Hindi voice installed
@@ -169,9 +172,15 @@ function Toasts({ toasts, onDismiss }) {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {toasts.map((t) => (
-        <button key={t.id} className="toast" onClick={() => onDismiss(t.id)}>
-          {t.text}
-        </button>
+        <div key={t.id} className="toast">
+          <span className="toast-text">{t.text}</span>
+          {t.retry && (
+            <button type="button" className="toast-retry" onClick={() => { onDismiss(t.id); t.retry(); }}>Try again</button>
+          )}
+          <button type="button" className="toast-close" onClick={() => onDismiss(t.id)} aria-label="Dismiss">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+          </button>
+        </div>
       ))}
     </div>
   );
@@ -205,6 +214,7 @@ export default function App() {
   const [current, setCurrent] = useState(null); // { report, provisional }
   const [confirmed, setConfirmed] = useState(null);
   const [reports, setReports] = useState([]);
+  const [reportsTry, setReportsTry] = useState(0);
   const [toasts, setToasts] = useState([]);
   const [theme, toggleTheme] = useTheme();
   const webgl = useWebGL();
@@ -234,11 +244,12 @@ export default function App() {
     return () => { alive = false; };
   }, []);
 
-  const toast = useCallback((text) => {
+  const toast = useCallback((text, retry) => {
     const id = ++toastId.current;
-    setToasts((ts) => [...ts.slice(-2), { id, text }]);
-    setTimeout(() => setToasts((ts) => ts.filter((t) => t.id !== id)), 6000);
+    setToasts((ts) => [...ts.filter((t) => t.text !== text).slice(-2), { id, text, retry }]);
+    setTimeout(() => setToasts((ts) => ts.filter((t) => t.id !== id)), retry ? 10000 : 6000);
   }, []);
+  useEffect(() => onNotify(({ text, retry }) => toast(text, retry)), [toast]);
 
   useEffect(() => {
     let alive = true;
@@ -251,10 +262,10 @@ export default function App() {
     let alive = true;
     getReports({ date: scenario.date })
       .then((rs) => { if (alive) setReports(Array.isArray(rs) ? rs : []); })
-      .catch((err) => { if (alive) toast(friendlyError(err)); });
+      .catch((err) => { if (alive) toast(friendlyError(err), () => setReportsTry((n) => n + 1)); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scenario.date]);
+  }, [scenario.date, reportsTry]);
 
   // Live: every screen hears new reports (GET /api/events). Only this scenario's day is drawn, and never
   // the report this phone just made (it is already the falling marker).
@@ -682,6 +693,10 @@ export default function App() {
           <p className="footer-credits">
             Earth imagery: NASA Visible Earth, public domain. Map data © OpenStreetMap contributors. 3D models made for
             MEGHNAAD in Blender. Every number in the console links to its source.
+          </p>
+          <p className="footer-credits">
+            Data: IMD; NASA (GPM IMERG, GRACE and GRACE-FO, TRMM LIS, POWER, MODIS); ESA (CCI Soil Moisture, WorldCover);
+            ISRIC SoilGrids; Copernicus DEM; Open-Meteo; CHIRPS; NOAA (IBTrACS); OpenStreetMap; DataMeet; geoBoundaries.
           </p>
           <p className="footer-credits">
             Made by team Deku_Developers for the Scaler × Wispr Flow “India Runs on Voice” hackathon, Round 2.

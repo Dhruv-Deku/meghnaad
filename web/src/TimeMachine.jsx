@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getTimeMachine, getSeries, getNdvi, postSabha } from './api.js';
 import { friendlyError } from './errors.js';
+import { notifyError } from './notify.js';
 import { FARMER } from './farmer.js';
 import {
   sowIndex, seedDiedDate, dayVerdict, chartScales, summaryText, formatDay,
@@ -185,7 +186,10 @@ function Replay2015({ active, jumpToken }) {
         setTm(data);
         setIndex(Math.max(0, sowIndex(data)));
       })
-      .catch((err) => setError(friendlyError(err)));
+      .catch((err) => {
+        setError(friendlyError(err));
+        notifyError(friendlyError(err), () => { setError(null); setRequested(false); });
+      });
     // The extras never block the replay: each one simply doesn't show if it fails.
     getSeries({ district: 'Amreli', year: 2015 }).then((s) => setSat(seriesByDate(s))).catch(() => {});
     getNdvi().then(setNdvi).catch(() => {});
@@ -204,8 +208,15 @@ function Replay2015({ active, jumpToken }) {
   const last = (tm?.days?.length ?? 1) - 1;
   usePlay(playing, setPlaying, index, setIndex, last);
 
-  if (error) return <p className="tm-error" role="alert">{error}</p>;
-  if (!tm) return <p className="empty">{active ? 'Loading June 2015…' : ''}</p>;
+  if (error) {
+    return (
+      <div className="proof-error" role="alert">
+        <p>{error}</p>
+        <button type="button" className="btn btn-secondary" onClick={() => { setError(null); setRequested(false); }}>Try again</button>
+      </div>
+    );
+  }
+  if (!tm) return active ? <div className="proof-skeleton" role="status" aria-label="Loading June 2015"><span /><span /><span /></div> : null;
   if (!tm.days?.length) return <p className="empty">No past days to replay.</p>;
 
   const day = tm.days[index];
@@ -279,15 +290,25 @@ function Season2025({ active, date = '2025-05-22' }) {
         setSeries(cut);
         setIndex(Math.max(0, cut.dates.indexOf(date)));
       })
-      .catch((err) => setError(friendlyError(err)));
+      .catch((err) => {
+        setError(friendlyError(err));
+        notifyError(friendlyError(err), () => setError(null));
+      });
     sabhaFor(date).then((d) => setForecast(d?.referee?.forecastThen ?? null)).catch(() => {});
-  }, [active, series, date]);
+  }, [active, series, date, error]);
 
   const last = (series?.dates?.length ?? 1) - 1;
   usePlay(playing, setPlaying, index, setIndex, last);
 
-  if (error) return <p className="tm-error" role="alert">{error}</p>;
-  if (!series) return <p className="empty">{active ? 'Loading May 2025…' : ''}</p>;
+  if (error) {
+    return (
+      <div className="proof-error" role="alert">
+        <p>{error}</p>
+        <button type="button" className="btn btn-secondary" onClick={() => setError(null)}>Try again</button>
+      </div>
+    );
+  }
+  if (!series) return active ? <div className="proof-skeleton" role="status" aria-label="Loading May 2025"><span /><span /><span /></div> : null;
 
   const max = Math.max(20, Math.ceil(Math.max(...series.rainMm.map((v) => v ?? 0)) / 20) * 20);
   const step = W / Math.max(1, series.dates.length - 1);
