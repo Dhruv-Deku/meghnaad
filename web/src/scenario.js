@@ -17,7 +17,7 @@ export const FALLBACK_SCENARIO = {
 /** The saved scenario if the server still offers it, else golden path A, else the first one offered. */
 export function pickScenario(scenarios, savedId) {
   const list = Array.isArray(scenarios) && scenarios.length ? scenarios : [FALLBACK_SCENARIO];
-  return list.find((s) => s.id === savedId) ?? list.find((s) => s.id === GOLDEN_PATH_ID) ?? list[0];
+  return list.find((s) => s.id === savedId) ?? list.find((s) => s.mode === 'live') ?? list.find((s) => s.id === GOLDEN_PATH_ID) ?? list[0];
 }
 
 /** "Replay 25 Jun 2015" or "Live today" — short enough for the top bar. */

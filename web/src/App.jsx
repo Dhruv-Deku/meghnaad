@@ -314,6 +314,13 @@ export default function App() {
     setConfirmed(report);
   }, []);
   // A new chat on the phone: the last answer belongs to the last conversation.
+  // Choosing your own place means today's data: replays are the demo farmer's Amreli records.
+  useEffect(() => {
+    if (!place || scenario.mode !== 'replay') return;
+    const live = (config?.scenarios ?? []).find((s) => s.mode === 'live');
+    if (live) chooseScenario(live.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [place]);
   const onChatStart = useCallback(() => {
     setConfirmed(null);
     setAsked(null);

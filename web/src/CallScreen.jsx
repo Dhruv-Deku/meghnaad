@@ -170,13 +170,6 @@ export default function CallScreen({ date, languages, place, onPlace, onReport, 
     logRef.current?.scrollTo?.({ top: logRef.current.scrollHeight, behavior: 'smooth' });
   }, [bubbles, interim]);
 
-  const missedCall = (count, lang = state.lang) => {
-    setBubbles([]);
-    dispatch({ type: 'MISSED_CALL', count });
-    postReport({ farmerId: FARMER.id, missedCalls: count, lang, date }, apiOpts())
-      .then((res) => onReport(res.report, { provisional: true }))
-      .catch((err) => onToast(friendlyError(err)));
-  };
 
   const hangUp = () => dispatch({ type: 'HANG_UP' });
 
@@ -190,9 +183,16 @@ export default function CallScreen({ date, languages, place, onPlace, onReport, 
     }
     hadDemo.current = true;
     dispatch({ type: 'SET_LANG', lang: 'hi-IN' });
-    missedCall(DEMO.missedCalls, 'hi-IN');
-    const t = setTimeout(() => dispatch({ type: 'ANSWER_CALL' }), DEMO.answerDelayMs);
-    return () => clearTimeout(t);
+    let cancelled = false;
+    // Ramesh opens the chat by voice (the scripted listen speaks his line), as a farmer would.
+    const t = setTimeout(async () => {
+      setListening(true);
+      const text = await demo.listen('hi-IN', { prompt: 'Baarish kitni der hui?', onInterim: (x) => { setInterim(x); caption(FARMER.name, x); } }).catch(() => null);
+      setListening(false);
+      setInterim('');
+      if (!cancelled && text) startChat(text, true);
+    }, DEMO.answerDelayMs);
+    return () => { cancelled = true; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demo?.id]);
 
