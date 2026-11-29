@@ -1,6 +1,7 @@
 // The Megh Sabha: four agents gather evidence in parallel, the Referee decides, and
 // MEGHNAAD speaks. Response shape follows docs/TEAM-GUIDE.md section 9.
 import { buildContext, era5 } from './context.js';
+import { haversineKm } from '../lib/data.js';
 import { forecast } from '../lib/live.js';
 import { satelliteAgent } from './satellite.js';
 import { physicsAgent } from './physics.js';
@@ -32,7 +33,10 @@ export async function runSabha(input) {
   const started = Date.now();
   const ctx = buildContext(input);
   ctx.fc = ctx.mode === 'live' ? await forecast(ctx.place.lat, ctx.place.lon) : null;
-  ctx.day = (d) => era5(d) ?? forecastDay(ctx.fc, d);
+  // ERA5 is cached for the Amreli point only: use it near there, and the live forecast's past days elsewhere.
+  const nearAmreli = haversineKm(ctx.place.lat, ctx.place.lon, 21.6, 71.22) <= 40;
+  ctx.rainSource = nearAmreli ? null : 'Open-Meteo past days (model analysis)';
+  ctx.day = (d) => (nearAmreli ? era5(d) : null) ?? forecastDay(ctx.fc, d);
   const [sat, phy] = await Promise.all([satelliteAgent(ctx), physicsAgent(ctx)]);
   const crowd = crowdAgent(ctx);
   const folk = folkAgent(ctx);

@@ -57,7 +57,7 @@ export async function forecast(lat, lon) {
     try {
       const p = new URLSearchParams({ latitude: lat, longitude: lon,
         daily: 'precipitation_sum,precipitation_probability_max,et0_fao_evapotranspiration,temperature_2m_max,temperature_2m_min,relative_humidity_2m_max,relative_humidity_2m_min,wind_speed_10m_max,cloud_cover_mean,wind_direction_10m_dominant',
-        past_days: 7, forecast_days: 16, timezone: 'Asia/Kolkata' });
+        past_days: 31, forecast_days: 16, timezone: 'Asia/Kolkata' });   // 31 past days: the soil-water bucket's month
       const j = await fetchJson(`https://api.open-meteo.com/v1/forecast?${p}`);
       return { daily: j.daily, live: true, fetchedAt: new Date().toISOString() };
     } catch { /* fall through */ }
