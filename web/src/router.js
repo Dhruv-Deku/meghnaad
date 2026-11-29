@@ -6,6 +6,7 @@ export const ROUTES = [
   { path: '/', label: 'Story' },
   { path: '/how', label: 'How it decides' },
   { path: '/evidence', label: 'Evidence' },
+  { path: '/proof', label: 'Proof' },
   { path: '/console', label: 'Live console' },
 ];
 

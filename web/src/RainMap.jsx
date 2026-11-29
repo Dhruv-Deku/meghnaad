@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { reportsToGeoJSON, markerLngLat, findVillageFeature } from './mapUtils.js';
-import { getDistricts } from './api.js';
+import { getDistrictsCached } from './api.js';
 import { DISTRICT_LAYERS, layerById, joinDistricts, scaleFor, fillColorExpr, formatValue } from './mapLayers.js';
 
 const STYLE_URL = { light: 'https://tiles.openfreemap.org/styles/positron', dark: 'https://tiles.openfreemap.org/styles/dark' };
@@ -14,7 +14,7 @@ let districtData = null;
 function loadDistrictData() {
   districtData ??= Promise.all([
     fetch('/india-districts.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    getDistricts().then((d) => d?.districts ?? []).catch(() => []),
+    getDistrictsCached().then((d) => d?.districts ?? []).catch(() => []),
   ]);
   return districtData;
 }

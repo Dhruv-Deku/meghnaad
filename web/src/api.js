@@ -176,6 +176,13 @@ export function getDistricts(opts) {
   return call('/api/districts', { timeoutMs: DATA_TIMEOUT_MS }, districtsMock, opts);
 }
 
+let districtsCache = null;
+/** The district table, fetched once per visit and shared by the map and the proof screens. */
+export function getDistrictsCached() {
+  districtsCache ??= getDistricts().catch((err) => { districtsCache = null; throw err; });
+  return districtsCache;
+}
+
 /** GET /api/villages?q= → village matches in any Indian script. */
 export function getVillages(q, opts) {
   return call(withQuery('/api/villages', { q }), undefined, /chital/i.test(q ?? '') ? villagesMock : null, opts);

@@ -20,6 +20,7 @@ import { Port3D, PhoneCanvas, useWebGL } from './pages/shared.jsx';
 import Home from './pages/Home.jsx';
 import How from './pages/How.jsx';
 import Evidence from './pages/Evidence.jsx';
+import Proof from './pages/Proof.jsx';
 import { ROUTES, useRoute, navigate } from './router.js';
 import { gsap, ScrollTrigger, useSmoothScroll, scrollToTop, reducedMotion } from './motion/motion.js';
 import { useTheme } from './theme.js';
@@ -121,6 +122,7 @@ const TITLES = {
   '/': 'MEGHNAAD: satellites see clouds, MEGHNAAD hears the rain',
   '/how': 'How MEGHNAAD decides',
   '/evidence': 'The evidence behind MEGHNAAD',
+  '/proof': 'Proof: facts, accuracy, folk sayings and lightning',
   '/console': 'Live console, MEGHNAAD',
 };
 
@@ -536,6 +538,7 @@ export default function App() {
         {shown === '/' && <Home dark={dark} webgl={webgl} onDemo={startDemo} />}
         {shown === '/how' && <How dark={dark} webgl={webgl} onDemo={startDemo} />}
         {shown === '/evidence' && <Evidence onDemo={startDemo} />}
+        {shown === '/proof' && <Proof />}
         {shown === '/console' && (
           <section className={`c4${showPhone ? '' : ' phone-off'}${showSabha ? '' : ' sabha-off'}`} aria-labelledby="app-title">
             <h1 id="app-title" className="sr-only">Live console</h1>
