@@ -649,7 +649,7 @@ export default function App() {
               </div>
               {current && <div className="desk-report"><ReportCard current={current} farmer={FARMER} collapsible /></div>}
               {tab !== 'map' && (
-                <section className={`desk-sheet sheet-${tab}`} aria-label={tab === 'tm' ? 'Time Machine' : tab === 'village' ? 'Village' : tab === 'district' ? 'District report card' : 'Thunder distance'}>
+                <section key={tab} className={`desk-sheet sheet-${tab}`} aria-label={tab === 'tm' ? 'Time Machine' : tab === 'village' ? 'Village' : tab === 'district' ? 'District report card' : 'Thunder distance'}>
                   <button type="button" className="sheet-close" onClick={() => setTab('map')} aria-label="Close and show the map">
                     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
                   </button>

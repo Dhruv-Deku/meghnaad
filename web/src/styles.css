@@ -34,6 +34,9 @@
   --serif: 'Source Serif 4 Variable', 'Noto Serif Devanagari Variable', 'Noto Sans Gujarati Variable', 'Nirmala UI', Georgia, serif;
   --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);   /* entering */
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);    /* leaving */
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1); /* moving on screen */
   --fast: 0.15s;
   --top: 56px;
 
@@ -533,14 +536,25 @@ button.scroll-cue:hover { color: var(--ink); }
    The live console: the desk. Three fixed columns under one toolbar:
    the phone | the map (tools open over it) | the Megh Sabha.
    ===================================================================== */
+/* Registered, so the column widths tween when a panel is hidden or shown (and reverse mid-way). */
+@property --pw { syntax: '<length>'; inherits: true; initial-value: 340px; }
+@property --sw { syntax: '<length>'; inherits: true; initial-value: 360px; }
 .desk {
   --pw: 340px; --sw: 360px;
   display: grid; grid-template-columns: var(--pw) minmax(0, 1fr) var(--sw); grid-template-rows: auto minmax(0, 1fr);
   height: calc(100svh - var(--top)); min-height: 600px; overflow: hidden;
+  transition: --pw 0.3s var(--ease-out), --sw 0.3s var(--ease-out); /* opening: 300 ms, eases out */
 }
-.desk.phone-off { --pw: 0px; }
-.desk.sabha-off { --sw: 0px; }
-.desk.phone-off .desk-phone, .desk.sabha-off .desk-sabha { visibility: hidden; overflow: hidden; padding: 0; border: none; }
+.desk.phone-off { --pw: 0px; transition: --pw 0.16s var(--ease-in), --sw 0.3s var(--ease-out); } /* closing: half the time, eases in */
+.desk.sabha-off { --sw: 0px; transition: --pw 0.3s var(--ease-out), --sw 0.16s var(--ease-in); }
+.desk.phone-off.sabha-off { transition: --pw 0.16s var(--ease-in), --sw 0.16s var(--ease-in); }
+.desk-phone, .desk-sabha { overflow-x: hidden; transition: opacity 0.2s var(--ease-out) 0.08s, visibility 0s; }
+.desk.phone-off .desk-phone, .desk.sabha-off .desk-sabha {
+  opacity: 0; visibility: hidden; border: none;
+  transition: opacity 0.1s var(--ease-in), visibility 0s linear 0.16s;
+}
+/* The contents keep their width while the column narrows, so they slide out past the edge instead of squeezing. */
+@media (min-width: 1101px) and (min-height: 640px) { .desk-sabha > .sabha { width: 320px; } }
 
 /* toolbar: the call's progress on the left, tools as words on the right */
 .desk-bar {
@@ -569,7 +583,7 @@ button.scroll-cue:hover { color: var(--ink); }
 
 /* column 1: the phone, smaller, standing in its column */
 .desk-phone { position: relative; grid-row: 2; grid-column: 1; min-height: 0; background: var(--paper); }
-.desk-phone-canvas { position: absolute; left: 0; right: 0; top: 50%; height: min(100%, 740px); transform: translateY(-50%); }
+.desk-phone-canvas { position: absolute; right: 0; width: 340px; top: 50%; height: min(100%, 740px); transform: translateY(-50%); }
 .desk-phone-canvas .phone-html-layer { position: absolute; inset: 0; pointer-events: none; }
 .phone-screen-html, .phone-screen-html .ph { pointer-events: auto; }
 .desk-phone.is-flat { display: flex; align-items: center; justify-content: center; overflow-y: auto; }
@@ -1069,3 +1083,102 @@ button.scroll-cue:hover { color: var(--ink); }
 .loc-results button { width: 100%; text-align: left; padding: 8px 4px; border: none; border-bottom: 1px solid var(--rule-soft); background: none; font-size: 14px; color: var(--ink); }
 .loc-results button:hover, .loc-results button:focus-visible { background: var(--paper-2); }
 .loc-results span { color: var(--muted); font-size: 12px; }
+
+/* =====================================================================
+   Console motion. Calm and exact: every move explains something.
+   Enter 200 to 300 ms easing out; leave in about half that, easing in; feedback in 100 to 150 ms.
+   Things grow from what opened them. Frequent controls barely move.
+   ===================================================================== */
+
+/* one entrance when the console opens: the three columns settle in, 40 ms apart */
+@media (min-width: 1101px) and (min-height: 640px) {
+  .desk-phone, .desk-centre, .desk-sabha { animation: desk-in 0.3s var(--ease-out) backwards; } /* backwards: never holds opacity over the hide fade */
+  .desk-centre { animation-delay: 0.04s; }
+  .desk-sabha { animation-delay: 0.08s; }
+}
+@keyframes desk-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* toolbar: the current step is ruled in, finished steps darken; buttons answer a press */
+.pipeline li { position: relative; transition: color 0.2s var(--ease-out); }
+.pipeline li::after {
+  content: ''; position: absolute; left: 0; right: 16px; bottom: -14px; height: 2px; background: var(--rain);
+  transform: scaleX(0); transform-origin: left; transition: transform 0.3s var(--ease-out);
+}
+.pipeline li + li::after { left: 16px; }
+.pipeline li.is-now::after { transform: scaleX(1); }
+.pipeline-n { transition: color 0.2s var(--ease-out); }
+.tool-btn { transition: background-color 0.12s var(--ease-out), color 0.12s var(--ease-out), border-color 0.12s var(--ease-out), transform 0.1s var(--ease-out); }
+.tool-btn:active, .btn:active, .btn-demo:active, .tm-play:active, .tm-step:active:not(:disabled), .report-toggle:active, .why-btn:active, .sheet-close:active { transform: scale(0.97); }
+.tool-btn.is-alert { animation: alert-in 0.3s var(--ease-out) both; }
+@keyframes alert-in { 0% { transform: scale(0.94); } 60% { transform: scale(1.04); } 100% { transform: none; } }
+
+/* tool sheets come down from the toolbar that opened them */
+.desk-sheet { transform-origin: top center; animation: sheet-down 0.26s var(--ease-out) both; }
+@keyframes sheet-down { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.desk-sheet > * { animation: fade-up 0.24s var(--ease-out) both; }
+.desk-sheet > :nth-child(2) { animation-delay: 0.04s; }
+.desk-sheet > :nth-child(n + 3) { animation-delay: 0.08s; }
+
+/* search and help grow from their buttons at the top right */
+.village-search, .shortcut-card { transform-origin: top right; animation: pop-in 0.18s var(--ease-out) both; }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* the report strip rises from the bottom of the map; its details unfold */
+.desk-report { animation: rise-in 0.28s var(--ease-out) both; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.report.is-compact .report-heard, .report.is-compact .report-rows, .report.is-compact .report-village { animation: fade-up 0.22s var(--ease-out) both; }
+.report.is-compact .report-rows { animation-delay: 0.04s; }
+.report.is-compact .report-village { animation-delay: 0.08s; }
+.report-summary { transition: color 0.2s var(--ease-out); }
+@keyframes fade-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Megh Sabha: each member's entry is written in as it speaks; the source opens from its number */
+.agent-card { animation: entry-in 0.32s var(--ease-out) both; }
+.agent-card .agent-line, .agent-card .chips { animation: fade-up 0.28s var(--ease-out) 0.06s both; }
+@keyframes entry-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.chip-pop { transform-origin: top left; animation: pop-in-left 0.15s var(--ease-out) both; }
+@keyframes pop-in-left { from { opacity: 0; transform: scale(0.96) translateY(-2px); } to { opacity: 1; transform: none; } }
+.sabha-warning { animation: entry-in 0.28s var(--ease-out) both; }
+.why-rules { animation: fade-up 0.22s var(--ease-out) both; }
+
+/* the verdict is the end of the call: it lands with a little weight, then its words follow */
+.verdict-dock { animation: verdict-in 0.42s var(--ease-out) both; transform-origin: center bottom; }
+@keyframes verdict-in {
+  0% { opacity: 0; transform: translateY(12px) scale(0.97); }
+  60% { opacity: 1; transform: translateY(0) scale(1.015); }
+  100% { opacity: 1; transform: none; }
+}
+.referee-card > * { animation: fade-up 0.26s var(--ease-out) both; }
+.referee-card > :nth-child(1) { animation-delay: 0.12s; }
+.referee-card > :nth-child(2) { animation-delay: 0.18s; }
+.referee-card > :nth-child(n + 3) { animation-delay: 0.26s; }
+.sabha-speech { animation: fade-up 0.3s var(--ease-out) 0.3s both; }
+
+/* the phone: MEGHNAAD's lines arrive, the farmer's settle (no second jump when an interim line becomes final) */
+.ph-line.is-meghnaad { animation: fade-up 0.22s var(--ease-out) both; }
+.ph-line.is-farmer:not(.is-interim) { animation: settle 0.2s var(--ease-out) both; }
+@keyframes settle { from { opacity: 0.6; } to { opacity: 1; } }
+.ph-line.is-interim { transition: opacity 0.2s var(--ease-out); }
+.ph-voice-problem { animation: entry-in 0.24s var(--ease-out) both; }
+.ph .chat-box .chat-mic { transition: background-color 0.15s var(--ease-out), color 0.15s var(--ease-out), border-color 0.15s var(--ease-out), transform 0.1s var(--ease-out); }
+.ph .chat-box .chat-mic:active, .type-answer button:active:not(:disabled) { transform: scale(0.94); }
+.ph .chat-box .chat-mic.is-listening { animation: mic-breathe 1.6s var(--ease-move) infinite; }
+@keyframes mic-breathe { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--rain) 22%, transparent); } }
+
+/* map legend card and loading text */
+.rainmap-head { animation: fade-up 0.26s var(--ease-out) 0.12s both; }
+.rainmap-loading { animation: fade-up 0.3s var(--ease-out) both; }
+
+/* Time Machine: the selected day's bar and the cursor follow the slider smoothly */
+.tm-bar { transition: opacity 0.15s var(--ease-out); }
+.tm-day dd { transition: color 0.15s var(--ease-out); }
+.tm-verdict { transition: background-color 0.25s var(--ease-out), color 0.25s var(--ease-out), padding 0.25s var(--ease-out); }
+
+/* Reduced motion: nothing travels; things simply appear */
+@media (prefers-reduced-motion: reduce) {
+  .desk, .desk-phone, .desk-sabha, .desk-centre, .desk-sheet, .desk-sheet > *, .village-search, .shortcut-card, .desk-report,
+  .report *, .agent-card, .agent-card *, .chip-pop, .sabha-warning, .why-rules, .verdict-dock, .referee-card > *, .sabha-speech,
+  .ph-line, .ph-voice-problem, .rainmap-head, .rainmap-loading, .tool-btn, .pipeline li::after, .ph .chat-box .chat-mic {
+    animation: none !important; transition: none !important;
+  }
+}
