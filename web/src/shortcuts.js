@@ -31,6 +31,7 @@ export function consoleKeyAction(e, { tab, helpOpen }) {
   if (k === 'escape' && tab !== 'map') return 'close-sheet';
   if (k === 't') return 'tm';
   if (k === 'h') return 'thunder';
+  if (k === 'd') return 'data';
   if (k === 'p') return 'toggle-phone';
   if (k === 'm') return 'toggle-sabha';
   if (e.key === '?') return 'help';
@@ -48,6 +49,7 @@ export const SHORTCUTS = [
   ['Esc', 'Hang up, or close an open sheet'],
   ['T', 'Open or close the Time Machine'],
   ['H', 'Open or close the thunder counter'],
+  ['D', 'Open or close the Data desk'],
   ['P', 'Show or hide the phone'],
   ['M', 'Show or hide the Megh Sabha'],
   ['?', 'Show or hide these shortcuts'],

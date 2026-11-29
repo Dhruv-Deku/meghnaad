@@ -17,6 +17,7 @@ const RainMap = lazy(() => import('./RainMap.jsx'));
 import MeghSabha from './MeghSabha.jsx';
 import { DEMO, createScriptedListen } from './demoScript.js';
 import TimeMachine from './TimeMachine.jsx';
+const DataDesk = lazy(() => import('./DataDesk.jsx'));
 import Thunder from './Thunder.jsx';
 import { Port3D, PhoneCanvas, useWebGL } from './pages/shared.jsx';
 import Home from './pages/Home.jsx';
@@ -82,6 +83,7 @@ function Caption({ line }) {
 
 // The console's tools: each opens a sheet over the bottom of the map; pressing it again closes it.
 const DOCK = [
+  { id: 'data', label: 'Data' },
   {
     id: 'tm', label: 'Time Machine',
     icon: <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>,
@@ -229,6 +231,7 @@ export default function App() {
   const [demo, setDemo] = useState(null); // { id, listen } while Run Demo plays
   const [caption, setCaption] = useState(null);
   const [tab, setTab] = useState('map');
+  const [map3d, setMap3d] = useState(false);
   const [hindiVoice, setHindiVoice] = useState(undefined); // undefined = still checking
   const [tmJump, setTmJump] = useState(0);
   const [adviceDone, setAdviceDone] = useState(false);
@@ -610,7 +613,7 @@ export default function App() {
                 <span className="tool-sep" role="separator" />
                 <button type="button" className="tool-btn" aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>Find a village</button>
                 {DOCK.map((d) => (
-                  <button key={d.id} type="button" className="tool-btn" aria-pressed={tab === d.id} onClick={() => setTab(tab === d.id ? 'map' : d.id)} title={`${d.label} (${d.id === 'tm' ? 'T' : 'H'})`}>
+                  <button key={d.id} type="button" className="tool-btn" aria-pressed={tab === d.id} onClick={() => setTab(tab === d.id ? 'map' : d.id)} title={`${d.label} (${({ tm: 'T', thunder: 'H', data: 'D' })[d.id]})`}>
                     {d.label}
                   </button>
                 ))}
@@ -644,12 +647,13 @@ export default function App() {
                     reports={reports} current={current} farmer={FARMER} dark={dark} padding={wide ? MAP_PADDING : null}
                     layer={mapLayer === 'none' ? null : mapLayer} year={Number(scenario.date.slice(0, 4))}
                     onLayerChange={setMapLayer} focus={mapFocus} onDistrictPick={(name) => openDistrict(name)}
+                    extrude={map3d} onExtrude={setMap3d}
                   />
                 </Suspense>
               </div>
               {current && <div className="desk-report"><ReportCard current={current} farmer={FARMER} collapsible /></div>}
               {tab !== 'map' && (
-                <section key={tab} className={`desk-sheet sheet-${tab}`} aria-label={tab === 'tm' ? 'Time Machine' : tab === 'village' ? 'Village' : tab === 'district' ? 'District report card' : 'Thunder distance'}>
+                <section key={tab} className={`desk-sheet sheet-${tab}`} aria-label={tab === 'tm' ? 'Time Machine' : tab === 'data' ? 'Data' : tab === 'village' ? 'Village' : tab === 'district' ? 'District report card' : 'Thunder distance'}>
                   <button type="button" className="sheet-close" onClick={() => setTab('map')} aria-label="Close and show the map">
                     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
                   </button>
@@ -657,6 +661,17 @@ export default function App() {
                     <>
                       <h2 className="panel-title">Time Machine, {scenario.date.startsWith('2025') ? 'May 2025' : 'June 2015'}</h2>
                       <TimeMachine active jumpToken={tmJump} year={scenario.date.startsWith('2025') ? 2025 : 2015} />
+                    </>
+                  ) : tab === 'data' ? (
+                    <>
+                      <h2 className="panel-title">Data</h2>
+                      <Suspense fallback={<div className="proof-skeleton" role="status" aria-label="Loading the Data desk"><span /><span /><span /></div>}>
+                        <DataDesk
+                          district={district ?? FARMER.district} year={Number(scenario.date.slice(0, 4))} layer={mapLayer === 'none' ? DEFAULT_LAYER : mapLayer}
+                          onLayerChange={setMapLayer} reports={reports} dark={dark}
+                          onExtrudeMap={() => { if (mapLayer === 'none') setMapLayer(DEFAULT_LAYER); setMap3d(true); setTab('map'); }}
+                        />
+                      </Suspense>
                     </>
                   ) : tab === 'village' ? <VillageCard village={village} /> : tab === 'district' ? <DistrictCard name={district} /> : <Thunder />}
                 </section>

@@ -55,6 +55,9 @@ function addOverlays(map, { reports, villages, india }) {
     map.addSource('districts', { type: 'geojson', data: EMPTY_FC });
     map.addLayer({ id: 'district-fill', type: 'fill', source: 'districts', maxzoom: 9,
       paint: { 'fill-color': 'rgba(0,0,0,0)', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.8, 7, 0.5, 8.6, 0] } });
+    // The same numbers raised in 3D: hidden until the 3D switch is on.
+    map.addLayer({ id: 'district-3d', type: 'fill-extrusion', source: 'districts', maxzoom: 9, layout: { visibility: 'none' },
+      paint: { 'fill-extrusion-color': 'rgba(0,0,0,0)', 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.92 } });
     map.addLayer({ id: 'district-line', type: 'line', source: 'districts', maxzoom: 9,
       paint: { 'line-color': 'rgba(110, 118, 114, 0.7)', 'line-width': 0.4, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.6, 8.6, 0] } });
   }
@@ -116,10 +119,11 @@ function addOverlays(map, { reports, villages, india }) {
  * (simulated ones are fainter). The current call's report is ONE marker that falls in from above;
  * the confirmed report replaces the provisional missed-call drop. The matching village outline glows.
  */
-export default function RainMap({ reports, current, farmer, dark = false, padding = null, layer = null, year = 2015, onLayerChange, focus = null, onDistrictPick }) {
+export default function RainMap({ reports, current, farmer, dark = false, padding = null, layer = null, year = 2015, onLayerChange, focus = null, onDistrictPick, extrude = false, onExtrude }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
+  const tiltRef = useRef(false);
   const dataRef = useRef({ reports, villages: null, india: null });
   const [india, setIndia] = useState(null);
   const [villages, setVillages] = useState(null);
@@ -270,6 +274,30 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
     if (map.getLayer('district-fill')) map.setPaintProperty('district-fill', 'fill-color', fillColorExpr(stops));
   }, [joined, stops, ready]);
 
+  // 3D: each district stands as tall as its number (or its distance from the centre on a two-sided layer).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map?.getLayer('district-3d')) return;
+    const on = Boolean(extrude && layerDef && stops.length > 1);
+    if (on) {
+      const lo = stops[0][0];
+      const hi = stops[stops.length - 1][0];
+      const c = layerDef.centre;
+      const share = c != null
+        ? ['/', ['abs', ['-', ['get', 'v'], c]], Math.max(Math.abs(hi - c), Math.abs(lo - c)) || 1]
+        : ['/', ['-', ['get', 'v'], lo], hi - lo || 1];
+      map.setPaintProperty('district-3d', 'fill-extrusion-color', fillColorExpr(stops));
+      map.setPaintProperty('district-3d', 'fill-extrusion-height', ['case', ['has', 'v'], ['*', 260000, ['max', 0.02, ['min', 1, share]]], 0]);
+    }
+    map.setLayoutProperty('district-3d', 'visibility', on ? 'visible' : 'none');
+    map.setLayoutProperty('district-fill', 'visibility', on ? 'none' : 'visible');
+    // Tilt only when the switch changes, so a layer change never interrupts a fly-to.
+    if (tiltRef.current !== on) {
+      tiltRef.current = on;
+      map.easeTo({ pitch: on ? 52 : 0, bearing: on ? -14 : 0, duration: 900, essential: true });
+    }
+  }, [extrude, layerDef, stops, ready]);
+
   // A searched village: fly there.
   useEffect(() => {
     const map = mapRef.current;
@@ -372,6 +400,11 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
               <span className="map-scale-bar" style={{ background: `linear-gradient(90deg, ${stops.map(([, c]) => c).join(', ')})` }} />
               <span className="map-scale-ends"><span>{formatValue(layerDef, stops[0][0])}</span><span>{formatValue(layerDef, stops[stops.length - 1][0])}</span></span>
             </span>
+          )}
+          {layerDef && onExtrude && (
+            <button type="button" className="map-3d" aria-pressed={extrude} onClick={() => onExtrude(!extrude)} title={extrude ? 'Lay the map flat' : 'Raise each district by its number'}>
+              3D
+            </button>
           )}
         </div>
         <button type="button" className="map-recenter" onClick={recenter}>
