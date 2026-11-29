@@ -162,9 +162,10 @@ export function postSabha({ farmerId, crop, question, date }, opts) {
 
 /** POST /api/ask: anything the farmer said → { intent: rain_report | decision | forecast | event | answer | handoff | done,
  *  crop?, question?, speech?: { text, lang } }. The fallback is a rain report, so the call never dead-ends offline. */
-export function postAsk({ farmerId, text, lang, date }, opts) {
+export function postAsk({ farmerId, text, lang, date, context }, opts) {
   const body = { farmerId, text, lang };
   if (date) body.date = date;
+  if (context) body.context = context;   // the last answer's, so "aur kal?" follows on
   return call('/api/ask', { method: 'POST', body, timeoutMs: 20000 }, { intent: 'rain_report', speech: null }, opts);
 }
 

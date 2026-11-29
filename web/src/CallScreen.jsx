@@ -152,7 +152,7 @@ export default function CallScreen({ date, onReport, onConfirmed, onAsk, onStart
   useEffect(() => {
     if (state.phase === 'confirmed' && confirmedSeq.current !== state.submitSeq) {
       confirmedSeq.current = state.submitSeq;
-      onConfirmed(state.report);
+      onConfirmed(state.report, state.pending);
     }
   }, [state.phase, state.submitSeq, state.report, onConfirmed]);
 

@@ -68,10 +68,10 @@ api.post('/report', async (req, res) => {
 
 // Anything the farmer says: sorted into rain report / decision / forecast / event / answer / handoff.
 api.post('/ask', async (req, res) => {
-  const { farmerId = 'ramesh', text = '', lang, date } = req.body ?? {};
+  const { farmerId = 'ramesh', text = '', lang, date, context } = req.body ?? {};
   if (typeof text !== 'string' || text.length > 1000) return res.status(400).json({ error: 'text must be a string under 1000 characters' });
   if (date != null && !DATE.test(date)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
-  res.json(await ask({ farmerId, text, lang, date }));
+  res.json(await ask({ farmerId, text, lang, date, context }));
 });
 
 // What farmers asked, newest first (questions MEGHNAAD could not answer are kept for the agronomists).

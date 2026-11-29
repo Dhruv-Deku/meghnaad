@@ -83,3 +83,18 @@ test('rain "from night till morning" counts as an all-night rain, in all three s
     assert.equal(parseReport({ text }).report.durationMin, 360, text);
   }
 });
+
+test('the farmer\'s own measurement wins: mm and inches (inches next to soil words are soil depth)', () => {
+  assert.equal(parseReport({ text: '50 mm baarish hui' }).report.rainMm, 50);
+  assert.equal(parseReport({ text: 'do inch varsad padyo' }).report.rainMm, 50.8);
+  assert.equal(parseReport({ text: '2 ઇંચ વરસાદ' }).report.rainMm, 50.8);
+  const soil = parseReport({ text: 'mitti 2 inch geeli' }).report;
+  assert.deepEqual([soil.rainMm, soil.soilClass], [null, 'damp_surface']);
+});
+
+test('time ranges, all day, "zyada" and "thodi"', () => {
+  assert.equal(parseReport({ text: 'subah 5 baje se 7 baje tak tez baarish' }).report.durationMin, 120);
+  assert.equal(parseReport({ text: 'poora din halki baarish' }).report.durationMin, 600);
+  assert.equal(parseReport({ text: 'bahut zyada baarish hui' }).report.intensity, 'downpour');
+  assert.equal(parseReport({ text: 'thodi si baarish' }).report.intensity, 'light');
+});

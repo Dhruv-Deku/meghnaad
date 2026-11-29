@@ -269,7 +269,7 @@ describe('the farmer can say anything', () => {
   it('the first answer is sent to the router, once', () => {
     const s = run([...start, { type: 'HEARD', text: 'kal baarish hogi kya?' }]);
     expect(s.phase).toBe('routing');
-    expect(s.ask).toEqual({ farmerId: 'ramesh', text: 'kal baarish hogi kya?', lang: 'hi-IN' });
+    expect(s.ask).toEqual({ farmerId: 'ramesh', text: 'kal baarish hogi kya?', lang: 'hi-IN', context: null });
     expect(s.askSeq).toBe(1);
   });
 
@@ -300,5 +300,30 @@ describe('the farmer can say anything', () => {
     const s = run([...start, { type: 'HEARD', text: 'kal baarish hogi kya?' },
       { type: 'ASK_RESULT', result: { intent: 'forecast', speech: { text: 'x' } } }, { type: 'SILENCE' }]);
     expect(s.phase).toBe('bye');
+  });
+});
+
+describe('follow-ups and two things at once', () => {
+  const start = [{ type: 'MISSED_CALL', count: 2 }, { type: 'ANSWER_CALL' }];
+  const ctx = { intent: 'forecast', subtype: 'rain', when: 'tomorrow', place: { village: 'Rajkot', lat: 22.3, lon: 70.8 } };
+
+  it('the last answer\'s context goes with the next sentence, so "aur kal?" can follow on', () => {
+    const answered = run([...start, { type: 'HEARD', text: 'Rajkot mein kal baarish hogi?' },
+      { type: 'ASK_RESULT', result: { intent: 'forecast', speech: { text: 'Rajkot mein kal...' }, context: ctx } }]);
+    const next = callReducer(answered, { type: 'HEARD', text: 'aur parso?' });
+    expect(next.ask.context).toEqual(ctx);
+  });
+
+  it('rain plus a question: the rain questions first, the question kept for the Megh Sabha', () => {
+    const s = run([...start, { type: 'HEARD', text: 'do ghante tez baarish hui, ab moongfali boun?' },
+      { type: 'ASK_RESULT', result: { intent: 'rain_report', crop: 'groundnut', question: 'sow' } }]);
+    expect([s.phase, s.qIndex]).toEqual(['asking', 2]);
+    expect(s.pending).toEqual({ crop: 'groundnut', question: 'sow' });
+  });
+
+  it('"ab kya karun?" goes to the Megh Sabha with the scenario\'s own question', () => {
+    const s = run([...start, { type: 'HEARD', text: 'ab kya karun?' },
+      { type: 'ASK_RESULT', result: { intent: 'decision', crop: null, question: null } }]);
+    expect([s.phase, s.decision.question]).toEqual(['deciding', null]);
   });
 });

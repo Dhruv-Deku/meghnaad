@@ -65,3 +65,35 @@ test('questions about MEGHNAAD itself get an answer, not a helpline', async () =
   assert.match(r.speech.text, /chaar salahkaar/);
   assert.doesNotMatch(r.speech.text, new RegExp(KCC));
 });
+
+test('short replies, greetings, "no rain", past rain and two-in-one sentences', () => {
+  assert.equal(classify('haan').intent, 'prompt');
+  assert.equal(classify('namaste').intent, 'greet');
+  assert.equal(classify('theek hai').intent, 'done');
+  assert.deepEqual(intentOf('jiru vavu ke nahi?'), ['decision', 'sow']);     // "nahi" is not goodbye here
+  assert.equal(classify('baarish nahi hui').intent, 'no_rain');
+  assert.equal(classify('sookha pad raha hai').intent, 'no_rain');
+  assert.deepEqual([classify('kal kitni baarish hui?').intent, classify('kal kitni baarish hui?').when], ['past_rain', 'yesterday']);
+  assert.equal(classify('is saal kitni baarish hui?').when, 'season');
+  const both = classify('baarish hui do ghante, ab moongfali boun kya?');
+  assert.deepEqual([both.intent, both.crop, both.question], ['rain_report', 'groundnut', 'sow']);
+  assert.equal(classify('baarish ke saath ole bhi gire').alsoRain, true);
+  assert.deepEqual([classify('ab kya karun?').intent, classify('ab kya karun?').question], ['decision', null]);
+  assert.equal(classify('Pune mein baarish kab aayegi?').when, 'week');
+  assert.equal(classify('आज मौसम कैसा रहेगा').intent, 'forecast');
+});
+
+test('a bare follow-up continues the last answer', () => {
+  const ctx = { intent: 'forecast', subtype: 'rain', when: 'tomorrow' };
+  assert.deepEqual([classify('aur parso?', ctx).intent, classify('aur parso?', ctx).when], ['forecast', 'dayAfter']);
+  assert.equal(classify('aur hafte bhar?', ctx).when, 'week');
+  assert.deepEqual([classify('aur jeera?', { intent: 'decision', question: 'irrigate' }).crop, classify('aur jeera?', { intent: 'decision', question: 'irrigate' }).question], ['jeera', 'irrigate']);
+  assert.equal(classify('aur parso?').intent, 'unknown');                  // no context: not a follow-up
+});
+
+test('replay days answer past rain from IMD gauges, and Gujarati gets Gujarati', async () => {
+  const r = await ask({ text: 'kal kitni baarish hui?', date: '2015-06-25' });
+  assert.match(r.speech.text, /IMD rain gauge/);
+  const g = await ask({ text: 'ole gire', lang: 'gu-IN', date: '2015-06-25' });
+  assert.match(g.speech.text, /કરા/);
+});

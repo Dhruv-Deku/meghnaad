@@ -301,7 +301,11 @@ export default function App() {
     }
   }, []);
 
-  const onConfirmed = useCallback((report) => { setAsked(null); setConfirmed(report); }, []);
+  // A rain report may carry the question asked with it ("baarish hui, ab moongfali boun?").
+  const onConfirmed = useCallback((report, pending) => {
+    setAsked(pending ? { crop: pending.crop ?? null, question: pending.question ?? null } : null);
+    setConfirmed(report);
+  }, []);
   // A new chat on the phone: the last answer belongs to the last conversation.
   const onChatStart = useCallback(() => {
     setConfirmed(null);

@@ -194,6 +194,8 @@ export function initialCallState({ farmerId, lang = 'hi-IN' }) {
     askSeq: 0,
     answer: null,       // MEGHNAAD's spoken answer to a question that wasn't a rain report
     decision: null,     // { crop, question, text, id } for the Megh Sabha
+    pending: null,      // { crop, question } asked together with a rain report: answered after the read-back
+    context: null,      // the last answer's context from /api/ask, so "aur kal?" can follow on
     clarifyRounds: 0,
     correcting: false,
     failures: 0,
@@ -229,11 +231,13 @@ function fail(state, fatal = false) {
 }
 
 /** A rain report from the open question: keep the words, then ask only what they left out. */
-function continueRainReport(state, text) {
+function continueRainReport(state, text, r = {}) {
   const answers = [text, '', ''];
   const said = partsMentioned(text);
   const q = [0, 1, 2].find((i) => !said.has(i));
-  const next = { ...state, answers, opened: true, failures: 0, silences: 0 };
+  // "do ghante baarish hui, ab moongfali boun?": the question is kept for the Megh Sabha after the read-back.
+  const pending = r.question !== undefined && (r.question || r.crop) ? { crop: r.crop ?? null, question: r.question ?? null } : null;
+  const next = { ...state, answers, opened: true, failures: 0, silences: 0, pending };
   if (q == null) return submitAnswers(next);
   return { ...next, phase: 'asking', qIndex: q, turn: state.turn + 1 };
 }
@@ -243,7 +247,7 @@ function heard(state, text) {
   switch (state.phase) {
     case 'open':
     case 'answer':
-      return { ...fresh, phase: 'routing', ask: { farmerId: state.farmerId, text, lang: state.lang }, askSeq: state.askSeq + 1 };
+      return { ...fresh, phase: 'routing', ask: { farmerId: state.farmerId, text, lang: state.lang, context: state.context }, askSeq: state.askSeq + 1 };
     case 'asking': {
       const answers = [...state.answers];
       answers[state.qIndex] = text;
@@ -316,12 +320,13 @@ export function callReducer(state, event) {
       if (state.phase !== 'routing') return state;
       const text = state.ask?.text ?? '';
       const r = event.result ?? {};
+      const withCtx = { ...state, context: r.context ?? null };
       if (r.intent === 'decision') {
-        return { ...state, phase: 'deciding', decision: { crop: r.crop ?? null, question: r.question ?? 'sow', text, id: state.askSeq }, turn: state.turn + 1 };
+        return { ...withCtx, phase: 'deciding', decision: { crop: r.crop ?? null, question: r.question ?? null, text, id: state.askSeq }, turn: state.turn + 1 };
       }
-      if (r.intent === 'done') return { ...state, phase: 'bye', turn: state.turn + 1 };
-      if (r.speech?.text) return { ...state, phase: 'answer', answer: r.speech.text, turn: state.turn + 1 };
-      return continueRainReport(state, text);   // rain_report, or anything we can't read: the rain questions
+      if (r.intent === 'done') return { ...withCtx, phase: 'bye', turn: state.turn + 1 };
+      if (r.speech?.text) return { ...withCtx, phase: 'answer', answer: r.speech.text, turn: state.turn + 1 };
+      return continueRainReport(withCtx, text, r);   // rain_report, or anything we can't read: the rain questions
     }
     case 'ASK_ERROR':
       // The router is down: carry on as the plain rain-report call, which works offline.

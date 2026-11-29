@@ -10,13 +10,14 @@ export const SCRIPT_MAP = {
   'बहुत': 'bahut', 'बारिश': 'baarish', 'फिर': 'phir', 'बित्ता': 'bitta', 'बित्ते': 'bitte', 'मिट्टी': 'mitti',
   'गीली': 'geeli', 'सूखी': 'sookhi', 'कीचड़': 'keechad', 'पानी': 'paani', 'भरा': 'bhara', 'भर': 'bhar',
   'रुका': 'ruka', 'जमा': 'jama', 'नहीं': 'nahi', 'टखने': 'takhne', 'घुटने': 'ghutne', 'खेत': 'khet',
-  'रात': 'raat', 'सुबह': 'subah', 'सारी': 'saari', 'पूरी': 'poori',
+  'रात': 'raat', 'सुबह': 'subah', 'सारी': 'saari', 'पूरी': 'poori', 'दिन': 'din', 'शाम': 'shaam',
+  'मिमी': 'mm', 'मिलीमीटर': 'mm', 'इंच': 'inch', 'ज़्यादा': 'zyada', 'ज्यादा': 'zyada', 'थोड़ी': 'thodi', 'थोड़ा': 'thoda', 'बजे': 'baje', 'से': 'se',
   // Gujarati script
   'અડધો': 'aadho', 'કલાક': 'kalak', 'મિનિટ': 'minute', 'એક': 'ek', 'બે': 'be', 'દોઢ': 'dodh', 'અઢી': 'adhi',
   'ધોધમાર': 'dhodhmar', 'જોરદાર': 'jordar', 'ભારે': 'bhare', 'હળવો': 'halvo', 'ઝરમર': 'jharmar', 'વરસાદ': 'varsad',
   'પછી': 'pachhi', 'વેંત': 'vent', 'માટી': 'mati', 'ભીની': 'bhini', 'કોરી': 'kori', 'પાણી': 'paani',
   'ભરાયું': 'bharayu', 'નથી': 'nathi', 'ખેતર': 'khetar',
-  'રાત': 'raat', 'સવાર': 'savar', 'આખી': 'aakhi',
+  'રાત': 'raat', 'સવાર': 'savar', 'આખી': 'aakhi', 'આખો': 'aakho', 'દિવસ': 'divas', 'ઇંચ': 'inch', 'ઈંચ': 'inch', 'મીમી': 'mm', 'વાગ્યે': 'vagye', 'થી': 'thi', 'થોડો': 'thodo', 'વધારે': 'vadhare',
 };
 
 export const NUMBERS = {
@@ -37,10 +38,10 @@ export const MINUTE_WORDS = 'minute|minutes|minat|minit|mint|min|mins';
 
 // Intensity -> typical rain rate in mm/hr. Checked strongest first.
 export const INTENSITY = [
-  { key: 'downpour', rate: 60, re: /\b(moosladhaar|moosladhar|musladhar|musaladhar|dhodhmar|dhodhmaar|downpour|cloudburst|baadal phat\w*|bahut (tez|tej|zor|jor|bhari)|very heavy|heavy downpour)\b/ },
-  { key: 'heavy', rate: 30, re: /\b(tez|tej|zor|jor|zordar|jordar|joradar|bhari|bhare|heavy|heavily|dhamakedar|saro)\b/ },
+  { key: 'downpour', rate: 60, re: /\b(moosladhaar|moosladhar|musladhar|musaladhar|dhodhmar|dhodhmaar|downpour|cloudburst|baadal phat\w*|bahut (tez|tej|zor|jor|bhari|zyada|jyada|jada)|bhayankar|bhayanak|very heavy|heavy downpour)\b/ },
+  { key: 'heavy', rate: 30, re: /\b(tez|tej|zor|jor|zordar|jordar|joradar|bhari|bhare|heavy|heavily|dhamakedar|saro|zyada|jyada|jada|khoob|kafi|kaafi|vadhare|a lot|lots)\b/ },
   { key: 'medium', rate: 15, re: /\b(madhyam|theek|thik|normal|moderate|saadharan|sadharan)\b/ },
-  { key: 'light', rate: 5, re: /\b(halki|halka|halke|halvo|halvu|dhimi|dheemi|dheemo|rimjhim|boonda\w*|bunda\w*|jharmar|zarmar|jarmar|jhinu|light|lightly|drizzle|drizzling)\b/ },
+  { key: 'light', rate: 5, re: /\b(halki|halka|halke|halvo|halvu|dhimi|dheemi|dheemo|rimjhim|boonda\w*|bunda\w*|jharmar|zarmar|jarmar|jhinu|light|lightly|drizzle|drizzling|thodi|thoda|thodo|zara|chhinte|chhinta|chhante|chhanta|little|a bit)\b/ },
 ];
 
 // Rain rate a missed-call code stands for: 1 light, 2 heavy, 3 downpour.

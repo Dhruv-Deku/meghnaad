@@ -28,6 +28,26 @@ function durationOf(seg) {
   if (/\b(puri raat|poori raat|saari raat|sari raat|raat bhar|raatbhar|aakhi raat|all night|whole night)\b/.test(seg)) return 360;
   if (/\braat (\S+ )?(subah|savar|savaar)\b/.test(seg)) return 360;     // "raat se subah tak" / "raat thi savar sudhi"
   if (/\b(thodi der|thodi vaar|thodi var|a little while|short while)\b/.test(seg)) return 15;
+  if (/\b(poora din|pura din|poore din|saara din|sara din|din bhar|dinbhar|aakho divas|aakha divas|aakhi divas|all day|whole day|subah se shaam)\b/.test(seg)) return 600;
+  // "subah 5 baje se 7 baje tak", "5 vagye thi 7 vagye": clock hours, 12-hour clock
+  if ((m = seg.match(new RegExp(`\\b${NUM}\\s*(?:baje|vagye|o'?clock)?\\s*(?:se|thi|to|till)\\s*${NUM}\\s*(?:baje|vagye|o'?clock)`)))) {
+    const h = ((toNum(m[2]) - toNum(m[1])) % 12 + 12) % 12;
+    if (h > 0) return h * 60;
+  }
+  return null;
+}
+
+// "50 mm baarish", "2 inch varsad": the farmer's own measurement. Inches next to soil words are soil depth.
+const AMOUNT_MM = new RegExp(`\\b${NUM}\\s*(?:mm|millimet(?:er|re)s?)\\b`);
+const AMOUNT_IN = new RegExp(`\\b${NUM}\\s*(?:inch|inches|inchi)\\b`);
+const SOIL_WORDS = /\b(mitti|mati|geeli|gili|bhini|bheegi|soil|wet|bitta|vent|damp)\b/;
+
+function amountOf(segments) {
+  for (const seg of segments) {
+    let m;
+    if ((m = seg.match(AMOUNT_MM))) return { mm: round1(toNum(m[1])), said: `${toNum(m[1])} mm`, match: m[0] };
+    if ((m = seg.match(AMOUNT_IN)) && !SOIL_WORDS.test(seg)) return { mm: round1(toNum(m[1]) * 25.4), said: `${toNum(m[1])} inch`, match: m[0] };
+  }
   return null;
 }
 
@@ -85,22 +105,25 @@ export function parseReport({ text = '', missedCalls = null, lang = 'hi-IN' } = 
 
   const timed = parts.filter((p) => p.durationMin != null);
   const durationMin = timed.length ? timed.reduce((a, p) => a + p.durationMin, 0) : null;
-  const rainMm = timed.length && timed.every((p) => p.intensity)
-    ? round1(timed.reduce((a, p) => a + (p.durationMin / 60) * RATE[p.intensity], 0))
-    : main ? round1(0.5 * RATE[main]) : null;            // no duration yet: assume 30 min, mark provisional
-  const provisional = !timed.length;
+  // A measured amount the farmer says beats any estimate from duration x intensity.
+  const amount = amountOf(segments);
+  const rainMm = amount ? amount.mm
+    : timed.length && timed.every((p) => p.intensity)
+      ? round1(timed.reduce((a, p) => a + (p.durationMin / 60) * RATE[p.intensity], 0))
+      : main ? round1(0.5 * RATE[main]) : null;            // no duration yet: assume 30 min, mark provisional
+  const provisional = !amount && !timed.length;
 
-  const { soilClass, soilDepthCm } = soilOf(t);
+  const { soilClass, soilDepthCm } = soilOf(amount ? t.replace(amount.match, ' ') : t);
   const waterlogging = waterloggingOf(segments);
 
   const confidence = round2(
-    (durationMin != null ? 0.3 : 0) +
-    (parts.some((p) => p.intensity) ? 0.3 : callIntensity ? 0.15 : 0) +
+    (durationMin != null || amount ? 0.3 : 0) +
+    (parts.some((p) => p.intensity) || amount ? 0.3 : callIntensity ? 0.15 : 0) +
     (soilClass ? 0.2 : 0) +
     (waterlogging != null ? 0.2 : 0));
 
   const report = {
-    durationMin, intensity: main, rainMm, provisional, soilClass, soilDepthCm, waterlogging,
+    durationMin, intensity: main, rainMm, amountSaid: amount?.said ?? null, provisional, soilClass, soilDepthCm, waterlogging,
     confidence, original: text, parts, source: 'rule-parser',
     flags: plausibilityFlags(rainMm, durationMin),
   };
@@ -125,7 +148,8 @@ const HI = {
   intensity: { light: 'halki', medium: 'theek-thaak', heavy: 'tez', downpour: 'moosladhaar' },
   duration(min) {
     return { 15: 'pandrah minute', 30: 'aadha ghanta', 45: 'paun ghanta', 60: 'ek ghanta', 75: 'sava ghanta',
-      90: 'dedh ghanta', 120: 'do ghante', 150: 'dhai ghante', 180: 'teen ghante', 360: 'poori raat' }[min] ?? `${min} minute`;
+      90: 'dedh ghanta', 120: 'do ghante', 150: 'dhai ghante', 180: 'teen ghante', 360: 'poori raat', 600: 'poora din' }[min]
+      ?? (min % 60 === 0 ? `${min / 60} ghante` : `${min} minute`);
   },
   soil(r) {
     if (r.soilClass === 'dry') return 'mitti sookhi';
@@ -139,7 +163,8 @@ const HI = {
 const EN = {
   intensity: { light: 'light', medium: 'moderate', heavy: 'heavy', downpour: 'very heavy' },
   duration(min) {
-    return { 30: 'half an hour', 60: 'one hour', 90: 'an hour and a half', 120: 'two hours', 360: 'all night' }[min] ?? `${min} minutes`;
+    return { 30: 'half an hour', 60: 'one hour', 90: 'an hour and a half', 120: 'two hours', 360: 'all night', 600: 'all day' }[min]
+      ?? (min % 60 === 0 ? `${min / 60} hours` : `${min} minutes`);
   },
   soil(r) {
     if (r.soilClass === 'dry') return 'soil dry';
@@ -153,6 +178,10 @@ const EN = {
 export function readBack(r, lang = 'hi-IN') {
   const L = lang.startsWith('en') ? EN : HI;
   const bits = [];
+  if (r.amountSaid) {
+    const mm = r.amountSaid.endsWith('inch') ? ` (${r.rainMm} mm)` : '';
+    bits.push(L === EN ? `${r.amountSaid}${mm} of rain` : `${r.amountSaid}${mm} baarish`);
+  }
   r.parts.forEach((p, i) => {
     const what = L === EN ? `${L.intensity[p.intensity] ?? ''} rain` : `${L.intensity[p.intensity] ?? ''} baarish`;
     const prefix = i ? (L === EN ? 'then ' : 'phir ') : '';
@@ -170,8 +199,8 @@ export function readBack(r, lang = 'hi-IN') {
 
 export function clarify(r, lang = 'hi-IN') {
   const en = lang.startsWith('en');
-  if (r.durationMin == null) return en ? 'How long did it rain? Less than an hour, or more?' : 'Baarish kitni der hui? Ek ghante se kam ya zyada?';
-  if (!r.intensity) return en ? 'Was it light, heavy, or a downpour?' : 'Halki thi, tez thi, ya moosladhaar?';
+  if (r.durationMin == null && !r.amountSaid) return en ? 'How long did it rain? Less than an hour, or more?' : 'Baarish kitni der hui? Ek ghante se kam ya zyada?';
+  if (!r.intensity && !r.amountSaid) return en ? 'Was it light, heavy, or a downpour?' : 'Halki thi, tez thi, ya moosladhaar?';
   if (!r.soilClass) return en ? 'How wet is the soil? About one hand-span deep?' : 'Mitti kitni geeli hai? Ek bitta?';
   return null;
 }
