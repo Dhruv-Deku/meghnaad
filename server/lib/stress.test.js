@@ -7,6 +7,7 @@ import { corpus } from '../scripts/stress/corpus.mjs';
 import { heldout } from '../scripts/stress/heldout.mjs';
 import { heldout2 } from '../scripts/stress/heldout2.mjs';
 import { heldout3 } from '../scripts/stress/heldout3.mjs';
+import { heldout4 } from '../scripts/stress/heldout4.mjs';
 
 test('a sample of the 55,000-sentence corpus sorts as expected', () => {
   const wrong = corpus().filter((_, i) => i % 20 === 0).filter((c) => {
@@ -18,7 +19,7 @@ test('a sample of the 55,000-sentence corpus sorts as expected', () => {
 });
 
 test('the held-out sets sort as expected', () => {
-  const wrong = [...heldout(), ...heldout2(), ...heldout3()].filter((h) => {
+  const wrong = [...heldout(), ...heldout2(), ...heldout3(), ...heldout4()].filter((h) => {
     const g = classify(h.text);
     const want = [].concat(h.expect?.intent ?? h.intent);
     return !want.includes(g.intent) || (h.expect?.question !== undefined && g.question !== h.expect.question);

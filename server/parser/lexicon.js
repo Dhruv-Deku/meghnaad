@@ -16,7 +16,7 @@ export const SCRIPT_MAP = {
   'અડધો': 'aadho', 'કલાક': 'kalak', 'મિનિટ': 'minute', 'એક': 'ek', 'બે': 'be', 'દોઢ': 'dodh', 'અઢી': 'adhi',
   'ધોધમાર': 'dhodhmar', 'જોરદાર': 'jordar', 'ભારે': 'bhare', 'હળવો': 'halvo', 'ઝરમર': 'jharmar', 'વરસાદ': 'varsad',
   'પછી': 'pachhi', 'વેંત': 'vent', 'માટી': 'mati', 'ભીની': 'bhini', 'કોરી': 'kori', 'પાણી': 'paani',
-  'ભરાયું': 'bharayu', 'નથી': 'nathi', 'ખેતર': 'khetar',
+  'ભરાયું': 'bharayu', 'ભરાઈ': 'bharai', 'ભરાઇ': 'bharai', 'નથી': 'nathi', 'ખેતર': 'khetar',
   'રાત': 'raat', 'સવાર': 'savar', 'આખી': 'aakhi', 'ગોઠણ': 'ghutne', 'ઘૂંટણ': 'ghutne', 'ઘુંટણ': 'ghutne', 'આખો': 'aakho', 'દિવસ': 'divas', 'ઇંચ': 'inch', 'ઈંચ': 'inch', 'મીમી': 'mm', 'વાગ્યે': 'vagye', 'થી': 'thi', 'થોડો': 'thodo', 'વધારે': 'vadhare',
 };
 
@@ -52,7 +52,7 @@ export const SEGMENT_SPLIT = /\b(?:phir|fir|then|pachhi|pachi|uske baad|baad mei
 export const NEGATION = /\b(nahi|nahin|nai|na|nathi|no|not|didn't|didnt|nope)\b/;
 export const WATER = /\b(paani|pani|water|jal)\b/;
 export const STANDING = /\b(bhar\w*|ruk\w*|jam\w*|khada|khadu|standing|stood|logged|waterlogged)\b/;
-export const DEEP_WATER = /\b(takhn\w*|ghutn\w*|ghunt\w*|ankle|knee|waterlogged)\b/;
+export const DEEP_WATER = /\b(takhn\w*|ghutn\w*|ghunt\w*|goothan|gothan|ghoothan|ankle|knee|waterlogged)\b/;
 // "khet bhar gaya" / "khetar bharayu" / "field flooded": the field itself filled up, no water word needed.
 export const FIELD_FULL = /\b(khet|khetar|field|farm)\w* (\w+ )?(bhar\w*|flood\w*|doob\w*|dub\w*)\b|\b(paani|pani) (paani|pani)\b/;
 
