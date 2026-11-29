@@ -1,7 +1,7 @@
 // The console's Data desk: every number MEGHNAAD holds about a district, drawn. One district at a time
 // (the farmer's by default), then all of India, the day's reports, and a 3D view of the neighbourhood.
 // Colour keeps its meaning: rain blue, dry amber, heat and lightning red, satellite violet.
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getDistrictsCached } from './api.js';
 import { DISTRICT_LAYERS, DEFAULT_LAYER, layerById, formatValue, normName, yearWithData } from './mapLayers.js';
 import {
@@ -32,9 +32,26 @@ function useTip() {
   return [tip, show, () => setTip(null)];
 }
 
-function Plot({ tip, children }) {
+/**
+ * The plot's real width in CSS pixels. Charts lay themselves out in that width (viewBox = pixels), so text and
+ * marks stay their true size on a phone instead of shrinking with the drawing.
+ */
+function useWidth(initial) {
+  const ref = useRef(null);
+  const [w, setW] = useState(initial);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(200, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w];
+}
+
+function Plot({ tip, boxRef, children }) {
   return (
-    <div className="viz-plot" onPointerLeave={tip?.hide}>
+    <div className="viz-plot" ref={boxRef} onPointerLeave={tip?.hide}>
       {children}
       {tip?.tip && (
         <div className={`viz-tip${tip.tip.flip ? ' is-flip' : ''}`} style={{ left: tip.tip.x, top: tip.tip.y }} role="status">
@@ -80,17 +97,20 @@ const Empty = ({ children }) => <p className="viz-empty">{children}</p>;
 /** The main chart: every monsoon since 1996 against the normal, the scenario's year marked. */
 function YearBars({ rec, year }) {
   const [tip, show, hide] = useTip();
+  const [box, pw] = useWidth(752);
   const s = yearSeries(rec);
   if (!s.length) return <Empty>No yearly monsoon totals for this district.</Empty>;
-  const W = 640; const H = 132;
+  const W = pw - 136; const H = pw < 480 ? 112 : 132;
+  const every = W < 360 ? 10 : 5;
+  const gapBars = Math.ceil(36 / (W / s.length)); // a year label needs about 36 px clear of the first and last
   const normal = rec.jjasNormalMm;
   const max = niceMax(Math.max(...s.map((d) => d.mm), normal ?? 0));
   const bw = W / s.length;
   const y = (v) => H - (v / max) * H;
   const key = s.some((d) => d.year === year) ? year : s[s.length - 1].year;
   return (
-    <Plot tip={{ tip, hide }}>
-      <svg viewBox={`-40 -8 ${W + 112} ${H + 30}`} className="viz-svg" role="img"
+    <Plot tip={{ tip, hide }} boxRef={box}>
+      <svg viewBox={`-40 -8 ${W + 136} ${H + 30}`} className="viz-svg" role="img"
         aria-label={`Monsoon rain in ${rec.district} each year from ${s[0].year} to ${s[s.length - 1].year}; normal ${normal} mm.`}>
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
@@ -111,7 +131,7 @@ function YearBars({ rec, year }) {
             <text x={W + 6} y={y(normal) + 4}>Normal {normal} mm</text>
           </g>
         )}
-        {s.filter((d, i) => i === 0 || i === s.length - 1 || d.year % 5 === 0).map((d) => (
+        {s.filter((d, i) => i === 0 || i === s.length - 1 || (d.year % every === 0 && i >= gapBars && i <= s.length - 1 - gapBars)).map((d) => (
           <text key={d.year} className="viz-axis" x={s.indexOf(d) * bw + bw / 2} y={H + 16} textAnchor="middle">{d.year}</text>
         ))}
         <text className="viz-label" x={s.findIndex((d) => d.year === key) * bw + bw / 2} y={y(s.find((d) => d.year === key).mm) - 6} textAnchor="middle">{key}</text>
@@ -124,17 +144,18 @@ function YearBars({ rec, year }) {
 function GaugeSat({ rec }) {
   const [tip, show, hide] = useTip();
   const [at, setAt] = useState(null);
+  const [box, pw] = useWidth(404);
   const s = gaugeSatSeries(rec);
   if (s.length < 2) return <Empty>No satellite comparison for this district.</Empty>;
-  const W = 300; const H = 112;
+  const W = pw - 116; const H = 112;
   const max = niceMax(Math.max(...s.flatMap((d) => [d.imd ?? 0, d.imerg ?? 0])));
   const x = (i) => (i / (s.length - 1)) * W;
   const y = (v) => H - (v / max) * H;
   const path = (k) => s.map((d, i) => (d[k] == null ? null : `${x(i)},${y(d[k])}`)).filter(Boolean).join(' L');
   const last = s[s.length - 1];
   return (
-    <Plot tip={{ tip, hide }}>
-      <svg viewBox={`-34 -8 ${W + 104} ${H + 28}`} className="viz-svg" role="img" aria-label={`Monsoon rain measured by IMD gauges and by NASA's satellite, ${s[0].year} to ${last.year}.`}
+    <Plot tip={{ tip, hide }} boxRef={box}>
+      <svg viewBox={`-34 -8 ${W + 116} ${H + 28}`} className="viz-svg" role="img" aria-label={`Monsoon rain measured by IMD gauges and by NASA's satellite, ${s[0].year} to ${last.year}.`}
         onPointerLeave={() => setAt(null)}>
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
@@ -210,12 +231,13 @@ function RainDonut({ rec }) {
 /** Twelve months of normal rain; the wettest month carries the colour. */
 function MonthBars({ rec }) {
   const [tip, show, hide] = useTip();
+  const [box, pw] = useWidth(276);
   const m = rec?.monthlyNormalMm;
   if (!Array.isArray(m)) return <Empty>No monthly normals.</Empty>;
-  const W = 240; const H = 96; const max = niceMax(Math.max(...m));
+  const W = pw - 36; const H = 96; const max = niceMax(Math.max(...m));
   const bw = W / 12; const wettest = m.indexOf(Math.max(...m));
   return (
-    <Plot tip={{ tip, hide }}>
+    <Plot tip={{ tip, hide }} boxRef={box}>
       <svg viewBox={`-30 -8 ${W + 36} ${H + 26}`} className="viz-svg" role="img" aria-label={`Normal rain by month in ${rec.district}; wettest ${MONTHS[wettest]}, ${m[wettest]} mm.`}>
         {[0, 1].map((f) => (
           <g key={f}><line className="viz-grid" x1={0} x2={W} y1={H - f * H} y2={H - f * H} /><text className="viz-axis" x={-6} y={H - f * H + 4} textAnchor="end">{f * max}</text></g>
@@ -235,17 +257,18 @@ function MonthBars({ rec }) {
 /** Day highs and night lows by month: one measure, one axis, the range between them shaded. */
 function TempBand({ rec }) {
   const [tip, show, hide] = useTip();
+  const [box, pw] = useWidth(316);
   const hi = rec?.temperature?.tmaxNormalC; const lo = rec?.temperature?.tminNormalC;
   if (!Array.isArray(hi) || !Array.isArray(lo)) return <Empty>No temperature normals.</Empty>;
-  const W = 240; const H = 96;
+  const W = pw - 104; const H = 96;
   const min = Math.floor(Math.min(...lo) / 5) * 5; const max = Math.ceil(Math.max(...hi) / 5) * 5;
   const x = (i) => (i / 11) * W; const y = (v) => H - ((v - min) / (max - min)) * H;
   const line = (a) => a.map((v, i) => `${x(i)},${y(v)}`).join(' L');
   const band = `M${line(hi)} L${[...lo].reverse().map((v, i) => `${x(11 - i)},${y(v)}`).join(' L')} Z`;
   const hot = hi.indexOf(Math.max(...hi));
   return (
-    <Plot tip={{ tip, hide }}>
-      <svg viewBox={`-30 -14 ${W + 76} ${H + 32}`} className="viz-svg" role="img" aria-label={`Normal day highs and night lows in ${rec.district}; hottest ${MONTHS[hot]} at ${hi[hot]} °C.`}>
+    <Plot tip={{ tip, hide }} boxRef={box}>
+      <svg viewBox={`-30 -14 ${W + 104} ${H + 32}`} className="viz-svg" role="img" aria-label={`Normal day highs and night lows in ${rec.district}; hottest ${MONTHS[hot]} at ${hi[hot]} °C.`}>
         {[min, (min + max) / 2, max].map((v) => (
           <g key={v}><line className="viz-grid" x1={0} x2={W} y1={y(v)} y2={y(v)} /><text className="viz-axis" x={-6} y={y(v) + 4} textAnchor="end">{v}°</text></g>
         ))}
@@ -357,14 +380,15 @@ function RankBars({ data, layer, mine }) {
 
 function Histogram({ values, mineV, layer }) {
   const [tip, show, hide] = useTip();
+  const [box, pw] = useWidth(316);
   const bins = histogram(values, 18);
   if (!bins.length) return <Empty>No values.</Empty>;
-  const W = 300; const H = 96; const max = Math.max(...bins.map((b) => b.count));
+  const W = pw - 16; const H = 96; const max = Math.max(...bins.map((b) => b.count));
   const lo = bins[0].lo; const hi = bins[bins.length - 1].hi;
   const x = (v) => ((v - lo) / (hi - lo)) * W;
   const med = median(values);
   return (
-    <Plot tip={{ tip, hide }}>
+    <Plot tip={{ tip, hide }} boxRef={box}>
       <svg viewBox={`-8 -14 ${W + 16} ${H + 34}`} className="viz-svg" role="img" aria-label={`How ${values.length} districts spread on ${layer.label}; median ${formatValue(layer, med)}.`}>
         <line className="viz-grid" x1={0} x2={W} y1={H} y2={H} />
         {bins.map((b) => {
@@ -388,14 +412,15 @@ function Histogram({ values, mineV, layer }) {
 /** Every district: how much its monsoon swings (x) against how often sowing rain turns false (y). */
 function Scatter({ districts, mine }) {
   const [tip, show, hide] = useTip();
+  const [box, pw] = useWidth(344);
   const pts = districts.filter((d) => d.jjasCvPct != null && d.severePct30y != null);
   if (pts.length < 3) return <Empty>Needs the all-India table from the server.</Empty>;
-  const W = 300; const H = 150;
+  const W = pw - 44; const H = pw < 400 ? 132 : 150;
   const xMax = niceMax(Math.max(...pts.map((d) => d.jjasCvPct))); const yMax = niceMax(Math.max(...pts.map((d) => d.severePct30y)));
   const x = (v) => (v / xMax) * W; const y = (v) => H - (v / yMax) * H;
   const me = pts.find((d) => normName(d.district) === normName(mine));
   return (
-    <Plot tip={{ tip, hide }}>
+    <Plot tip={{ tip, hide }} boxRef={box}>
       <svg viewBox={`-34 -10 ${W + 44} ${H + 40}`} className="viz-svg" role="img" aria-label={`${pts.length} districts: monsoon variability against severe false starts.`}>
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
@@ -454,6 +479,7 @@ function IndiaView({ districts, layerId, onLayer, year, mine }) {
 
 function ReportsView({ reports }) {
   const [tip, show, hide] = useTip();
+  const [box, pw] = useWidth(320);
   const kinds = reportKinds(reports);
   const total = reports.length;
   const rain = [...reports].filter((r) => r.rainMm != null).sort((a, b) => b.rainMm - a.rainMm).slice(0, 12);
@@ -464,7 +490,7 @@ function ReportsView({ reports }) {
     { k: 'simulated', label: 'Simulated', n: kinds.simulated },
     { k: 'flagged', label: 'Flagged as fake', n: kinds.flagged },
   ];
-  const W = 300;
+  const W = pw - 20;
   return (
     <div className="viz-grid-reports">
       <Figure title={`${total} rain reports`} sub="By kind" cols={['Kind', 'Reports']} rows={parts.map((p) => [p.label, p.n])}>
@@ -488,7 +514,7 @@ function ReportsView({ reports }) {
         </ol>
       </Figure>
       <Figure title="How far MEGHNAAD trusts each report" sub="Below 0.3 a report is flagged" source="Crowd agent">
-        <Plot tip={{ tip, hide }}>
+        <Plot tip={{ tip, hide }} boxRef={box}>
           <svg viewBox={`-10 -14 ${W + 20} 64`} className="viz-svg" role="img" aria-label={`Trust of ${total} reports from 0 to 1.`}>
             <rect className="viz-zone" x={0} y={0} width={W * 0.3} height={28} />
             <text className="viz-axis" x={4} y={-4}>Flagged</text>

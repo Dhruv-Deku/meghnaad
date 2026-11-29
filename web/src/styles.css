@@ -660,7 +660,8 @@ button.scroll-cue:hover { color: var(--ink); }
 @media (max-width: 1100px), (max-height: 639px) {
   .desk { display: flex; flex-direction: column; height: auto; min-height: 0; overflow: visible; }
   .desk-bar { flex-wrap: wrap; padding: 8px 16px; }
-  .desk-tools { margin-left: 0; flex-wrap: wrap; }
+  .desk-tools { margin-left: 0; flex: 1 1 100%; flex-wrap: wrap; min-width: 0; }
+  .pipeline { flex: 1 1 100%; }
   .desk-phone { order: 1; padding: 16px; }
   .desk-centre { order: 2; border: none; border-top: 1px solid var(--rule); }
   .desk-map { flex: none; height: 60svh; }
@@ -1201,7 +1202,10 @@ button.scroll-cue:hover { color: var(--ink); }
   --viz-heat: #f06a5d; --viz-heat-band: rgba(240, 106, 93, 0.14); --viz-cool: #bdbcb2;
 }
 .dd { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.dd-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--rule); }
+.dd-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 12px; border-bottom: 1px solid var(--rule); }
+.dd-tabs { overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.dd-pick { min-width: 0; max-width: 100%; }
+.dd-pick select { max-width: 100%; }
 .dd-tabs { display: flex; }
 .dd-tabs button {
   min-height: 40px; padding: 0 14px; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
@@ -1363,15 +1367,40 @@ button.scroll-cue:hover { color: var(--ink); }
 }
 .map-3d[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
-@media (max-width: 1360px) {
+/* The grids follow the desk's own width (a container), not the screen's: the same desk fits a laptop sheet,
+   a tablet column and a phone. */
+.dd { container-type: inline-size; container-name: desk; }
+@container desk (max-width: 700px) {
   .viz-grid-district > :nth-child(n + 4) { grid-column: span 3; }
   .viz-grid-district > :nth-child(6) { grid-column: 1 / -1; }
 }
-@media (max-width: 760px) {
+@container desk (max-width: 520px) {
   .viz-grid-district > *, .viz-grid-district > :nth-child(n) { grid-column: 1 / -1; }
   .viz-grid-india, .viz-grid-reports { grid-template-columns: 1fr; }
   .viz-grid-india > .is-rank, .viz-grid-reports > :nth-child(2) { grid-row: auto; grid-column: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dd-panel, .rank-fill, .viz-table-box { animation: none !important; transition: none !important; }
+}
+
+/* Data desk on small screens: real-size text (charts draw in their own pixel width), rows that fit a phone */
+.dd, .dd-panel, .viz, .viz-plot { min-width: 0; max-width: 100%; }
+@media (max-width: 760px) {
+  .viz-axis, .viz-end, .viz-ref text { font-size: 11px; }
+  .rank-list li { grid-template-columns: 24px minmax(0, 1fr) minmax(40px, 0.8fr) 96px; }
+  .viz-grid-reports .rank-list li { grid-template-columns: minmax(0, 1fr) minmax(40px, 0.8fr) 64px; }
+  .rank-v { font-size: 11px; }
+  .viz-grid-india > .viz-controls { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .viz-controls label { flex-wrap: wrap; }
+  .viz-controls select { max-width: 100%; }
+  .viz-donut { flex-wrap: wrap; justify-content: center; }
+  .viz-parts { min-width: 180px; }
+  .dd-3d-map { flex-direction: column; align-items: flex-start; }
+  .bars3d { height: 360px; touch-action: none; }
+  .viz-table[open] .viz-table-box { right: auto; left: 0; max-width: calc(100vw - 48px); }
+  .desk-sheet { padding: 16px; }
+}
+
+@media (min-width: 1101px) and (min-height: 640px) {
+  .desk-sheet.sheet-data { right: calc(-1 * var(--sw)); border-right: none; box-shadow: -1px 0 0 var(--rule); }
 }
