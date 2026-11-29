@@ -10,7 +10,7 @@ export const SCRIPT_MAP = {
   'बहुत': 'bahut', 'बारिश': 'baarish', 'फिर': 'phir', 'बित्ता': 'bitta', 'बित्ते': 'bitte', 'मिट्टी': 'mitti',
   'गीली': 'geeli', 'सूखी': 'sookhi', 'कीचड़': 'keechad', 'पानी': 'paani', 'भरा': 'bhara', 'भर': 'bhar',
   'रुका': 'ruka', 'जमा': 'jama', 'नहीं': 'nahi', 'टखने': 'takhne', 'घुटने': 'ghutne', 'खेत': 'khet',
-  'रात': 'raat', 'सुबह': 'subah', 'सारी': 'saari', 'पूरी': 'poori', 'दिन': 'din', 'शाम': 'shaam',
+  'बूंदाबांदी': 'boondabaandi', 'बूँदाबाँदी': 'boondabaandi', 'रात': 'raat', 'सुबह': 'subah', 'सारी': 'saari', 'पूरी': 'poori', 'दिन': 'din', 'शाम': 'shaam',
   'मिमी': 'mm', 'मिलीमीटर': 'mm', 'इंच': 'inch', 'ज़्यादा': 'zyada', 'ज्यादा': 'zyada', 'थोड़ी': 'thodi', 'थोड़ा': 'thoda', 'बजे': 'baje', 'से': 'se',
   // Gujarati script
   'અડધો': 'aadho', 'કલાક': 'kalak', 'મિનિટ': 'minute', 'એક': 'ek', 'બે': 'be', 'દોઢ': 'dodh', 'અઢી': 'adhi',

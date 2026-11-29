@@ -14,7 +14,8 @@ const toNum = (w) => (/^\d/.test(w) ? parseFloat(w) : NUMBERS[w]);
 export function normalise(text) {
   let t = String(text ?? '');
   for (const [native, roman] of Object.entries(SCRIPT_MAP)) t = t.split(native).join(` ${roman} `);
-  return t.toLowerCase().replace(/[^\p{L}\p{N}\s,;.!?']/gu, ' ').replace(/\s+/g, ' ').trim();
+  // \p{M} keeps Devanagari and Gujarati vowel signs: "ठीक" stays one word, not "ठ क".
+  return t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s,;.!?']/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 
 function durationOf(seg) {
