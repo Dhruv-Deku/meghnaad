@@ -20,6 +20,11 @@ export function normalise(text) {
 
 function durationOf(seg) {
   let m;
+  // "2-3 ghante", "do teen ghante", "2 se 3 ghante": the middle of the range
+  if ((m = seg.match(new RegExp(`\\b${NUM}\\s*(?:-|se|ya|to|or|\\s)\\s*${NUM}\\s*(?:${HOUR_WORDS})\\b`)))) {
+    const a = toNum(m[1]), b = toNum(m[2]);
+    if (b > a && b - a <= 3) return Math.round(((a + b) / 2) * 60);
+  }
   if ((m = seg.match(new RegExp(`\\b(${Object.keys(FRACTION_HOURS).join('|')})\\s*(?:an\\s+)?(?:${HOUR_WORDS})\\b`)))) {
     return Math.round(FRACTION_HOURS[m[1]] * 60);
   }
@@ -39,15 +44,17 @@ function durationOf(seg) {
 }
 
 // "50 mm baarish", "2 inch varsad": the farmer's own measurement. Inches next to soil words are soil depth.
-const AMOUNT_MM = new RegExp(`\\b${NUM}\\s*(?:mm|millimet(?:er|re)s?)\\b`);
-const AMOUNT_IN = new RegExp(`\\b${NUM}\\s*(?:inch|inches|inchi)\\b`);
+const FRACTION = `(?:${Object.keys(FRACTION_HOURS).join('|')})`;
+const AMOUNT_MM = new RegExp(`\\b(${NUM.slice(1, -1)}|${FRACTION})\\s*(?:mm|millimet(?:er|re)s?)\\b`);
+const AMOUNT_IN = new RegExp(`\\b(${NUM.slice(1, -1)}|${FRACTION})\\s*(?:inch|inches|inchi)\\b`);
+const amountNum = (w) => FRACTION_HOURS[w] ?? toNum(w);           // "dhai inch" = 2.5, "aadha inch" = 0.5
 const SOIL_WORDS = /\b(mitti|mati|geeli|gili|bhini|bheegi|soil|wet|bitta|vent|damp)\b/;
 
 function amountOf(segments) {
   for (const seg of segments) {
     let m;
-    if ((m = seg.match(AMOUNT_MM))) return { mm: round1(toNum(m[1])), said: `${toNum(m[1])} mm`, match: m[0] };
-    if ((m = seg.match(AMOUNT_IN)) && !SOIL_WORDS.test(seg)) return { mm: round1(toNum(m[1]) * 25.4), said: `${toNum(m[1])} inch`, match: m[0] };
+    if ((m = seg.match(AMOUNT_MM))) return { mm: round1(amountNum(m[1])), said: `${amountNum(m[1])} mm`, match: m[0] };
+    if ((m = seg.match(AMOUNT_IN)) && !SOIL_WORDS.test(seg)) return { mm: round1(amountNum(m[1]) * 25.4), said: `${amountNum(m[1])} inch`, match: m[0] };
   }
   return null;
 }

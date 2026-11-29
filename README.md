@@ -79,6 +79,11 @@ The frontend lives in `web/` (React + Vite). Data scripts in `server/scripts/` r
 file from the original public sources; `backtest.py`, `backtest-soil.py`, `check-satellite.py` and
 `benchmark-stt.py` reproduce the accuracy numbers.
 
+`server/scripts/stress/` tests the understanding at scale: 54,954 generated farmer sentences (Hinglish, Hindi
+and Gujarati script, Roman Gujarati, English; openers, endings, spellings), three hand-written held-out sets
+(324 sentences; the last scored 79.8% before any fix, 100% after), 110,000 full answers, 30,922 rain reports,
+240 Megh Sabhas and 20,000 random conversations (`node server/scripts/stress/run.mjs`, `answers.mjs`, `turns.mjs`).
+
 ## Data sources and credits
 
 - **IMD** 0.25° daily gridded rainfall, 1901–2025 (Pai et al. 2014), India Meteorological Department

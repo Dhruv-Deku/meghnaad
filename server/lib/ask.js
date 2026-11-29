@@ -228,13 +228,49 @@ export async function placeIn(text) {
   return null;
 }
 
+// ---------- spelling ----------
+// Typed and misheard spellings of the words everything turns on: "barrish", "baris", "baa rish", "mosam kesa he",
+// "wether", "rian". A token one or two letters off a key word (or two tokens that join into one) is read as it.
+const KEY_WORDS = ['baarish', 'barish', 'barsaat', 'mausam', 'varsad', 'weather', 'rain', 'tomorrow', 'today', 'hogi', 'hoga', 'aayegi', 'kaisa', 'kaisi', 'kaise',
+  'moongfali', 'sinchai', 'buvai', 'chhidkav', 'monsoon', 'forecast', 'garmi', 'thand', 'hawa'];
+// Real words that sit near a key word and must stay as they are ("water" is not "weather").
+const PROTECT = new Set(['water', 'waters', 'wheat', 'what', 'when', 'whom', 'rani', 'raat', 'raise', 'train', 'brain', 'again', 'gain', 'main', 'bari', 'bara',
+  'barsi', 'barsa', 'baras', 'mausi', 'mosambi', 'today', 'toddy', 'thanda', 'hawai', 'garmin', 'kaise', 'kaisa', 'kaisi', 'hogya', 'hoga', 'rains', 'rainy']);
+const SPELL = { rian: 'rain', rainn: 'rain', he: 'hai', h: 'hai', hy: 'hai', kesa: 'kaisa', kesi: 'kaisi', kese: 'kaise', kya: 'kya', kia: 'kya', kl: 'kal', aj: 'aaj', wether: 'weather', whether: 'weather' };
+function editDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] !== b[j - 1])));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+const KNOWN = new Set(KEY_WORDS);
+export function spellFix(t) {
+  const w = t.split(' ');
+  const out = [];
+  for (let i = 0; i < w.length; i++) {
+    const joined = w[i] + (w[i + 1] ?? '');
+    if (w[i + 1] && !KNOWN.has(w[i]) && KNOWN.has(joined)) { out.push(joined); i += 1; continue; }   // "baa rish", "ho gi"
+    if (SPELL[w[i]]) { out.push(SPELL[w[i]]); continue; }
+    if (w[i].length >= 4 && /^[a-z]+$/.test(w[i]) && !KNOWN.has(w[i]) && !PROTECT.has(w[i])) {
+      const near = KEY_WORDS.find((k) => k[0] === w[i][0] && editDistance(w[i], k) <= (k.length >= 7 && w[i].length >= 6 ? 2 : 1));
+      if (near) { out.push(near); continue; }
+    }
+    out.push(w[i]);
+  }
+  return out.join(' ');
+}
+
 /**
  * The farmer's sentence sorted by the word rules: { intent, subtype?, when?, crop?, question?, otherCrop?, sure }.
  * `ctx` is the previous answer's context, so a bare follow-up ("aur kal?", "aur gehun?") continues it.
  */
 export function classify(text, ctx = null) {
   const raw = String(text ?? '').normalize('NFC').toLowerCase();
-  const t = normalise(raw);
+  const t = spellFix(normalise(raw));
   const words = t.split(/\s+/).filter(Boolean);
   if (!words.length) return { intent: 'done', sure: true };
   const isFuture = hit(R.future, t, raw);
@@ -321,6 +357,8 @@ export function classify(text, ctx = null) {
   }
 
   if (hit(R.about, t, raw)) return { intent: 'about', sure: true };
+  // A bare "mausam?" or "baarish?": today's weather.
+  if (words.length <= 2 && weather) return { intent: 'forecast', subtype: hit(R.rainWord, t, raw) ? 'rain' : 'general', when: 'today', sure: true };
   if (words.length <= 4 && hit(R.done, t, raw)) return { intent: 'done', sure: true };
   if (words.length <= 8 && /\b(baad mein baat|phir baat kar\w*|phir milte|phir milenge|alvida|bye|talk later|aavjo|aavajo)\b/.test(t)) return { intent: 'done', sure: true };
   if (words.length <= 5 && hit(R.greet, t, raw)) return { intent: 'greet', sure: true };
