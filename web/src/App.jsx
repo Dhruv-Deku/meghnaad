@@ -302,6 +302,12 @@ export default function App() {
   }, []);
 
   const onConfirmed = useCallback((report) => { setAsked(null); setConfirmed(report); }, []);
+  // A new chat on the phone: the last answer belongs to the last conversation.
+  const onChatStart = useCallback(() => {
+    setConfirmed(null);
+    setAsked(null);
+    setAdviceDone(false);
+  }, []);
   const onAsk = useCallback((d) => {
     setAsked({ crop: d.crop, question: d.question });
     setAdviceDone(false);
@@ -581,7 +587,7 @@ export default function App() {
             </div>
 
             {createPortal(
-              <CallScreen key={scenario.id} date={scenario.date} onReport={onReport} onConfirmed={onConfirmed} onAsk={onAsk} onToast={toast} onCaption={onCaption} onPhase={setCallPhase} demo={demo?.kind === 'jeera' ? null : demo} />,
+              <CallScreen key={scenario.id} date={scenario.date} onReport={onReport} onConfirmed={onConfirmed} onAsk={onAsk} onStart={onChatStart} onToast={toast} onCaption={onCaption} onPhase={setCallPhase} demo={demo?.kind === 'jeera' ? null : demo} />,
               phoneHost,
             )}
             {(() => {

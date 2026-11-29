@@ -114,7 +114,7 @@ export default function ReportCard({ current, farmer, collapsible = false }) {
       <h3 id="report-title" className="report-title">
         {r ? (current.provisional ? 'From the missed calls' : 'What the words became') : 'The report'}
       </h3>
-      {!r && <p className="report-empty">Nothing yet. A raindrop lands on the map and the report fills in here as soon as the farmer gives a missed call.</p>}
+      {!r && <p className="report-empty">Nothing yet. A raindrop lands on the map and the report fills in here as soon as the farmer tells MEGHNAAD about the rain.</p>}
       {r && (
         <>
           {r.original && <p className="report-heard" lang="hi">“{r.original}”</p>}

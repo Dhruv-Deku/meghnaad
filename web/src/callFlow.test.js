@@ -105,26 +105,37 @@ describe('callReducer', () => {
     expect(s.turn).toBe(turn + 1);
   });
 
-  it('two listen failures bring up the keypad', () => {
+  it('two listen failures switch the chat to typing, on the same question', () => {
     let s = run(toQ3.slice(0, 2));
+    expect(s.voice).toBe(true);                  // a call (Run Demo) listens after each line
     s = callReducer(s, { type: 'LISTEN_FAILED' });
-    expect(s.phase).toBe('open')   // the first question is the open one;
+    expect([s.phase, s.voice]).toEqual(['open', true]);
     s = callReducer(s, { type: 'LISTEN_FAILED' });
-    expect(s.phase).toBe('keypad');
+    expect([s.phase, s.voice]).toEqual(['open', false]);
   });
 
-  it('a fatal listen failure (no SpeechRecognition) goes straight to the keypad', () => {
+  it('a fatal listen failure (no SpeechRecognition) switches to typing at once', () => {
     const s = run([...toQ3.slice(0, 2), { type: 'LISTEN_FAILED', fatal: true }]);
-    expect(s.phase).toBe('keypad');
+    expect([s.phase, s.voice]).toEqual(['open', false]);
   });
 
-  it('keypad press submits the intensity as missedCalls', () => {
-    let s = run([...toQ3.slice(0, 2), { type: 'LISTEN_FAILED', fatal: true }]);
-    s = callReducer(s, { type: 'KEYPAD', count: 3 });
-    expect(s.phase).toBe('submitting');
-    expect(s.submit).toEqual({ farmerId: 'ramesh', missedCalls: 3, lang: 'hi-IN' });
-    s = callReducer(s, { type: 'REPORT_RESULT', report, readBack: 'Sahi hai?', clarify: null });
-    expect(s.phase).toBe('confirmed');
+  it('a typed first message starts a chat straight away: no missed call, no fixed questions', () => {
+    const s = run([{ type: 'START_CHAT', text: 'kal baarish hogi kya?' }]);
+    expect([s.phase, s.voice, s.missedCalls]).toEqual(['routing', false, null]);
+    expect(s.ask.text).toBe('kal baarish hogi kya?');
+  });
+
+  it('a spoken first message keeps listening after MEGHNAAD answers', () => {
+    const s = run([{ type: 'START_CHAT', text: 'ole gire', voice: true },
+      { type: 'ASK_RESULT', result: { intent: 'event', speech: { text: 'Likh liya.' } } }]);
+    expect([s.phase, s.voice]).toEqual(['answer', true]);
+  });
+
+  it('a new message after the advice starts a fresh chat', () => {
+    const done = run([{ type: 'START_CHAT', text: 'kal baarish hogi kya?' }, { type: 'ASK_RESULT', result: { intent: 'done' } }]);
+    expect(done.phase).toBe('bye');
+    const again = callReducer(done, { type: 'START_CHAT', text: 'gehun mein sinchai karun?' });
+    expect([again.phase, again.askSeq, again.ask.text]).toEqual(['routing', 2, 'gehun mein sinchai karun?']);
   });
 
   it('one silence repeats the question, a second ends politely with the report kept', () => {

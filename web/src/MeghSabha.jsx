@@ -264,11 +264,10 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
       <p className="panel-sub">The council of the clouds weighs every source, then decides.</p>
       {!report && (
         <div className="sabha-empty">
-          <p>The council meets once a report is confirmed.</p>
+          <p>The council meets once the farmer reports rain or asks what to do.</p>
           <ol>
-            <li>Press <kbd>2</kbd> on the phone for a heavy-rain missed call.</li>
-            <li>Answer with <kbd>Enter</kbd>, then speak or type each answer.</li>
-            <li>Say “haan” to the read-back.</li>
+            <li>On the phone, type or speak anything: “do ghante tez baarish hui”, “gehun mein sinchai karun?”, “ole gire”.</li>
+            <li>Say “haan” when MEGHNAAD reads a rain report back.</li>
           </ol>
           {(onDemo || onJeeraDemo) && (
             <div className="sabha-demos">

@@ -12,22 +12,18 @@ const savedLang = () => {
   try { return localStorage.getItem(LANG_KEY) || FARMER.lang; } catch { return FARMER.lang; }
 };
 
-// The handset's keys. 1/2/3 are the missed-call keys (and the keypad fallback); the rest are the phone.
-const RAIN_KEYS = {
-  1: { hi: 'halki', en: 'light' },
-  2: { hi: 'tez', en: 'heavy' },
-  3: { hi: 'moosladhaar', en: 'downpour' },
-};
-
-const IN_CALL = new Set(['open', 'routing', 'answer', 'asking', 'clarify', 'readBack', 'whichPart', 'submitting', 'keypad']);
+const IN_CALL = new Set(['open', 'routing', 'answer', 'asking', 'clarify', 'readBack', 'whichPart', 'submitting']);
+// A new chat can start from any quiet phone.
+const CAN_START = new Set(['idle', 'confirmed', 'ended', 'error', 'deciding', 'bye']);
 
 /**
- * The phone call. With `demo` = { id, listen }, Run Demo drives it: the scripted listen stands in for
- * the mic, the call starts itself, and every API call falls back to mocks so it can never fail.
+ * The farmer's phone: a plain chat. Type or speak anything; MEGHNAAD answers (aloud too). With `demo` =
+ * { id, listen }, Run Demo drives it as a call: the scripted listen stands in for the mic, the call starts
+ * itself, and every API call falls back to mocks so it can never fail.
  */
 const LANG_NAMES = { 'hi-IN': 'Hindi', 'gu-IN': 'Gujarati', 'en-IN': 'English' };
 
-export default function CallScreen({ date, onReport, onConfirmed, onAsk, onToast, onCaption, onPhase, demo = null }) {
+export default function CallScreen({ date, onReport, onConfirmed, onAsk, onStart, onToast, onCaption, onPhase, demo = null }) {
   const [state, dispatch] = useReducer(callReducer, { farmerId: FARMER.id, lang: savedLang() }, initialCallState);
   const [bubbles, setBubbles] = useState([]); // { id, who: 'meghnaad' | 'farmer', text, lang }
   const [interim, setInterim] = useState('');
@@ -39,7 +35,6 @@ export default function CallScreen({ date, onReport, onConfirmed, onAsk, onToast
   const confirmedSeq = useRef(-1);
   const logRef = useRef(null);
   const listenCtrl = useRef(null);
-  const [typing, setTyping] = useState(false);
   // Set when the browser can't listen (no mic, no speech service): the call carries on by typing.
   const [voiceProblem, setVoiceProblem] = useState(null);
   const voiceProblemRef = useRef(null);
@@ -75,7 +70,7 @@ export default function CallScreen({ date, onReport, onConfirmed, onAsk, onToast
       if (cancelled || ctrl.signal.aborted) return; // answered by typing while MEGHNAAD spoke
       setSpeaking(false);
       if (!needsListen(state)) return;
-      if (voiceProblemRef.current) { setTyping(true); return; } // can't listen here: type the answer
+      if (!state.voice || voiceProblemRef.current) return; // a typed chat waits for the next message
       // Let MEGHNAAD's voice die away in the room before the microphone opens.
       await new Promise((r) => setTimeout(r, 300));
       if (cancelled || ctrl.signal.aborted) return;
@@ -98,7 +93,6 @@ export default function CallScreen({ date, onReport, onConfirmed, onAsk, onToast
             const why = friendlyError(err);
             voiceProblemRef.current = why;
             setVoiceProblem(why);
-            setTyping(true);
           } else {
             dispatch({ type: 'LISTEN_FAILED' });
           }
@@ -194,37 +188,74 @@ export default function CallScreen({ date, onReport, onConfirmed, onAsk, onToast
 
   const { phase } = state;
   const inCall = IN_CALL.has(phase);
-  const finished = phase === 'confirmed' || phase === 'ended' || phase === 'error' || phase === 'deciding' || phase === 'bye';
-  const rainKeysLive = phase === 'idle' || finished || phase === 'keypad';
+  const finished = CAN_START.has(phase) && phase !== 'idle';
+  const canStart = CAN_START.has(phase);
+  const busy = phase === 'routing' || phase === 'submitting';
 
-  const pressRainKey = (n) => {
-    if (phase === 'keypad') dispatch({ type: 'KEYPAD', count: n });
-    else if (phase === 'idle' || finished) missedCall(n);
-  };
   const pressGreen = () => { if (phase === 'ringing') dispatch({ type: 'ANSWER_CALL' }); };
   const pressRed = () => { if (phase === 'ringing' || inCall) hangUp(); };
   const canType = needsListen(state);
 
-  // Type instead of speaking: stops the microphone and hands the words to the call as if heard.
+  // The first message of a new chat, typed or spoken: no missed call and no fixed questions.
+  const startChat = (text, voice) => {
+    answeredRef.current = Date.now();
+    setBubbles([{ id: `f-start-${answeredRef.current}`, who: 'farmer', text, lang: state.lang, at: 0 }]);
+    onStart?.();
+    dispatch({ type: 'START_CHAT', text, voice });
+  };
+
+  // A message in the chat: starts a new chat, or answers MEGHNAAD's question.
+  const send = (text, voice) => {
+    if (!text) return;
+    if (canStart) { startChat(text, voice); return; }
+    if (!canType) return;
+    listenCtrl.current?.abort();
+    addBubble({ id: `f-${state.turn}`, who: 'farmer', text, lang: state.lang });
+    dispatch({ type: 'VOICE', on: voice });
+    dispatch({ type: 'HEARD', text });
+  };
+
   const submitTyped = (e) => {
     e.preventDefault();
     const text = typed.trim();
-    if (!text || !canType) return;
-    listenCtrl.current?.abort();
-    addBubble({ id: `f-${state.turn}`, who: 'farmer', text, lang: state.lang });
+    if (!text || busy) return;
     setTyped('');
-    dispatch({ type: 'HEARD', text });
+    send(text, false);
+  };
+
+  // The mic: hear one message now (and keep listening after MEGHNAAD's next lines). Tap again to stop.
+  const micCtrl = useRef(null);
+  const tapMic = async () => {
+    if (listening) { listenCtrl.current?.abort(); micCtrl.current?.abort(); return; }
+    if (busy || !(canStart || canType)) return;
+    listenCtrl.current?.abort();
+    stopSpeaking();
+    const ctrl = new AbortController();
+    micCtrl.current = ctrl;
+    setListening(true);
+    setInterim('');
+    try {
+      const text = await listen(state.lang, { onInterim: setInterim, signal: ctrl.signal });
+      send(text, true);
+    } catch (err) {
+      if (err.code !== 'Aborted' && err.code !== 'Silence') {
+        const why = friendlyError(err);
+        if (err.fatal) { voiceProblemRef.current = why; setVoiceProblem(why); } else onToast?.(why);
+      }
+    } finally {
+      setListening(false);
+      setInterim('');
+    }
   };
 
   // The call clock starts when MEGHNAAD's call is answered.
   useEffect(() => {
-    if ((phase === 'open' || phase === 'asking') && answeredAt == null) {
+    if ((phase === 'open' || phase === 'routing' || phase === 'asking') && answeredAt == null) {
       answeredRef.current = Date.now();
       setAnsweredAt(answeredRef.current);
     }
     if (phase === 'idle' || phase === 'ringing') answeredRef.current = null;
     if (phase === 'idle' || phase === 'ringing') setAnsweredAt(null);
-    if (!IN_CALL.has(phase)) setTyping(false);
   }, [phase, answeredAt]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), inCall ? 1000 : 20000);
@@ -235,10 +266,9 @@ export default function CallScreen({ date, onReport, onConfirmed, onAsk, onToast
   useEffect(() => {
     const onKey = (e) => {
       if (e.defaultPrevented || isTypingTarget(e.target)) return;
-      const a = callKeyAction(e, { phase, rainKeysLive, inCall });
+      const a = callKeyAction(e, { phase, rainKeysLive: false, inCall });
       if (!a) return;
       e.preventDefault();
-      if (a.type === 'rain') pressRainKey(a.n);
       if (a.type === 'answer') pressGreen();
       if (a.type === 'hangup') pressRed();
     };
@@ -257,29 +287,9 @@ export default function CallScreen({ date, onReport, onConfirmed, onAsk, onToast
     phase === 'submitting' || phase === 'routing' ? 'Understanding…'
       : speaking ? 'MEGHNAAD is speaking'
         : listening ? 'Listening. Speak now.'
-          : phase === 'keypad' ? 'Press 1, 2 or 3'
-            : '';
+          : '';
 
   const clockNow = new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-  const dialPad = (
-    <div className={`ph-pad${phase === 'keypad' ? ' is-fallback' : ''}`}>
-      {[1, 2, 3].map((n) => (
-        <button
-          key={n}
-          type="button"
-          className="ph-key"
-          disabled={!rainKeysLive}
-          onClick={() => pressRainKey(n)}
-        >
-          {/* The visible text names the key ("2 tez"), so voice control finds it; the rain words follow for screen readers. */}
-          <span className="ph-key-num">{n}</span>{' '}
-          <span className="ph-key-word">{RAIN_KEYS[n].hi}</span>
-          <span className="sr-only">, {RAIN_KEYS[n].en} rain</span>
-        </button>
-      ))}
-    </div>
-  );
-
   return (
     <div className={`ph phase-${phase}`}>
       <div className="ph-status" aria-hidden="true">
@@ -335,8 +345,8 @@ export default function CallScreen({ date, onReport, onConfirmed, onAsk, onToast
           <div className="ph-body" ref={logRef} aria-live="polite">
             {phase === 'idle' && bubbles.length === 0 && (
               <div className="ph-idle">
-                <p className="ph-big">Baarish hui?</p>
-                <p>Give a missed call: 1 for light rain, 2 for heavy, 3 for a downpour. MEGHNAAD calls back.</p>
+                <p className="ph-big">Kya hua?</p>
+                <p>Tell MEGHNAAD anything, in your own words: the rain that fell, a question about sowing or the weather, or damage in the field. Type below, or tap the mic and speak.</p>
               </div>
             )}
             {bubbles.length > 0 && (
@@ -357,47 +367,51 @@ export default function CallScreen({ date, onReport, onConfirmed, onAsk, onToast
             )}
             {finished && (
               <p className={`screen-result${phase === 'error' ? ' is-error' : ''}`}>
-                {phase === 'confirmed' && 'Report confirmed. Press 1, 2 or 3 to report again.'}
-                {phase === 'ended' && 'Call ended. The missed-call report was kept.'}
-                {phase === 'deciding' && 'The Megh Sabha is answering. Press 1, 2 or 3 to report rain.'}
-                {phase === 'bye' && 'Call ended. Press 1, 2 or 3 to report rain.'}
+                {phase === 'confirmed' && 'Report confirmed. Write or speak again any time.'}
+                {phase === 'ended' && 'Chat ended. Write or speak again any time.'}
+                {phase === 'deciding' && 'The Megh Sabha is answering.'}
+                {phase === 'bye' && 'Chat ended. Write or speak again any time.'}
                 {phase === 'error' && state.error}
               </p>
             )}
           </div>
 
-          {inCall && (voiceProblem || voiceNote) && (
+          {phase !== 'ringing' && (voiceProblem || voiceNote) && (
             <div className="ph-voice-problem" role="alert">
               {voiceProblem && <p>{voiceProblem}</p>}
               {!voiceProblem && voiceNote && <p>{voiceNote}</p>}
               {voiceProblem && (
-                <button type="button" onClick={() => { voiceProblemRef.current = null; setVoiceProblem(null); setTyping(false); dispatch({ type: 'REASK' }); }}>
+                <button type="button" onClick={() => { voiceProblemRef.current = null; setVoiceProblem(null); dispatch({ type: 'VOICE', on: true }); dispatch({ type: 'REASK' }); }}>
                   Try the microphone again
                 </button>
               )}
             </div>
           )}
           {listening && <span className="listen-cap" style={{ animationDuration: `${LISTEN_CAP_MS}ms` }} aria-hidden="true" />}
-          {canType && (typing ? (
-            <form className="type-answer" onSubmit={submitTyped}>
-              <label className="sr-only" htmlFor="typed-answer">Your answer</label>
-              <input
-                id="typed-answer"
-                autoFocus
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                placeholder="Do ghante moosladhaar hui"
-                lang={state.lang}
-                autoComplete="off"
-              />
-              <button type="submit" disabled={!typed.trim()}>Send</button>
-            </form>
-          ) : (
-            <button type="button" className="type-toggle" onClick={() => setTyping(true)}>Type the answer instead</button>
-          ))}
+          <form className="type-answer chat-box" onSubmit={submitTyped}>
+            <label className="sr-only" htmlFor="typed-answer">Your message</label>
+            <input
+              id="typed-answer"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder={canStart ? 'Kuch bhi likhiye: baarish, sawaal, nuksaan' : 'Jawab likhiye'}
+              lang={state.lang}
+              autoComplete="off"
+            />
+            <button
+              type="button"
+              className={`chat-mic${listening ? ' is-listening' : ''}`}
+              onClick={tapMic}
+              disabled={busy || !(canStart || canType || listening)}
+              aria-label={listening ? 'Stop listening' : 'Speak'}
+              aria-pressed={listening}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12h-2Z" /></svg>
+            </button>
+            <button type="submit" disabled={!typed.trim() || busy || !(canStart || canType)}>Send</button>
+          </form>
 
-          {(rainKeysLive) && dialPad}
-          {inCall && phase !== 'keypad' && (
+          {inCall && (
             <div className="ph-callbar">
               <button type="button" className="ph-round is-decline" onClick={pressRed} aria-label="Hang up">
                 <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 9c-1.6 0-3.15.25-4.6.72v3.1a1 1 0 0 1-.56.9 11.5 11.5 0 0 0-2.66 1.85 1 1 0 0 1-1.41 0L.29 13.08a1 1 0 0 1 0-1.41A16.9 16.9 0 0 1 12 7c4.4 0 8.4 1.7 11.71 4.67a1 1 0 0 1 0 1.41l-2.48 2.49a1 1 0 0 1-1.41 0 11.3 11.3 0 0 0-2.67-1.85 1 1 0 0 1-.56-.9v-3.1A15 15 0 0 0 12 9Z" /></svg>

@@ -44,8 +44,7 @@ export function formatClock(ms) {
 }
 
 export const SHORTCUTS = [
-  ['1, 2, 3', 'Give a missed call (light, heavy, downpour), or answer the keypad'],
-  ['Enter', 'Answer when MEGHNAAD calls'],
+  ['Enter', 'Answer when MEGHNAAD calls (Run Demo)'],
   ['Esc', 'Hang up, or close an open sheet'],
   ['T', 'Open or close the Time Machine'],
   ['H', 'Open or close the thunder counter'],

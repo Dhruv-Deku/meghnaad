@@ -7,7 +7,8 @@ describe('consoleStage', () => {
     expect(consoleStage('idle')).toBe(-1);
     expect(consoleStage('ringing')).toBe(0);
     expect(consoleStage('asking')).toBe(1);
-    expect(consoleStage('keypad')).toBe(1);
+    expect(consoleStage('routing')).toBe(1);
+    expect(consoleStage('answer')).toBe(1);
     expect(consoleStage('submitting')).toBe(1);
     expect(consoleStage('readBack')).toBe(2);
     expect(consoleStage('whichPart')).toBe(2);

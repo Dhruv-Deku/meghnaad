@@ -9,8 +9,8 @@ const SOW_INDEX = 4;
 const DRY_FROM = 4;
 
 const CALL = [
-  { title: 'Missed call', body: <p>Ramesh rings three times and hangs up. Three rings mean a downpour, and a first raindrop lands on Chital.</p> },
-  { title: 'MEGHNAAD calls back', body: <blockquote lang="hi">Namaste Ramesh bhai, MEGHNAAD bol raha hoon. Baarish kitni der hui?</blockquote> },
+  { title: 'Ramesh just talks', body: <p>No menu, no buttons to learn. He opens MEGHNAAD and says what happened, or asks what he wants to know, by voice or text.</p> },
+  { title: 'MEGHNAAD listens', body: <blockquote lang="hi">Namaste Ramesh bhai, MEGHNAAD bol raha hoon. Bataiye, kya hua?</blockquote> },
   {
     title: 'Ramesh answers in his own words',
     body: (
@@ -109,8 +109,8 @@ export default function Home({ dark, webgl, onDemo }) {
         <div className="orbit-intro wrap">
           <h1 id="hero-title" data-reveal><span className="h-line">Satellites see clouds<span className="sr-only">.</span></span> <span className="h-line">MEGHNAAD hears the rain</span></h1>
           <p className="lede">
-            After rain, a farmer in Saurashtra gives a missed call. MEGHNAAD calls back, listens in Hindi or Gujarati,
-            and says whether to sow now or wait.
+            After rain, a farmer in Saurashtra just tells MEGHNAAD what happened, in Hindi or Gujarati, by voice or text.
+            MEGHNAAD listens and says whether to sow now or wait.
           </p>
           <div className="actions">
             <a className="btn btn-primary btn-lg" href="#/console">Try the call</a>

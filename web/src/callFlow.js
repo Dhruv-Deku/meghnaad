@@ -2,12 +2,14 @@
 // CallScreen.jsx speaks promptFor(state) every time `turn` changes, then listens if needsListen(state).
 // Every phase change that needs a new spoken line increments `turn`.
 //
-// idle → ringing (missed call) → open ("kya hua?") → routing (POST /api/ask) →
+// idle → (the farmer types or says anything: START_CHAT) → routing (POST /api/ask) →
+// (Run Demo still rings: ringing → open ("kya hua?") → routing)
 //   rain_report → asking the questions not yet answered → submitting → (clarify ↺) → readBack → confirmed
 //   decision    → deciding (the Megh Sabha answers for that crop and question)
 //   forecast, event, answer, handoff → answer (spoken, then "aur kuch?") → open again, or bye
-//                                         ↘ keypad (2 failures or no SpeechRecognition)   ↘ whichPart → asking (one part) → submitting
-// Two silences end the call politely; the missed-call report already sent is kept.
+//                                                                         ↘ whichPart → asking (one part) → submitting
+// `voice` decides whether MEGHNAAD listens after it speaks (spoken chat) or waits for typing. Two failed listens
+// switch to typing; two silences end the chat politely.
 
 // ---------- yes / no / which-part classification (Roman, Devanagari, Gujarati) ----------
 
@@ -81,12 +83,11 @@ const LINES = {
     open: ['Namaste Ramesh bhai, MEGHNAAD bol raha hoon. Bataiye, kya hua? Baarish kitni der hui, ya kuch aur poochna hai?', 'नमस्ते रमेश भाई, मेघनाद बोल रहा हूँ। बताइए, क्या हुआ? बारिश कितनी देर हुई, या कुछ और पूछना है?'],
     more: ['Aur kuch poochna hai?', 'और कुछ पूछना है?'],
     deciding: ['Achha. Megh Sabha se poochh raha hoon.', 'अच्छा। मेघ सभा से पूछ रहा हूँ।'],
-    bye: ['Theek hai Ramesh bhai, dhanyavaad. Baarish ho to missed call dijiye.', 'ठीक है रमेश भाई, धन्यवाद। बारिश हो तो मिस्ड कॉल दीजिए।'],
+    bye: ['Theek hai Ramesh bhai, dhanyavaad. Baarish ho to mujhe bataiye.', 'ठीक है रमेश भाई, धन्यवाद। बारिश हो तो मुझे बताइए।'],
     whichPart: ['Kya galat hai: der, kitni tez, ya mitti?', 'क्या गलत है: देर, कितनी तेज़, या मिट्टी?'],
-    keypad: ['Koi baat nahi. Button dabaiye: 1 halki, 2 tez, 3 moosladhaar.', 'कोई बात नहीं। बटन दबाइए: एक हल्की, दो तेज़, तीन मूसलाधार।'],
     confirmed: ['Dhanyavaad. Ab Megh Sabha se poochh raha hoon.', 'धन्यवाद। अब मेघ सभा से पूछ रहा हूँ।'],
-    ended: ['Koi baat nahi, Ramesh bhai. Aapki missed call ki report mil gayi. Dhanyavaad.', 'कोई बात नहीं, रमेश भाई। आपकी मिस्ड कॉल की रिपोर्ट मिल गई। धन्यवाद।'],
-    error: ['Maaf kijiye, abhi connection mein dikkat hai. Aapki missed call ki report rakh li hai.', 'माफ़ कीजिए, अभी कनेक्शन में दिक्कत है। आपकी मिस्ड कॉल की रिपोर्ट रख ली है।'],
+    ended: ['Koi baat nahi, Ramesh bhai. Jab chahein phir likhiye ya boliye. Dhanyavaad.', 'कोई बात नहीं, रमेश भाई। जब चाहें फिर लिखिए या बोलिए। धन्यवाद।'],
+    error: ['Maaf kijiye, abhi connection mein dikkat hai. Thodi der baad phir koshish kijiye.', 'माफ़ कीजिए, अभी कनेक्शन में दिक्कत है। थोड़ी देर बाद फिर कोशिश कीजिए।'],
   },
   'gu-IN': {
     q: [
@@ -98,12 +99,11 @@ const LINES = {
     open: ['નમસ્તે રમેશભાઈ, મેઘનાદ બોલું છું. બોલો, શું થયું? વરસાદ કેટલો સમય પડ્યો, કે બીજું કંઈ પૂછવું છે?'],
     more: ['બીજું કંઈ પૂછવું છે?'],
     deciding: ['સારું. મેઘ સભાને પૂછું છું.'],
-    bye: ['સારું રમેશભાઈ, આભાર. વરસાદ પડે તો મિસ્ડ કૉલ આપજો.'],
+    bye: ['સારું રમેશભાઈ, આભાર. વરસાદ પડે તો મને કહેજો.'],
     whichPart: ['શું ખોટું છે: સમય, જોર કે માટી?'],
-    keypad: ['કોઈ વાંધો નહીં. બટન દબાવો: 1 ધીમો, 2 જોરદાર, 3 મુશળધાર.'],
     confirmed: ['આભાર! હવે મેઘ સભાને પૂછું છું.'],
-    ended: ['કોઈ વાંધો નહીં, રમેશભાઈ. તમારી મિસ્ડ કૉલની રિપોર્ટ મળી ગઈ. આભાર!'],
-    error: ['માફ કરશો, હમણાં કનેક્શનમાં તકલીફ છે. તમારી મિસ્ડ કૉલની રિપોર્ટ રાખી છે.'],
+    ended: ['કોઈ વાંધો નહીં, રમેશભાઈ. જ્યારે ઈચ્છો ત્યારે ફરી લખો કે બોલો. આભાર!'],
+    error: ['માફ કરશો, હમણાં કનેક્શનમાં તકલીફ છે. થોડી વાર પછી ફરી પ્રયત્ન કરો.'],
   },
   'en-IN': {
     q: [
@@ -115,12 +115,11 @@ const LINES = {
     open: ['Namaste Ramesh, this is MEGHNAAD. Tell me, what happened? How long did it rain, or is there something else you want to ask?'],
     more: ['Anything else?'],
     deciding: ['Okay. Asking the Megh Sabha.'],
-    bye: ['Okay Ramesh, thank you. Give a missed call when it rains.'],
+    bye: ['Okay Ramesh, thank you. Tell me when it rains.'],
     whichPart: ['What was wrong: how long, how hard, or the soil?'],
-    keypad: ['No problem. Press a button: 1 light, 2 heavy, 3 downpour.'],
     confirmed: ['Thank you. Asking the Megh Sabha now.'],
-    ended: ["No problem, Ramesh. We've kept your missed-call report. Thank you."],
-    error: ["Sorry, there's a connection problem. We've kept your missed-call report."],
+    ended: ['No problem, Ramesh. Write or speak again whenever you like. Thank you.'],
+    error: ["Sorry, there's a connection problem. Please try again in a moment."],
   },
 };
 
@@ -150,8 +149,6 @@ export function promptFor(state) {
       return line([state.readBack], lang);
     case 'whichPart':
       return line(L.whichPart, lang);
-    case 'keypad':
-      return line(L.keypad, lang);
     case 'confirmed':
       return line(L.confirmed, lang);
     case 'ended':
@@ -192,6 +189,7 @@ export function initialCallState({ farmerId, lang = 'hi-IN' }) {
     answers: ['', '', ''],
     clarifyAnswers: [], // { part, text }: which question each follow-up answer was about
     opened: false,      // the farmer has answered the open question ("kya hua?")
+    voice: false,       // the farmer is speaking (listen after each line) rather than typing
     ask: null,          // the sentence being sorted by POST /api/ask
     askSeq: 0,
     answer: null,       // MEGHNAAD's spoken answer to a question that wasn't a rain report
@@ -206,7 +204,6 @@ export function initialCallState({ farmerId, lang = 'hi-IN' }) {
     report: null,
     readBack: null,
     clarify: null,
-    viaKeypad: false,
     endedPolitely: false,
     error: null,
   };
@@ -226,7 +223,8 @@ function submitAnswers(state) {
 
 function fail(state, fatal = false) {
   const failures = state.failures + 1;
-  if (fatal || failures >= 2) return { ...state, phase: 'keypad', failures, turn: state.turn + 1 };
+  // The microphone isn't working out: stay on this question and let the farmer type.
+  if (fatal || failures >= 2) return { ...state, failures, voice: false, turn: state.turn + 1 };
   return { ...state, failures, turn: state.turn + 1 };
 }
 
@@ -300,7 +298,20 @@ export function callReducer(state, event) {
       };
     case 'ANSWER_CALL':
       if (state.phase !== 'ringing') return state;
-      return { ...state, phase: 'open', turn: state.turn + 1 };
+      return { ...state, phase: 'open', voice: true, turn: state.turn + 1 };
+    case 'START_CHAT': {
+      // The farmer's first message, typed or spoken, from a quiet phone: no missed call, no fixed questions.
+      if (!['idle', 'confirmed', 'ended', 'error', 'deciding', 'bye'].includes(state.phase)) return state;
+      const text = String(event.text ?? '').trim();
+      if (!text) return state;
+      return {
+        ...initialCallState({ farmerId: state.farmerId, lang: state.lang }),
+        phase: 'routing', voice: Boolean(event.voice), ask: { farmerId: state.farmerId, text, lang: state.lang },
+        askSeq: state.askSeq + 1, submitSeq: state.submitSeq, turn: state.turn + 1,
+      };
+    }
+    case 'VOICE':
+      return { ...state, voice: Boolean(event.on) };
     case 'ASK_RESULT': {
       if (state.phase !== 'routing') return state;
       const text = state.ask?.text ?? '';
@@ -332,14 +343,9 @@ export function callReducer(state, event) {
       if (silences >= 2) return { ...state, silences, phase: 'ended', endedPolitely: true, turn: state.turn + 1 };
       return { ...state, silences, turn: state.turn + 1 };
     }
-    case 'KEYPAD': {
-      if (state.phase !== 'keypad') return state;
-      return submitWith({ ...state, viaKeypad: true }, { farmerId: state.farmerId, missedCalls: event.count, lang: state.lang });
-    }
     case 'REPORT_RESULT': {
       if (state.phase !== 'submitting') return state;
       const base = { ...state, report: event.report ?? null, readBack: event.readBack ?? null, clarify: event.clarify ?? null, turn: state.turn + 1 };
-      if (state.viaKeypad) return { ...base, phase: 'confirmed' };
       // At most MAX_CLARIFY follow-ups, so a word the recognizer keeps mishearing can't trap the call.
       if (event.clarify && state.clarifyRounds < MAX_CLARIFY) return { ...base, phase: 'clarify', clarifyRounds: state.clarifyRounds + 1 };
       if (!event.readBack) return { ...base, phase: 'confirmed' };
