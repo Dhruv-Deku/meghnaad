@@ -145,7 +145,9 @@ function promptLine(state, L, lang) {
     case 'open':
       return line(L.open, lang);
     case 'answer':
-      // The server's answer (Roman Hinglish or English, spoken as sent), then "anything else?".
+      // The server's answer (Roman Hinglish or English, spoken as sent), then "anything else?", unless the
+      // answer already ends with a question ("majama, tame kem cho?").
+      if (/[?？]\s*$/.test(state.answer ?? '')) return { text: state.answer, say: state.answer, lang };
       if (!LINES[state.lang]) return { text: state.answer, say: state.answer, lang, tail: L.more[0] };
       return { text: `${state.answer} ${L.more[0]}`, say: `${state.answer} ${L.more[1] ?? L.more[0]}`, lang };
     case 'deciding':

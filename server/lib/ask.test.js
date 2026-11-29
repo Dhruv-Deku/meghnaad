@@ -146,3 +146,15 @@ test('season totals, Hindi in Gujarati letters, best guesses, and who is address
   const replay = await ask({ text: 'namaste', date: '2015-06-25', place: { village: 'Pune', lat: 18.52, lon: 73.86 } });
   assert.match(replay.speech.text, /Ramesh bhai/);                          // replays stay on the demo farmer
 });
+
+test('small talk: "kem cho?" is answered like a person, and "majama" after a greeting gets its own reply', async () => {
+  assert.deepEqual(intentOf('કેમ છો'), ['greet', 'how']);
+  assert.deepEqual(intentOf('kaise ho bhai'), ['greet', 'how']);
+  assert.deepEqual(intentOf('કેમ છો બોલે તો મજામાં બોલે ના'), ['greet', 'how']);
+  assert.deepEqual([classify('મજામાં', { intent: 'greet' }).intent, classify('મજામાં', { intent: 'greet' }).subtype], ['greet', 'fine']);
+  const how = await ask({ text: 'કેમ છો', lang: 'gu-IN', date: '2015-06-25' });
+  assert.match(how.speech.text, /મજામાં/);
+  const again = await ask({ text: 'namaste', lang: 'hi-IN', date: '2015-06-25', context: { intent: 'greet' } });
+  assert.match(again.speech.text, /main yahin hoon/);
+  assert.equal(classify('mausam kaisa hai?').intent, 'forecast');
+});

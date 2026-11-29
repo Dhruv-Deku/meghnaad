@@ -183,6 +183,13 @@ const monthAsked = (t, raw) => {
 };
 const groupAsked = (t, raw) => (/\b(sabzi|sabji|sabziyan|vegetables?|shaak|shak|shakbhaji)\b/.test(t) || /सब्ज|શાક/u.test(raw) ? 'veg'
   : /\b(phal|fal|fruits?|bagicha|bageecha|orchard)\b/.test(t) || /(?:^|\s)फल|ફળ|બગીચ/u.test(raw) ? 'fruit' : 'field');
+// Small talk, as people open a call: "kem cho?" (how are you), and "majama" (I'm well) after a greeting.
+const SMALL = {
+  how: rule('kem cho|kem chho|kem chhe|kem che|kaise ho|kaise hain|kaise hai aap|aap kaise|kaisa hai bhai|how are you|how r u|how are u|haal chaal|hal chal|kya haal chaal',
+    ['કેમ છો', 'કેમ છે તમે', 'तुम कैसे', 'आप कैसे', 'कैसे हो', 'कैसे हैं', 'हाल चाल', 'હાલચાલ']),
+  fine: rule('majama|maja ma|majaama|mazama|badhiya|badiya|mast|theek hoon|thik hoon|theek hu|thik hu|i am fine|i am good|im fine|im good|doing well|saru chhe|saru che|sab theek|sab badhiya',
+    ['મજામાં', 'મજા માં', 'મજામા', 'બરાબર છું', 'સારું છે', 'बढ़िया', 'ठीक हूँ', 'ठीक हूं', 'सब ठीक', 'मज़े में', 'मजे में']),
+};
 const seedQuestion = (t, raw) => Object.entries(SEED_Q).find(([, r]) => hit(r, t, raw))?.[0] ?? null;
 // Actions we don't advise on for crops beyond the three (sowing is answered from the crop's climate).
 const careAction = (t, raw) => ['irrigate', 'spray', 'harvest'].some((k) => hit(ACTIONS[k], t, raw));
@@ -493,6 +500,9 @@ function classifyText(text, raw, ctx) {
     }
   }
 
+  // "kem cho?" is answered like a person would ("majama, tame kem cho?"); "majama" after a greeting gets a reply.
+  if (words.length <= 8 && hit(SMALL.how, t, raw)) return { intent: 'greet', subtype: 'how', sure: true };
+  if (words.length <= 6 && hit(SMALL.fine, t, raw) && ctx?.intent === 'greet') return { intent: 'greet', subtype: 'fine', sure: true };
   if (hit(R.about, t, raw)) return { intent: 'about', sure: true };
   // A bare "mausam?" or "baarish?": today's weather.
   if (words.length <= 2 && weather) return { intent: 'forecast', subtype: hit(R.rainWord, t, raw) ? 'rain' : 'general', when: 'today', sure: true };
@@ -541,6 +551,9 @@ const SAY = {
     about: (n) => `${n}, main MEGHNAAD hoon, baarish aur buvai ka saathi. Aap baarish ki khabar dijiye, ya poochiye: kab boun, sinchai karun, kal baarish hogi? Megh Sabha mere chaar salahkaar hain: satellite, mausam ka hisaab, aas-paas ke kisan aur purani kahavatein. Chaaron ki baat sunkar main batata hoon: abhi bo do, ya ruko.`,
     off_topic: (n) => `${n}, main sirf baarish, mausam aur kheti ke faislon mein madad karta hoon. Yeh sawaal mere bas ka nahi hai.`,
     greet: (n) => `Namaste ${n}! Bataiye, baarish ki khabar ya koi sawaal?`,
+    greetHow: (n) => `Main badhiya hoon, ${n}! Aap kaise ho? Aapke yahan baarish hui, ya kuch poochna hai?`,
+    greetFine: (n) => `Badhiya, ${n}! Aaj kya jaanna hai: kal ka mausam, buvai, ya kisi fasal ke baare mein?`,
+    greetAgain: (n) => `Haan ${n}, main yahin hoon. Baarish hui ho to bataiye, ya kal ka mausam poochiye.`,
     prompt: () => 'Haan ji, boliye: kya hua, ya kya poochna hai?',
     rain: (n, w, day, mm, p) => (mm < 1 && (p ?? 0) < 30
       ? `${n}, ${w} ${day} baarish ki ummeed nahi hai.`
@@ -592,6 +605,9 @@ const SAY = {
     about: (n) => `${n}, I am MEGHNAAD, your rain and sowing helper. Tell me about the rain, or ask: when should I sow, should I irrigate, will it rain tomorrow? The Megh Sabha is my council of four advisers: the satellite, the weather maths, the farmers nearby and the old sayings. I listen to all four and tell you: sow now, or wait.`,
     off_topic: (n) => `${n}, I only help with rain, weather and farm decisions. That question is outside what I know.`,
     greet: (n) => `Namaste ${n}! Tell me about the rain, or ask me anything about sowing and the weather.`,
+    greetHow: (n) => `I'm well, ${n}! How are you? Did it rain at your place, or do you have a question?`,
+    greetFine: (n) => `Good to hear, ${n}! What would you like to know: tomorrow's weather, sowing, or a crop?`,
+    greetAgain: (n) => `Yes ${n}, I'm here. Tell me if it rained, or ask about tomorrow's weather.`,
     prompt: () => 'Yes, go ahead: what happened, or what would you like to ask?',
     rain: (n, w, day, mm, p) => (mm < 1 && (p ?? 0) < 30
       ? `${n}, no rain is expected ${w} ${day}.`
@@ -643,6 +659,9 @@ const SAY = {
     about: (n) => `${n}, હું મેઘનાદ છું, વરસાદ અને વાવણીનો સાથી. વરસાદની વાત કહો, કે પૂછો: ક્યારે વાવું, પિયત કરું, કાલે વરસાદ આવશે? મેઘ સભા મારા ચાર સલાહકાર છે: ઉપગ્રહ, હવામાનનો હિસાબ, આજુબાજુના ખેડૂતો અને જૂની કહેવતો. ચારેયની વાત સાંભળીને હું કહું છું: હમણાં વાવો, કે રાહ જુઓ.`,
     off_topic: (n) => `${n}, હું ફક્ત વરસાદ, હવામાન અને ખેતીના નિર્ણયોમાં મદદ કરું છું. આ સવાલ મારા ક્ષેત્રનો નથી.`,
     greet: (n) => `નમસ્તે ${n}! બોલો, વરસાદની વાત કે કોઈ સવાલ?`,
+    greetHow: (n) => `મજામાં, ${n}! તમે કેમ છો? તમારે ત્યાં વરસાદ પડ્યો, કે કંઈ પૂછવું છે?`,
+    greetFine: (n) => `સરસ, ${n}! બોલો, શું જાણવું છે: કાલનું હવામાન, વાવણી, કે કોઈ પાક વિશે?`,
+    greetAgain: (n) => `હા ${n}, હું અહીં જ છું. વરસાદ પડ્યો હોય તો કહો, કે કાલનું હવામાન પૂછો.`,
     prompt: () => 'હા, બોલો: શું થયું, કે શું પૂછવું છે?',
     rain: (n, w, day, mm, p) => (mm < 1 && (p ?? 0) < 30
       ? `${n}, ${w} ${day} વરસાદની શક્યતા નથી.`
@@ -903,7 +922,9 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
       sources = ours != null ? ['ERA5 reanalysis via Open-Meteo'] : [];
     }
     if (cls.intent === 'season_report') { /* answered above */ } else if (['about', 'off_topic', 'greet', 'prompt', 'disagree'].includes(cls.intent)) {
-      speech = L[cls.intent](n);
+      // A second plain greeting in a row gets a different line, not the same one again.
+      speech = cls.intent !== 'greet' ? L[cls.intent](n)
+        : cls.subtype === 'how' ? L.greetHow(n) : cls.subtype === 'fine' ? L.greetFine(n) : ctx?.intent === 'greet' ? L.greetAgain(n) : L.greet(n);
     } else if (cls.intent === 'event') {
       const extra = await rainExtra({ subtype: cls.subtype, place, live, L });
       speech = L[cls.subtype](n, extra) + (cls.alsoRain ? L.alsoRain : '');
