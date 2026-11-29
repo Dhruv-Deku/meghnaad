@@ -16,7 +16,9 @@ export const DEMO = {
     { when: /mitti|ek bitta|soil/i, text: 'Haan, ek bitta geeli hai.', say: 'हाँ, एक बित्ता गीली है।' },
   ],
   timeMachine: {
-    text: 'In June 2015, farmers here sowed the day after 123 millimetres of rain. Twenty-seven dry days followed. MEGHNAAD would have said: wait.',
+    text: 'In June 2015, farmers here sowed the day after 123 millimetres of rain. Twenty-seven dry days followed. '
+      + 'No forecast was available that day. With a correct ten-day forecast, MEGHNAAD would have said wait. '
+      + 'Live, it reads today\'s fifteen-day forecast.',
     lang: 'en-IN',
   },
   // Golden path B: the live jeera question.

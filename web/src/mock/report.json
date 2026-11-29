@@ -4,20 +4,24 @@
   "intensity": "downpour",
   "rainMm": 120,
   "provisional": false,
-  "soilClass": null,
-  "soilDepthCm": null,
+  "soilClass": "wet_20cm",
+  "soilDepthCm": 20,
   "waterlogging": true,
-  "confidence": 0.8,
-  "original": "Do ghante moosladhaar hui. Haan, khet mein paani bhar gaya.",
+  "confidence": 1,
+  "original": "Do ghante moosladhaar hui. Moosladhaar. Haan, khet mein paani bhar gaya. Haan, ek bitta geeli hai.",
   "parts": [
    {
     "durationMin": 120,
+    "intensity": "downpour"
+   },
+   {
+    "durationMin": null,
     "intensity": "downpour"
    }
   ],
   "source": "rule-parser",
   "flags": [],
-  "id": "r-mx0nxw2o9074",
+  "id": "r-mx17la1j9536",
   "date": "2015-06-25",
   "village": "Chital",
   "lat": 21.7402,
@@ -39,10 +43,10 @@
    "source": "NASA TRMM LIS 0.1 deg climatology (1998-2013)"
   }
  },
- "readBack": "Maine suna: do ghante moosladhaar baarish, khet mein paani bhara. Sahi hai?",
- "clarify": "Mitti kitni geeli hai? Ek bitta?",
+ "readBack": "Maine suna: do ghante moosladhaar baarish, phir moosladhaar, mitti ek bitta geeli, khet mein paani bhara. Sahi hai?",
+ "clarify": null,
  "crowd": {
-  "neighbours": 9,
+  "neighbours": 10,
   "medianMm": 156,
   "trust": 0.81
  }

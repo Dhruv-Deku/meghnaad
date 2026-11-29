@@ -48,18 +48,18 @@ function CrowdSketch() {
 const AGENTS = [
   {
     id: 'satellite', name: 'Satellite', reads: 'NASA GPM IMERG rain, through NASA POWER',
-    says: 'NASA’s satellite saw about 18 mm over Chital in the last day.',
-    figure: '18 mm', role: 'What space saw over that spot.',
+    says: 'NASA’s satellite saw about 127 mm over Chital, which matches the farmer’s 120 mm.',
+    figure: '127 mm', role: 'What space saw over that spot.',
   },
   {
     id: 'physics', name: 'Physics', reads: '133 runs of ECMWF, ECMWF AIFS and NOAA GFS, plus a soil-water model',
-    says: 'Soil is ready, but 70% of 133 forecast runs show a 10-day dry spell.',
-    figure: '70%', role: 'What the next 15 days probably hold.',
+    says: 'Live, it counts how many of 133 forecast runs show a 10-day dry spell. For a past day with no forecast, it reads history: 67% of the last 30 monsoons.',
+    figure: '67%', role: 'What the next 15 days probably hold.',
   },
   {
     id: 'crowd', name: 'Crowd', reads: 'Reports from neighbouring farmers within 10 km',
-    says: '6 neighbours within 10 km reported about 25 mm. Report trusted.',
-    figure: '25 mm', role: 'Whether this report agrees with the village around it. It rejects fakes.',
+    says: '10 neighbours within 10 km reported about 156 mm. Report trusted; one impossible report nearby ignored.',
+    figure: '156 mm', role: 'Whether this report agrees with the village around it. It rejects fakes.',
   },
   {
     id: 'folk', name: 'Folk', reads: 'Sayings of Ghagh and Bhadli, the folk weather poets of north India and Gujarat',
@@ -68,8 +68,8 @@ const AGENTS = [
   },
   {
     id: 'referee', name: 'Referee', reads: 'All four agents, weighed in code',
-    says: 'Ramesh bhai, mitti mein nami hai, par agle hafte sookha ho sakta hai. Chaar din ruko.',
-    figure: 'Wait 4 days', role: 'One decision, with the dry-spell risk and a source for every number.',
+    says: 'Ramesh bhai, mitti mein achhi nami hai, moongfali bo sakte ho. Par dhyan rahe: pichhle tees saal mein 67 pratishat baar pehli baarish ke baad das din sookha pada.',
+    figure: 'Sow, with a warning', role: 'One decision, with the dry-spell risk and a source for every number.',
   },
 ];
 
@@ -164,7 +164,7 @@ export default function How({ dark, webgl, onDemo }) {
                 <p className="agent-role">{a.role}</p>
                 <p className="agent-says" lang={a.id === 'referee' ? 'hi' : undefined}>{a.says}</p>
                 <p className="agent-reads"><span>Reads</span> {a.reads}</p>
-                {a.figure && <p className={`agent-figure is-${a.id}${a.id === 'referee' ? ' is-wait' : ''}`}>{a.id === 'referee' ? a.figure : <Reading value={a.figure} />}</p>}
+                {a.figure && <p className={`agent-figure is-${a.id}${a.id === 'referee' ? ' is-go' : ''}`}>{a.id === 'referee' ? a.figure : <Reading value={a.figure} />}</p>}
               </div>
             </article>
           ))}

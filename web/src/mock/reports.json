@@ -447,8 +447,22 @@
   ]
  },
  {
-  "id": "r-mx0nxw0k3836",
-  "ts": "2026-11-28T17:07:19.508Z",
+  "id": "r-mx1760958121",
+  "ts": "2026-11-29T02:05:30.953Z",
+  "simulated": false,
+  "farmerId": "ramesh",
+  "date": "2015-06-25",
+  "village": "Chital",
+  "lat": 21.7402,
+  "lon": 71.2268,
+  "rainMm": 120,
+  "trust": 0.81,
+  "provisional": false,
+  "flags": []
+ },
+ {
+  "id": "r-mx17l9zu2998",
+  "ts": "2026-11-29T02:17:23.418Z",
   "simulated": false,
   "farmerId": "ramesh",
   "date": "2015-06-25",
@@ -461,8 +475,8 @@
   "flags": []
  },
  {
-  "id": "r-mx0nxw2o9074",
-  "ts": "2026-11-28T17:07:19.584Z",
+  "id": "r-mx17la1j9536",
+  "ts": "2026-11-29T02:17:23.479Z",
   "simulated": false,
   "farmerId": "ramesh",
   "date": "2015-06-25",

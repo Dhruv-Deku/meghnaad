@@ -8,7 +8,7 @@ vi.mock('./voice.js', () => ({ speak: vi.fn(() => Promise.resolve()) }));
 
 const { postSabha } = await import('./api.js');
 const { speak } = await import('./voice.js');
-const { default: MeghSabha, adviceTone, adviceLabel, refereeTone, humanVerdict, forecastLine, warningFor, REVEAL_MS } = await import('./MeghSabha.jsx');
+const { default: MeghSabha, adviceTone, adviceLabel, refereeTone, humanVerdict, forecastLine, warningFor, reasonText, riskLabel, REVEAL_MS } = await import('./MeghSabha.jsx');
 
 const report = { village: 'Chital', rainMm: 15 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -71,9 +71,9 @@ describe('MeghSabha panel', () => {
     expect(speak).not.toHaveBeenCalled();
     await tick(700);
     const referee = screen.getByTestId('referee-card');
-    expect(referee.textContent).toContain('WAIT 4 DAYS');
+    expect(referee.textContent).toContain('SOW');
     expect(referee.textContent).toContain('67%');
-    expect(referee.className).toContain('tone-wait');
+    expect(referee.className).toContain('tone-go');
     expect(speak).toHaveBeenCalledWith(sabhaMock.speech.text, 'hi-IN');
   });
 
@@ -132,5 +132,19 @@ describe('Referee card extras', () => {
     expect(screen.getByRole('alert').textContent).toMatch(/Fake report rejected/);
     fireEvent.click(screen.getByRole('button', { name: /why/i }));
     expect(screen.getByText(data.referee.rules[0].rule)).toBeTruthy();
+  });
+});
+
+describe('CONTRACT v3.3 labels', () => {
+  it('calls replay risk history and live risk a forecast', () => {
+    expect(riskLabel({ decisionBasis: null })).toBe('History (30 monsoons)');
+    expect(riskLabel({ decisionBasis: 'forecast_that_day' })).toBe('History (30 monsoons)');
+    expect(riskLabel({ decisionBasis: 'ensemble' })).toBe('Dry-spell risk, next 15 days');
+    expect(riskLabel({ dryRiskPct: 60 })).toBe('Dry-spell risk');
+  });
+  it('explains the new reasons', () => {
+    expect(reasonText({ reason: 'soil_ready_no_forecast' })).toMatch(/No forecast exists/);
+    expect(reasonText({ reason: 'before_usual_onset', usualOnset: '2025-06-14' })).toMatch(/usual monsoon start here \(14 June\)/);
+    expect(reasonText({ reason: 'dry_spell_risk' })).toBe('');
   });
 });

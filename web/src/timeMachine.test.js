@@ -19,9 +19,9 @@ describe('time machine helpers', () => {
 
   it('says WAIT on the false-start day, otherwise the day advice', () => {
     const i = sowIndex(tm);
-    expect(dayVerdict(tm, i)).toEqual({ falseStart: true, text: 'MEGHNAAD would have said: WAIT' });
-    expect(dayVerdict(tm, i - 2)).toEqual({ falseStart: false, text: 'MEGHNAAD that day: sow' });
-    expect(dayVerdict(tm, 0)).toEqual({ falseStart: false, text: 'MEGHNAAD that day: too dry to sow' });
+    expect(dayVerdict(tm, i)).toEqual({ falseStart: true, text: 'With a correct 10-day forecast, MEGHNAAD would have said: WAIT' });
+    expect(dayVerdict(tm, i - 2)).toEqual({ falseStart: false, text: 'With a correct forecast that day: sow' });
+    expect(dayVerdict(tm, 0)).toEqual({ falseStart: false, text: 'With a correct forecast that day: too dry to sow' });
     expect(adviceWords('too_late')).toBe('too late to sow');
     expect(dayVerdict(tm, 99)).toEqual({ falseStart: false, text: '' });
   });

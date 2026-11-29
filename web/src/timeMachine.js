@@ -39,8 +39,9 @@ export const adviceWords = (code) => ADVICE_WORDS[code] ?? String(code ?? '').re
 export function dayVerdict(tm, index) {
   const day = tm?.days?.[index];
   if (!day) return { falseStart: false, text: '' };
-  if (index === sowIndex(tm)) return { falseStart: true, text: 'MEGHNAAD would have said: WAIT' };
-  return { falseStart: false, text: day.advice ? `MEGHNAAD that day: ${adviceWords(day.advice)}` : '' };
+  // GET /api/timemachine is hindsight: its advice is what a correct 10-day forecast would have said.
+  if (index === sowIndex(tm)) return { falseStart: true, text: 'With a correct 10-day forecast, MEGHNAAD would have said: WAIT' };
+  return { falseStart: false, text: day.advice ? `With a correct forecast that day: ${adviceWords(day.advice)}` : '' };
 }
 
 /** x by date (so gaps in the data keep their true spacing), bars by rain, the line by soil moisture 0–1. */

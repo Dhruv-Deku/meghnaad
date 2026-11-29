@@ -1,11 +1,11 @@
 {
  "sarvam": false,
  "llm": false,
- "today": "2026-11-28",
+ "today": "2026-11-29",
  "scenarios": [
   {
    "id": "monsoon-2015",
-   "label": "Monsoon replay: Amreli, 25 June 2015",
+   "label": "Monsoon replay: Amreli, 25 June 2015 (no forecast archive; 27 dry days followed)",
    "date": "2015-06-25",
    "crop": "groundnut",
    "question": "sow",
@@ -21,11 +21,13 @@
   },
   {
    "id": "live",
-   "label": "Live today: 2026-11-28",
-   "date": "2026-11-28",
+   "label": "Live today: 2026-11-29",
+   "date": "2026-11-29",
    "crop": "jeera",
    "question": "sow",
    "mode": "live"
   }
- ]
+ ],
+ "sarvamQuota": null,
+ "llmModel": null
 }

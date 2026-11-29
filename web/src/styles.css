@@ -1761,3 +1761,8 @@ button, a, select, input, [role='button'] { touch-action: manipulation; -webkit-
 /* Sheets carry charts and paragraphs: nearly opaque so the map's labels never sit behind the words */
 .c4-sheet.glass { background: color-mix(in srgb, var(--paper) 94%, transparent); }
 :root[data-theme='dark'] .c4-sheet.glass { background: color-mix(in srgb, #0d1116 94%, transparent); }
+
+/* CONTRACT v3.3: a go verdict on the story pages is green; the referee says why in words */
+.agent-figure.is-go { display: inline-block; padding: 8px 18px; border-radius: 4px; background: var(--paddy); color: #fff; font-size: clamp(32px, 3.4vw, 52px); }
+.verdict-line.is-go { color: var(--paddy); }
+.referee-reason { margin: 6px 0 0; font-size: 15px; line-height: 1.4; }

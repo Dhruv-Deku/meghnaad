@@ -102,7 +102,7 @@ export default function Evidence({ onDemo }) {
 
       <section className="replay wrap" aria-labelledby="r-title">
         <h2 id="r-title" data-reveal>Replay June 2015</h2>
-        <p className="body-lg">Drag through the days. On the day farmers sowed, MEGHNAAD would have said wait.</p>
+        <p className="body-lg">Drag through the days. No forecast was available when farmers sowed; with a correct 10-day forecast, MEGHNAAD would have said wait.</p>
         <div className="replay-panel"><TimeMachine active jumpToken={0} /></div>
       </section>
 

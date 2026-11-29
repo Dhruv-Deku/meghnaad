@@ -66,6 +66,22 @@ const WARNINGS = {
 };
 export const warningFor = (code) => WARNINGS[code] ?? { tone: 'wait', text: String(code).replace(/_/g, ' ') };
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const dayMonth = (iso) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+
+/** CONTRACT v3.3 reasons worth saying in words; others are covered by the risk line. */
+export function reasonText(referee) {
+  if (referee?.reason === 'soil_ready_no_forecast') return 'Soil is ready. No forecast exists for this day, so the history is a warning, not a reason to wait.';
+  if (referee?.reason === 'before_usual_onset' && referee.usualOnset) return `Soil is ready, but it is before the usual monsoon start here (${dayMonth(referee.usualOnset)}).`;
+  return '';
+}
+
+/** In replays dryRiskPct is history, not a forecast (CONTRACT v3.3); live it is the 15-day ensemble. */
+export function riskLabel(referee) {
+  if (!referee || !('decisionBasis' in referee)) return 'Dry-spell risk';
+  return referee.decisionBasis === 'ensemble' ? 'Dry-spell risk, next 15 days' : 'History (30 monsoons)';
+}
+
 /** A number with its source: click or tap to see where it came from. */
 export function NumberChip({ n }) {
   const [open, setOpen] = useState(false);
@@ -151,10 +167,14 @@ function RefereeCard({ referee }) {
       <p className="referee-kicker"><RefereeIcon /> Referee's decision</p>
       <p className="referee-advice">{adviceLabel(referee)}</p>
       {referee?.dryRiskPct != null && (
-        <p className="referee-risk">Dry-spell risk <strong>{referee.dryRiskPct}%</strong>
-          {referee.dryRisk14Pct != null && <span className="referee-risk-14"> (10 days; the Amreli plan's 14-day rule: <strong>{referee.dryRisk14Pct}%</strong>)</span>}
+        <p className="referee-risk">{riskLabel(referee)}: <strong>{referee.dryRiskPct}%</strong>
+          {referee.dryRisk14Pct != null && <span className="referee-risk-14"> (10-day dry spell; the Amreli plan's 14-day rule: <strong>{referee.dryRisk14Pct}%</strong>)</span>}
         </p>
       )}
+      {referee?.decisionBasis === 'forecast_that_day' && referee.decisionRiskPct != null && (
+        <p className="referee-risk">Forecasts that day showing a dry week: <strong>{referee.decisionRiskPct}%</strong></p>
+      )}
+      {reasonText(referee) && <p className="referee-reason">{reasonText(referee)}</p>}
       {forecast && <p className="referee-forecast">Forecast made that day, 7 days: {forecast}</p>}
       {referee?.couplet && <p className="referee-couplet"><em>{referee.couplet}</em></p>}
       <Why rules={referee?.rules} />

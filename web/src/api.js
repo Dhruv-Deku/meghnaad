@@ -19,6 +19,7 @@ import lightningMock from './mock/lightning.json';
 import waterStorageMock from './mock/water-storage.json';
 import seriesMock from './mock/series.json';
 import ndviMock from './mock/ndvi.json';
+import accuracyMock from './mock/accuracy.json';
 
 export const TIMEOUT_MS = 4000;
 /** Big, one-off data loads (the 2 MB district table) get longer than the call flow's 4 s. */
@@ -200,6 +201,11 @@ export function getSeries({ district, year }, opts) {
 /** GET /api/ndvi → MODIS greenness around Amreli, every 16 days 2000-2025. */
 export function getNdvi(opts) {
   return call('/api/ndvi', { timeoutMs: DATA_TIMEOUT_MS }, ndviMock, opts);
+}
+
+/** GET /api/accuracy → measured accuracy: speech, satellite, forecasts, sowing advice (CONTRACT v3.3). */
+export function getAccuracy(opts) {
+  return call('/api/accuracy', { timeoutMs: DATA_TIMEOUT_MS }, accuracyMock, opts);
 }
 
 /**

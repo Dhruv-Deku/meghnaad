@@ -11,7 +11,7 @@ describe('golden path A script', () => {
       'Do ghante moosladhaar hui.', 'Haan, khet mein paani bhar gaya.', 'Haan.',
     ]));
     expect(DEMO.farmer.every((l) => l.say && l.when)).toBe(true);
-    expect(DEMO.timeMachine.text).toMatch(/June 2015.*123 millimetres.*Twenty-seven dry days.*wait/);
+    expect(DEMO.timeMachine.text).toMatch(/June 2015.*123 millimetres.*Twenty-seven dry days.*No forecast.*wait.*Live/);
     expect(DEMO.jeera.text).toBe('Kal jeera boun?');
   });
 });

@@ -9,14 +9,14 @@ const SOW_INDEX = 4;
 const DRY_FROM = 4;
 
 const CALL = [
-  { title: 'Missed call', body: <p>Ramesh rings twice and hangs up. Two rings mean heavy rain, and a first raindrop lands on Chital.</p> },
+  { title: 'Missed call', body: <p>Ramesh rings three times and hangs up. Three rings mean a downpour, and a first raindrop lands on Chital.</p> },
   { title: 'MEGHNAAD calls back', body: <blockquote lang="hi">Namaste Ramesh bhai, MEGHNAAD bol raha hoon. Baarish kitni der hui?</blockquote> },
   {
     title: 'Ramesh answers in his own words',
     body: (
       <>
-        <blockquote className="is-farmer" lang="hi">Aadha ghanta tez hui, phir halki. Mitti ek bitta geeli hai.</blockquote>
-        <p>That becomes about 15 mm of rain and soil wet to 20 cm. He hears it read back and says “haan”.</p>
+        <blockquote className="is-farmer" lang="hi">Do ghante moosladhaar hui. Haan, khet mein paani bhar gaya.</blockquote>
+        <p>That becomes about 120 mm of rain and standing water. MEGHNAAD asks only what is missing, the soil, reads it back, and he says “haan”.</p>
       </>
     ),
   },
@@ -24,9 +24,9 @@ const CALL = [
     title: 'The Megh Sabha weighs every source',
     body: (
       <ul className="sources">
-        <li><strong>18 mm</strong> seen by NASA’s satellite over Chital</li>
-        <li><strong>25 mm</strong> reported by 6 neighbours within 10 km</li>
-        <li><strong>70%</strong> of 133 forecast runs show a 10-day dry spell</li>
+        <li><strong>127 mm</strong> seen by NASA’s satellite over Chital</li>
+        <li><strong>156 mm</strong> reported by 10 neighbours within 10 km</li>
+        <li><strong>67%</strong> of the last 30 monsoons had a 10-day dry spell after the first rain</li>
       </ul>
     ),
   },
@@ -34,8 +34,9 @@ const CALL = [
     title: 'The advice, spoken back',
     body: (
       <>
-        <blockquote lang="hi">Ramesh bhai, mitti mein nami hai, par agle hafte sookha ho sakta hai. Chaar din ruko.</blockquote>
-        <p className="verdict-line">Wait 4 days</p>
+        <blockquote lang="hi">Ramesh bhai, mitti mein achhi nami hai, moongfali bo sakte ho. Par dhyan rahe: pichhle tees saal mein 67 pratishat baar pehli baarish ke baad das din sookha pada. Is din ka forecast hamare paas nahi hai.</blockquote>
+        <p className="verdict-line is-go">Sow, with a warning</p>
+        <p>On 25 June 2015 no forecast was available, and 27 dry days followed. Live, MEGHNAAD reads today’s 15-day forecast before it answers.</p>
       </>
     ),
   },

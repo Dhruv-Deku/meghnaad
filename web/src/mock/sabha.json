@@ -5,7 +5,7 @@
   "village": "Chital",
   "crop": "groundnut",
   "question": "sow",
-  "reportId": "r-mx0nxw2o9074"
+  "reportId": "r-mx17la1j9536"
  },
  "agents": [
   {
@@ -47,8 +47,8 @@
   },
   {
    "name": "Physics",
-   "verdict": "dry_spell_likely",
-   "line": "Soil holds water (100% full, 226 mm in 14 days). 67% of 30 past monsoons show a 10-day dry spell (40% a 14-day one).",
+   "verdict": "stable",
+   "line": "Soil holds water (100% full, 226 mm in 14 days). 67% of 30 past monsoons show a 10-day dry spell (40% a 14-day one); history, not a forecast for this day.",
    "numbers": [
     {
      "label": "Soil water (root zone)",
@@ -97,17 +97,23 @@
      "value": 55,
      "unit": "%",
      "source": "Copernicus GLO-30 DEM, slope under 0.5°"
+    },
+    {
+     "label": "Usual monsoon start here",
+     "value": 16,
+     "unit": "June",
+     "source": "IMD 0.25° gridded rainfall, false-start analysis: median onset (20 mm in 3 days) over the 30 monsoons before 2015"
     }
    ]
   },
   {
    "name": "Crowd",
    "verdict": "trusted",
-   "line": "9 neighbours within 10 km reported about 156 mm. Report trusted. 1 impossible report nearby ignored.",
+   "line": "10 neighbours within 10 km reported about 156 mm. Report trusted. 1 impossible report nearby ignored.",
    "numbers": [
     {
      "label": "Neighbour reports (10 km)",
-     "value": 9,
+     "value": 10,
      "unit": "",
      "source": "MEGHNAAD farmer reports within 10 km (demo reports simulated from IMD gauge data)"
     },
@@ -140,17 +146,20 @@
   }
  ],
  "referee": {
-  "advice": "wait",
-  "waitDays": 4,
+  "advice": "sow",
+  "waitDays": 0,
   "dryRiskPct": 67,
   "couplet": null,
   "dryRisk14Pct": 40,
   "forecastThen": null,
-  "reason": "dry_spell_risk",
+  "decisionRiskPct": null,
+  "decisionBasis": null,
+  "usualOnset": "2015-06-16",
+  "reason": "soil_ready_no_forecast",
   "drivenBy": "Physics",
-  "go": false,
+  "go": true,
   "fusedRainMm": 135.3,
-  "folkAgrees": false,
+  "folkAgrees": null,
   "warnings": [],
   "rules": [
    {
@@ -180,7 +189,7 @@
   ]
  },
  "speech": {
-  "text": "Ramesh bhai, mitti mein nami hai, par agle do hafte mein 67 pratishat sookhe ka khatra hai. Chaar din ruko, main khud call karunga.",
+  "text": "Ramesh bhai, mitti mein achhi nami hai, moongfali bo sakte ho. Par dhyan rahe: pichhle tees saal mein 67 pratishat baar pehli baarish ke baad das din sookha pada. Is din ka forecast hamare paas nahi hai.",
   "lang": "hi-IN"
  },
  "folk": {
@@ -194,7 +203,8 @@
    "url": "https://www.downtoearth.org.in/environment/timeless-clues-60202"
   },
   "verdict": "predicts_wet_season",
-  "agreesWithScience": false
+  "agreesWithScience": null
  },
- "ms": 5
+ "ms": 4,
+ "phrasing": "template"
 }

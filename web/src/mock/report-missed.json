@@ -12,7 +12,7 @@
   "parts": [],
   "source": "rule-parser",
   "flags": [],
-  "id": "r-mx0nxw0k3836",
+  "id": "r-mx17l9zu2998",
   "date": "2015-06-25",
   "village": "Chital",
   "lat": 21.7402,
@@ -37,7 +37,7 @@
  "readBack": "Maine suna: moosladhaar baarish. Sahi hai?",
  "clarify": "Baarish kitni der hui? Ek ghante se kam ya zyada?",
  "crowd": {
-  "neighbours": 9,
+  "neighbours": 10,
   "medianMm": 156,
   "trust": 0.05
  }

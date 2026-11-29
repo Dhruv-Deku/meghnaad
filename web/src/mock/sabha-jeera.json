@@ -1,11 +1,11 @@
 {
  "scenario": {
-  "date": "2026-11-28",
+  "date": "2026-11-29",
   "mode": "live",
   "village": "Chital",
   "crop": "jeera",
   "question": "sow",
-  "reportId": "r-mx0ns9qa5576"
+  "reportId": "r-mx17h9k18267"
  },
  "agents": [
   {
@@ -24,11 +24,11 @@
   {
    "name": "Physics",
    "verdict": "dry_and_stable",
-   "line": "Topsoil is dry (39% full), normal for this season; sowing needs irrigation. Rain chance in 3 days: 0% (133 forecast runs).",
+   "line": "Topsoil is dry (38% full), normal for this season; sowing needs irrigation. Rain chance in 3 days: 0% (133 forecast runs).",
    "numbers": [
     {
      "label": "Soil water (root zone)",
-     "value": 39,
+     "value": 38,
      "unit": "%",
      "source": "Bucket model: ERA5 reanalysis via Open-Meteo rain + evaporation, capacity 39 mm (clay loam at Chital) from ISRIC SoilGrids 2.0 + Saxton & Rawls (2006)"
     },
@@ -46,7 +46,7 @@
     },
     {
      "label": "Coldest night, next 3 days",
-     "value": 19.4,
+     "value": 19.5,
      "unit": "°C",
      "source": "Open-Meteo Forecast API (live)"
     },
@@ -61,11 +61,11 @@
   {
    "name": "Crowd",
    "verdict": "trusted",
-   "line": "4 neighbours within 10 km reported about 15 mm. Report trusted.",
+   "line": "2 neighbours within 10 km reported about 15 mm. Report trusted.",
    "numbers": [
     {
      "label": "Neighbour reports (10 km)",
-     "value": 4,
+     "value": 2,
      "unit": "",
      "source": "MEGHNAAD farmer reports within 10 km"
     },
@@ -110,12 +110,17 @@
   "couplet": null,
   "dryRisk14Pct": null,
   "forecastThen": null,
+  "decisionRiskPct": null,
+  "decisionBasis": null,
+  "usualOnset": null,
   "reason": "good_sowing_weather",
   "drivenBy": "Physics",
   "go": true,
   "fusedRainMm": 15,
   "folkAgrees": null,
-  "warnings": [],
+  "warnings": [
+   "blight_weather"
+  ],
   "rules": [
    {
     "rule": "Sowing cumin around 5 November gave superior growth and yield; delays past mid-November reduce yield.",
@@ -145,9 +150,10 @@
   ]
  },
  "speech": {
-  "text": "Ramesh bhai, mausam saaf hai, agle paanch din baarish nahi dikh rahi. Jeera bo do. Paani halka dena, zyada paani se jeere mein rog lagta hai.",
+  "text": "Ramesh bhai, mausam saaf hai, agle paanch din baarish nahi dikh rahi. Jeera bo do. Paani halka dena, zyada paani se jeere mein rog lagta hai. Nami zyada hai, jeere mein jhulsa rog ka khatra hai. KVK se dawa ki salah lo.",
   "lang": "hi-IN"
  },
  "folk": null,
- "ms": 7
+ "ms": 1246,
+ "phrasing": "template"
 }

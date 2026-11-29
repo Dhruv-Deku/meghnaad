@@ -28,15 +28,15 @@ describe('TimeMachine', () => {
     const slider = screen.getByRole('slider', { name: /day/i });
     expect(slider.value).toBe(String(tm.days.findIndex((d) => d.date === '2015-06-26')));
     expect(slider.getAttribute('aria-valuetext')).toBe('26 June 2015, 0 mm');
-    expect(screen.getByText('MEGHNAAD would have said: WAIT')).toBeTruthy();
+    expect(screen.getByText('With a correct 10-day forecast, MEGHNAAD would have said: WAIT')).toBeTruthy();
   });
 
   it('moving the slider shows that day and drops the verdict', async () => {
     await mount();
     const sowDay = tm.days.findIndex((d) => d.date === '2015-06-24');
     fireEvent.change(screen.getByRole('slider', { name: /day/i }), { target: { value: String(sowDay) } });
-    expect(screen.getByText('MEGHNAAD that day: sow')).toBeTruthy();
-    expect(screen.queryByText('MEGHNAAD would have said: WAIT')).toBeNull();
+    expect(screen.getByText('With a correct forecast that day: sow')).toBeTruthy();
+    expect(screen.queryByText('With a correct 10-day forecast, MEGHNAAD would have said: WAIT')).toBeNull();
   });
 
   it('draws one rain bar per day and both story markers', async () => {
