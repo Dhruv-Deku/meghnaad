@@ -97,3 +97,12 @@ test('replay days answer past rain from IMD gauges, and Gujarati gets Gujarati',
   const g = await ask({ text: 'ole gire', lang: 'gu-IN', date: '2015-06-25' });
   assert.match(g.speech.text, /કરા/);
 });
+
+test('a language the rules do not read gets an English answer when Sarvam is not set', async () => {
+  const saved = process.env.SARVAM_API_KEY;
+  delete process.env.SARVAM_API_KEY;
+  const r = await ask({ text: 'will it rain tomorrow?', lang: 'ta-IN', date: '2015-06-25' });
+  assert.equal(r.intent, 'forecast');
+  assert.match(r.speech.text, /no forecast saved/);                    // English, not Hinglish
+  if (saved) process.env.SARVAM_API_KEY = saved;
+});

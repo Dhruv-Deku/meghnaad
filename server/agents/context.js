@@ -26,7 +26,7 @@ export function era5(date) {
   return era5Map.get(date) ?? null;
 }
 
-export function buildContext({ farmerId = 'ramesh', crop, question = 'sow', date } = {}) {
+export function buildContext({ farmerId = 'ramesh', crop, question = 'sow', date, lang } = {}) {
   const f = farmer(farmerId);
   const cropKey = (crop ?? f.crop).toLowerCase();
   if (!CROPS[cropKey]) throw new InputError(`unknown crop "${crop}". Known: ${Object.keys(CROPS).join(', ')}`);
@@ -38,7 +38,7 @@ export function buildContext({ farmerId = 'ramesh', crop, question = 'sow', date
 
   const report = latestReport(f.id, D);
   const place = report ? { village: report.village, lat: report.lat, lon: report.lon } : { village: f.village, lat: f.lat, lon: f.lon };
-  return { farmer: f, crop: cropKey, rules: CROPS[cropKey], question, date: D, today, mode, report, place, lang: f.lang };
+  return { farmer: f, crop: cropKey, rules: CROPS[cropKey], question, date: D, today, mode, report, place, lang: lang ?? f.lang };
 }
 
 /** Soil at a place: the nearest village in the 220k-village soil table, else the Amreli survey. */

@@ -8,6 +8,7 @@ import { crowdAgent } from './crowd.js';
 import { folkAgent } from './folk.js';
 import { referee } from './referee.js';
 import { speak } from './speech.js';
+import { speaksNatively, canTranslate, fromEnglish } from '../lib/lang.js';
 
 const card = ({ name, verdict, line, numbers }) => ({ name, verdict, line, numbers });
 
@@ -18,6 +19,13 @@ function forecastDay(fc, d) {
   const x = fc.daily;
   return { rain: x.precipitation_sum[i], tmax: x.temperature_2m_max[i], tmin: x.temperature_2m_min[i],
     et0: x.et0_fao_evapotranspiration[i], cloud: x.cloud_cover_mean?.[i], wdir: x.wind_direction_10m_dominant?.[i] };
+}
+
+/** The advice in the farmer's language: Hindi or English templates, any other Sarvam language via English. */
+async function spoken(ctx, ref, phy) {
+  if (speaksNatively(ctx.lang) || !canTranslate(ctx.lang)) return speak(ctx, ref, phy);
+  const en = speak({ ...ctx, lang: 'en-IN' }, ref, phy);
+  return { text: await fromEnglish(en.text, ctx.lang), lang: ctx.lang, english: en.text };
 }
 
 export async function runSabha(input) {
@@ -34,7 +42,7 @@ export async function runSabha(input) {
     scenario: { date: ctx.date, mode: ctx.mode, village: ctx.place.village, crop: ctx.crop, question: ctx.question, reportId: ctx.report?.id ?? null },
     agents: [sat, phy, crowd, folk].map(card),
     referee: ref,
-    speech: speak(ctx, ref, phy),
+    speech: await spoken(ctx, ref, phy),
     folk: folk.saying ? { ...folk.saying, verdict: folk.verdict, agreesWithScience: ref.folkAgrees } : null,
     ms: Date.now() - started,
   };

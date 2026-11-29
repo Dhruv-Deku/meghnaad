@@ -7,7 +7,8 @@ import { reportsFor, addReport, neighbourCheck } from '../lib/reports.js';
 import { todayIST } from '../lib/live.js';
 import { parseReport, mergeLLMFields, LLM_PARSE_PROMPT } from '../parser/index.js';
 import { askLLM, extractJson, llmEnabled, llmQuota } from '../lib/llm.js';
-import { speechToText, textToSpeech, quota, sarvamEnabled } from '../lib/sarvam.js';
+import { speechToText, textToSpeech, quota, sarvamEnabled, translate, VOICE_LANGS, ALL_LANGS } from '../lib/sarvam.js';
+import { toEnglish, fromEnglish, speaksNatively, canTranslate, knownLang } from '../lib/lang.js';
 import { phrase } from '../agents/phrase.js';
 import { runSabha } from '../agents/index.js';
 import { timeMachine } from './timemachine.js';
@@ -36,7 +37,10 @@ const scenarios = () => [
 ];
 
 api.get('/config', (_req, res) => res.json({ ...keys(), today: todayIST(), scenarios: scenarios(),
-  sarvamQuota: sarvamEnabled() ? quota() : null, llmModel: llmEnabled() ? (process.env.LLM_MODEL || 'muse-spark-1.3') : null, llmQuota: llmEnabled() ? llmQuota() : null }));
+  sarvamQuota: sarvamEnabled() ? quota() : null, llmModel: llmEnabled() ? (process.env.LLM_MODEL || 'muse-spark-1.3') : null, llmQuota: llmEnabled() ? llmQuota() : null,
+  // Every language Sarvam hears and translates; `voice` where it can also speak. Without Sarvam, the three
+  // the rules read directly.
+  languages: (sarvamEnabled() ? ALL_LANGS : ['hi-IN', 'gu-IN', 'en-IN']).map((code) => ({ code, voice: !sarvamEnabled() || VOICE_LANGS.includes(code) })) }));
 
 api.post('/report', async (req, res) => {
   const { farmerId = 'ramesh', text = '', missedCalls = null, lang, date } = req.body ?? {};
@@ -47,14 +51,22 @@ api.post('/report', async (req, res) => {
   if (calls != null && ![1, 2, 3].includes(calls)) return res.status(400).json({ error: 'missedCalls must be 1, 2 or 3' });
 
   const day = date ?? todayIST();
-  let { report, readBack, clarify } = parseReport({ text, missedCalls: calls, lang: lang ?? f.lang });
+  // Tamil, Bengali, Urdu...: the parser reads Sarvam's English translation; the read-back goes back translated.
+  const callLang = lang ?? f.lang;
+  const heard = await toEnglish(text, callLang);
+  const viaEnglish = !speaksNatively(callLang) && canTranslate(callLang);
+  const parseLang = speaksNatively(callLang) ? callLang : viaEnglish ? 'en-IN' : 'hi-IN';
+  let { report, readBack, clarify } = parseReport({ text: heard, missedCalls: calls, lang: parseLang });
   // Messy sentence the rules couldn't fully read: ask the LLM for the missing fields only (optional, 8 s cap).
-  if (text.trim() && report.confidence < 0.5 && llmEnabled()) {
-    const fields = extractJson(await askLLM({ system: LLM_PARSE_PROMPT, user: text, timeoutMs: 8000 }));
-    const merged = mergeLLMFields(report, fields, lang ?? f.lang);
+  if (heard.trim() && report.confidence < 0.5 && llmEnabled()) {
+    const fields = extractJson(await askLLM({ system: LLM_PARSE_PROMPT, user: heard, timeoutMs: 8000 }));
+    const merged = mergeLLMFields(report, fields, parseLang);
     if (merged) ({ report, readBack, clarify } = merged);
   }
-  const place = findVillageInText(text) ?? { village: f.village, lat: f.lat, lon: f.lon, candidates: [] };
+  if (viaEnglish) [readBack, clarify] = await Promise.all([fromEnglish(readBack, callLang), fromEnglish(clarify, callLang)]);
+  report.original = text;
+  if (heard !== text) report.understood = heard;
+  const place = findVillageInText(heard) ?? { village: f.village, lat: f.lat, lon: f.lon, candidates: [] };
   const check = neighbourCheck(place.lat, place.lon, report.rainMm, day);
   const trust = report.flags.length ? 0.05 : check.trust;
 
@@ -196,10 +208,22 @@ api.post('/stt', express.raw({ type: ['audio/*', 'application/octet-stream'], li
 });
 
 // POST /api/tts { text, lang, speaker?, pace? }  -> audio/mpeg (cached lines are free)
+// MEGHNAAD's fixed lines in any Sarvam language: { text, target, source? = en-IN } -> { text }. Cached; digits kept.
+api.post('/translate', async (req, res, next) => {
+  if (!sarvamEnabled()) return res.status(501).json({ error: 'key not set' });
+  const { text, source = 'en-IN', target } = req.body ?? {};
+  if (typeof text !== 'string' || !text.trim() || text.length > 1000) return res.status(400).json({ error: 'text must be 1-1000 characters' });
+  if (!knownLang(source) || !knownLang(target)) return res.status(400).json({ error: `languages must be among ${ALL_LANGS.join(', ')}` });
+  try {
+    res.json({ text: source === 'en-IN' ? await fromEnglish(text.trim(), target) : await translate(text.trim(), { source, target }), target });
+  } catch (e) { next(e); }
+});
+
 api.post('/tts', async (req, res, next) => {
   if (!sarvamEnabled()) return res.status(501).json({ error: 'key not set' });
   const { text, lang = 'hi-IN', speaker, pace } = req.body ?? {};
   if (typeof text !== 'string' || !text.trim() || text.length > 1000) return res.status(400).json({ error: 'text must be 1-1000 characters' });
+  if (!VOICE_LANGS.includes(lang)) return res.status(400).json({ error: `Sarvam speaks ${VOICE_LANGS.join(', ')}` });
   try {
     const { audio, cached } = await textToSpeech(text.trim(), { lang, speaker, pace });
     res.set({ 'Content-Type': 'audio/mpeg', 'X-Cached': String(cached) }).send(audio);

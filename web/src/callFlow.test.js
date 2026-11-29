@@ -327,3 +327,25 @@ describe('follow-ups and two things at once', () => {
     expect([s.phase, s.decision.question]).toEqual(['deciding', null]);
   });
 });
+
+describe('languages without their own lines here (Tamil, Bengali, Urdu...)', () => {
+  const ta = (events) => run(events, initialCallState({ farmerId: 'ramesh', lang: 'ta-IN' }));
+
+  it('MEGHNAAD\'s own lines come in English, marked for translation, in the farmer\'s language code', () => {
+    const p = promptFor(ta([{ type: 'MISSED_CALL', count: 2 }, { type: 'ANSWER_CALL' }]));
+    expect([p.lang, p.translate]).toEqual(['ta-IN', true]);
+    expect(p.text).toMatch(/what happened/);
+  });
+
+  it('the server\'s answer is used as it is; only "anything else?" is left to translate', () => {
+    const p = promptFor(ta([{ type: 'START_CHAT', text: 'நாளை மழை பெய்யுமா?' },
+      { type: 'ASK_RESULT', result: { intent: 'forecast', speech: { text: 'ரமேஷ், நாளை மழை இல்லை.' } } }]));
+    expect([p.text, p.tail, p.translate]).toEqual(['ரமேஷ், நாளை மழை இல்லை.', 'Anything else?', undefined]);
+  });
+
+  it('a rain report in Tamil works from the English the server understood', () => {
+    const s = ta([{ type: 'START_CHAT', text: 'இரண்டு மணி நேரம் கனமழை' },
+      { type: 'ASK_RESULT', result: { intent: 'rain_report', understood: 'It rained heavily for two hours' } }]);
+    expect([s.phase, s.qIndex, s.answers[0]]).toEqual(['asking', 2, 'It rained heavily for two hours']);
+  });
+});

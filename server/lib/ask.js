@@ -17,6 +17,8 @@
 // Word rules run first (no key needed, instant); the LLM is asked only when the rules can't tell.
 // A place named in the sentence ("Rajkot mein") is used and said aloud; otherwise the farmer's village.
 // Each answer returns a `context`; sent back with the next sentence it lets "aur kal?" follow on.
+// Other languages Sarvam knows (Tamil, Bengali, Urdu...) are translated to English for the rules, and the
+// answer is translated back (lib/lang.js); `understood` shows what the rules read.
 import { normalise, parseReport } from '../parser/index.js';
 import { farmer } from './data.js';
 import { forecast, archivedForecast, todayIST, nasaPower, fetchJson } from './live.js';
@@ -28,6 +30,7 @@ import { findVillageInText } from './villages.js';
 import { searchAll } from './villages-india.js';
 import { CROPS, soilAt, era5 } from '../agents/context.js';
 import { usualOnset } from '../agents/physics.js';
+import { readsNatively, canTranslate, toEnglish, fromEnglish } from './lang.js';
 
 export const KCC = '1800-180-1551';       // Kisan Call Centre, toll free, 6 am - 10 pm (mkisan.gov.in)
 export const PMFBY = '14447';             // Krishi Rakshak crop-insurance helpline; localised loss within 72 h
@@ -573,12 +576,17 @@ const LLM_INTENTS = { about: 'about', off_topic: 'off_topic', greet: 'greet', ra
  * Sort one sentence and answer it. Returns { intent, subtype?, crop?, question?, place?, speech, sources, via, context, id }.
  * speech is null for rain_report (the chat asks what is missing) and decision (the Megh Sabha speaks).
  */
-export async function ask({ farmerId = 'ramesh', text = '', lang, date, context = null } = {}) {
+export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, context = null } = {}) {
   const f = farmer(farmerId);
+  const callLang = lang ?? f.lang;
+  // Tamil, Bengali, Urdu...: the rules read the English translation; answers are made in English.
+  const foreign = !readsNatively(callLang);
+  const text = foreign && canTranslate(callLang) ? await toEnglish(said, callLang) : said;
+  const tl = foreign ? 'en-IN' : callLang;
   const today = todayIST();
   const day = date ?? today;
   const live = day >= addDays(today, -1);
-  const L = SAY[langOf(lang ?? f.lang)];
+  const L = SAY[langOf(tl)];
   const n = L.n(f.name);
   const home = { village: f.village, lat: f.lat, lon: f.lon };
   const ctx = context && typeof context === 'object' ? context : null;
@@ -594,13 +602,15 @@ export async function ask({ farmerId = 'ramesh', text = '', lang, date, context 
   if (cls.intent === 'unknown' && llmEnabled()) {
     const facts = await factsFor({ f, place, date: day, live, crop: f.crop });
     const reply = extractJson(await askLLM({ system: LLM_ASK_PROMPT, timeoutMs: 10_000,
-      user: JSON.stringify({ LANGUAGE: { en: 'English', gu: 'Gujarati (Gujarati script)', hi: 'Hinglish (Hindi in Roman letters)' }[langOf(lang ?? f.lang)], FACTS: facts, sentence: text }) }));
+      user: JSON.stringify({ LANGUAGE: { en: 'English', gu: 'Gujarati (Gujarati script)', hi: 'Hinglish (Hindi in Roman letters)' }[langOf(tl)], FACTS: facts, sentence: text }) }));
     via = 'llm';
     const ok = (v, list) => (list.includes(v) ? v : null);
     if (reply?.intent === 'answer' && typeof reply.answer === 'string' && reply.answer.length <= 300
       && !BANNED.test(reply.answer) && numbersGrounded(reply.answer, facts, text)) {
-      const out = { intent: 'answer', speech: { text: reply.answer.trim(), lang: lang ?? f.lang }, sources: ['LLM answer from MEGHNAAD facts; every number checked'], via, context: { intent: 'answer' } };
-      return { ...out, id: log({ farmerId: f.id, date: day, village: place.village, text, intent: 'answer', via }).id };
+      const answerText = foreign ? await fromEnglish(reply.answer.trim(), callLang) : reply.answer.trim();
+      const out = { intent: 'answer', speech: { text: answerText, lang: callLang }, sources: ['LLM answer from MEGHNAAD facts; every number checked'], via, context: { intent: 'answer' },
+        ...(foreign ? { understood: text } : {}) };
+      return { ...out, id: log({ farmerId: f.id, date: day, village: place.village, text: said, intent: 'answer', via }).id };
     }
     if (reply?.intent === 'decision' && ok(reply.question, Object.keys(ACTIONS))) cls = { intent: 'decision', question: reply.question, crop: ok(reply.crop, Object.keys(CROPS)) };
     else if (reply?.intent === 'forecast') cls = { intent: 'forecast', subtype: 'rain', when: 'tomorrow' };
@@ -636,10 +646,12 @@ export async function ask({ farmerId = 'ramesh', text = '', lang, date, context 
 
   const next = { intent: cls.intent, subtype: cls.subtype ?? null, when: cls.when ?? null, crop: cls.crop ?? null, question: cls.question ?? null,
     place: atHome ? null : place };
+  if (speech && foreign) speech = await fromEnglish(speech, callLang);
   const out = { intent: cls.intent, ...(cls.subtype ? { subtype: cls.subtype } : {}),
     ...(cls.intent === 'decision' || cls.question !== undefined ? { crop: cls.crop ?? null, question: cls.question ?? null } : {}),
     ...(atHome ? {} : { place: place.village }),
-    speech: speech ? { text: speech, lang: lang ?? f.lang } : null, sources, via, context: next };
+    ...(foreign ? { understood: text } : {}),
+    speech: speech ? { text: speech, lang: callLang } : null, sources, via, context: next };
   if (cls.intent === 'done' || cls.intent === 'prompt' || cls.intent === 'greet') return out;
-  return { ...out, id: log({ farmerId: f.id, date: day, village: place.village, text, intent: cls.intent, subtype: cls.subtype ?? null, via }).id };
+  return { ...out, id: log({ farmerId: f.id, date: day, village: place.village, text: said, intent: cls.intent, subtype: cls.subtype ?? null, via }).id };
 }

@@ -45,7 +45,7 @@ export function classifyYesNo(text) {
 
 const PART_WORDS = [
   ['der', 'ghant', 'minat', 'minute', 'samay', 'time', 'duration', 'long', 'hour', 'देर', 'घंट', 'मिनट', 'समय', 'સમય', 'કલાક', 'મિનિટ'],
-  ['tez', 'tej', 'halk', 'zor', 'jor', 'moosla', 'musla', 'intensity', 'hard', 'heavy', 'light', 'downpour', 'strong', 'तेज', 'हल्क', 'ज़ोर', 'जोर', 'मूसला', 'જોર', 'ધીમ', 'મુશળ'],
+  ['tez', 'tej', 'halk', 'zor', 'jor', 'moosla', 'musla', 'intensity', 'hard', 'heav', 'light', 'downpour', 'drizzl', 'strong', 'तेज', 'हल्क', 'ज़ोर', 'जोर', 'मूसला', 'જોર', 'ધીમ', 'મુશળ'],
   ['mitti', 'mati', 'paani', 'pani', 'geel', 'khet', 'soil', 'water', 'मिट्टी', 'मिटटी', 'पानी', 'गील', 'खेत', 'માટી', 'પાણી', 'ભીન', 'ખેતર'],
 ];
 
@@ -125,15 +125,28 @@ const LINES = {
 
 const line = ([text, say = text], lang) => ({ text, say, lang });
 
-/** The line MEGHNAAD speaks for the current state: { text, say, lang } or null. */
+/**
+ * The line MEGHNAAD speaks for the current state: { text, say, lang } or null. For a language without its
+ * own lines here (Tamil, Bengali...), the English line comes back with `translate: true` for the screen to
+ * translate; the server's answers, read-backs and follow-ups arrive already translated (`tail` is the bit
+ * still to translate after an answer).
+ */
 export function promptFor(state) {
-  const lang = LINES[state.lang] ? state.lang : 'hi-IN';
-  const L = LINES[lang];
+  const own = Boolean(LINES[state.lang]);
+  const L = LINES[own ? state.lang : 'en-IN'];
+  const p = promptLine(state, L, own ? state.lang : 'en-IN');
+  if (!p || own) return p;
+  const fromServer = state.phase === 'clarify' || state.phase === 'readBack' || state.phase === 'answer';
+  return fromServer ? { ...p, lang: state.lang } : { ...p, lang: state.lang, translate: true };
+}
+
+function promptLine(state, L, lang) {
   switch (state.phase) {
     case 'open':
       return line(L.open, lang);
     case 'answer':
       // The server's answer (Roman Hinglish or English, spoken as sent), then "anything else?".
+      if (!LINES[state.lang]) return { text: state.answer, say: state.answer, lang, tail: L.more[0] };
       return { text: `${state.answer} ${L.more[0]}`, say: `${state.answer} ${L.more[1] ?? L.more[0]}`, lang };
     case 'deciding':
       return line(L.deciding, lang);
@@ -326,7 +339,9 @@ export function callReducer(state, event) {
       }
       if (r.intent === 'done') return { ...withCtx, phase: 'bye', turn: state.turn + 1 };
       if (r.speech?.text) return { ...withCtx, phase: 'answer', answer: r.speech.text, turn: state.turn + 1 };
-      return continueRainReport(withCtx, text, r);   // rain_report, or anything we can't read: the rain questions
+      // rain_report, or anything we can't read: the rain questions. For a translated language the English
+      // the server understood is what the questions and the report work from.
+      return continueRainReport(withCtx, r.understood ?? text, r);
     }
     case 'ASK_ERROR':
       // The router is down: carry on as the plain rain-report call, which works offline.

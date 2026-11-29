@@ -147,9 +147,12 @@ async function speakSarvam(text, lang) {
   }
 }
 
+// The languages Sarvam's voice speaks (bulbul:v3); the others it hears and translates but cannot say aloud.
+const SARVAM_VOICES = new Set(['hi-IN', 'gu-IN', 'en-IN', 'bn-IN', 'ta-IN', 'te-IN', 'kn-IN', 'ml-IN', 'mr-IN', 'pa-IN', 'od-IN']);
+
 export async function speak(text, lang = 'hi-IN', opts = {}) {
   if (!text) return;
-  if (config.sarvam && !ttsBroken) {
+  if (config.sarvam && !ttsBroken && SARVAM_VOICES.has(lang)) {
     try {
       await speakSarvam(text, lang);
       return undefined;

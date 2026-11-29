@@ -67,3 +67,33 @@ export async function textToSpeech(text, { lang = 'hi-IN', speaker, pace = 1.0 }
   try { mkdirSync(CACHE, { recursive: true }); writeFileSync(file, audio); } catch { /* cache is best-effort */ }
   return { audio, cached: false };
 }
+
+// ---------- languages and translation ----------
+// Sarvam speaks 11 languages (bulbul:v3) and hears and translates 23 (saaras:v4, sarvam-translate:v1).
+export const VOICE_LANGS = ['hi-IN', 'gu-IN', 'en-IN', 'bn-IN', 'ta-IN', 'te-IN', 'kn-IN', 'ml-IN', 'mr-IN', 'pa-IN', 'od-IN'];
+export const ALL_LANGS = [...VOICE_LANGS, 'as-IN', 'ur-IN', 'ne-IN', 'kok-IN', 'ks-IN', 'sd-IN', 'sa-IN', 'sat-IN', 'mni-IN', 'brx-IN', 'mai-IN', 'doi-IN'];
+const memo = new Map();
+
+/**
+ * Sarvam translation, cached in memory and on disk (each sentence is paid for once). mayura:v1 in its
+ * formal mode for the 11 spoken languages, sarvam-translate:v1 for the rest. Formal, because the
+ * colloquial modes mix in English words and once turned "hail" into plain "rain" in Tamil. Digits stay
+ * digits (numerals_format international).
+ */
+export async function translate(text, { source = 'en-IN', target }) {
+  if (!text || source === target) return text;
+  const key = createHash('sha1').update(JSON.stringify(['formal-v2', text, source, target])).digest('hex');
+  if (memo.has(key)) return memo.get(key);
+  const file = join(CACHE, `tr-${key}.txt`);
+  if (existsSync(file)) { const t = readFileSync(file, 'utf8'); memo.set(key, t); return t; }
+  spend();
+  const mayura = VOICE_LANGS.includes(source) && VOICE_LANGS.includes(target);
+  const body = { input: text.slice(0, 1900), source_language_code: source, target_language_code: target, numerals_format: 'international',
+    ...(mayura ? { model: 'mayura:v1', mode: 'formal', speaker_gender: 'Male' } : { model: 'sarvam-translate:v1' }) };
+  const j = await call('/translate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }, 15_000);
+  const out = String(j.translated_text ?? '').trim();
+  if (!out) { const e = new Error('Sarvam returned no translation'); e.status = 502; e.expose = true; throw e; }
+  memo.set(key, out);
+  try { mkdirSync(CACHE, { recursive: true }); writeFileSync(file, out); } catch { /* cache is best-effort */ }
+  return out;
+}

@@ -151,9 +151,10 @@ export const SABHA_TIMEOUT_MS = 25000;
 /** POST /api/sabha, after /api/report. question ∈ sow | irrigate | spray | frost | harvest. → { agents, referee, speech, ... }
  *  The bundled answers stand in only for the question they were recorded for (2015 groundnut sow, live jeera sow);
  *  any other question shows the error with Retry rather than another crop's advice. */
-export function postSabha({ farmerId, crop, question, date }, opts) {
+export function postSabha({ farmerId, crop, question, date, lang }, opts) {
   const body = { farmerId, crop, question };
   if (date) body.date = date;
+  if (lang) body.lang = lang;   // the advice is spoken in the chat's language
   const mock = question !== 'sow' ? null
     : crop === 'jeera' ? sabhaJeeraMock
       : crop === 'groundnut' && isMockDate(date) ? sabhaMock : null;
@@ -167,6 +168,17 @@ export function postAsk({ farmerId, text, lang, date, context }, opts) {
   if (date) body.date = date;
   if (context) body.context = context;   // the last answer's, so "aur kal?" follows on
   return call('/api/ask', { method: 'POST', body, timeoutMs: 20000 }, { intent: 'rain_report', speech: null }, opts);
+}
+
+/** POST /api/translate: one of MEGHNAAD's English lines in another Sarvam language, cached here for the session. */
+const translated = new Map();
+export async function postTranslate(text, target) {
+  const key = `${target}\n${text}`;
+  if (!translated.has(key)) {
+    translated.set(key, call('/api/translate', { method: 'POST', body: { text, target }, timeoutMs: 15000 }, null, { allowMock: false })
+      .then((r) => r.text).catch((err) => { translated.delete(key); throw err; }));
+  }
+  return translated.get(key);
 }
 
 /** POST /api/phrase with a Sabha result → the same result with warmer agent lines (`phrasing: "llm"`) when an LLM

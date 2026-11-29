@@ -214,7 +214,8 @@ export default function App() {
   const [current, setCurrent] = useState(null); // { report, provisional }
   const [confirmed, setConfirmed] = useState(null);
   // A question the farmer asked on the call ("gehun mein sinchai karun?"): the Sabha answers for that crop.
-  const [asked, setAsked] = useState(null);   // { crop, question } or null for the scenario's own
+  const [asked, setAsked] = useState(null);
+  const [callLang, setCallLang] = useState(null);   // the chat's language: the Megh Sabha answers in it too   // { crop, question } or null for the scenario's own
   const [reports, setReports] = useState([]);
   const [reportsTry, setReportsTry] = useState(0);
   const [toasts, setToasts] = useState([]);
@@ -591,7 +592,7 @@ export default function App() {
             </div>
 
             {createPortal(
-              <CallScreen key={scenario.id} date={scenario.date} onReport={onReport} onConfirmed={onConfirmed} onAsk={onAsk} onStart={onChatStart} onToast={toast} onCaption={onCaption} onPhase={setCallPhase} demo={demo?.kind === 'jeera' ? null : demo} />,
+              <CallScreen key={scenario.id} date={scenario.date} languages={config?.languages} onLang={setCallLang} onReport={onReport} onConfirmed={onConfirmed} onAsk={onAsk} onStart={onChatStart} onToast={toast} onCaption={onCaption} onPhase={setCallPhase} demo={demo?.kind === 'jeera' ? null : demo} />,
               phoneHost,
             )}
             {(() => {
@@ -670,6 +671,7 @@ export default function App() {
                 farmerId={FARMER.id}
                 crop={asked?.crop ?? scenario.crop}
                 question={asked?.question ?? scenario.question}
+                lang={callLang}
                 date={scenario.date}
                 alwaysFallback={Boolean(demo)}
                 llm={Boolean(config?.llm)}

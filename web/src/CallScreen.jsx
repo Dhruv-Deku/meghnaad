@@ -1,8 +1,8 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { callReducer, initialCallState, promptFor, needsListen } from './callFlow.js';
 import { speak, listen, stopSpeaking, LISTEN_CAP_MS } from './voice.js';
-import { postReport, postAsk } from './api.js';
-import { FARMER, LANGUAGES } from './farmer.js';
+import { postReport, postAsk, postTranslate } from './api.js';
+import { FARMER, offeredLanguages } from './farmer.js';
 import { DEMO } from './demoScript.js';
 import { friendlyError } from './errors.js';
 import { callKeyAction, isTypingTarget, formatClock } from './shortcuts.js';
@@ -23,7 +23,7 @@ const CAN_START = new Set(['idle', 'confirmed', 'ended', 'error', 'deciding', 'b
  */
 const LANG_NAMES = { 'hi-IN': 'Hindi', 'gu-IN': 'Gujarati', 'en-IN': 'English' };
 
-export default function CallScreen({ date, onReport, onConfirmed, onAsk, onStart, onToast, onCaption, onPhase, demo = null }) {
+export default function CallScreen({ date, languages, onReport, onConfirmed, onAsk, onStart, onLang, onToast, onCaption, onPhase, demo = null }) {
   const [state, dispatch] = useReducer(callReducer, { farmerId: FARMER.id, lang: savedLang() }, initialCallState);
   const [bubbles, setBubbles] = useState([]); // { id, who: 'meghnaad' | 'farmer', text, lang }
   const [interim, setInterim] = useState('');
@@ -56,12 +56,21 @@ export default function CallScreen({ date, onReport, onConfirmed, onAsk, onStart
   // Speak the line for this turn, then listen if the phase expects an answer.
   useEffect(() => {
     if (state.turn === 0) return undefined;
-    const p = promptFor(state);
-    if (!p?.text) return undefined;
+    const raw = promptFor(state);
+    if (!raw?.text) return undefined;
     const ctrl = new AbortController();
     listenCtrl.current = ctrl;
     let cancelled = false;
     (async () => {
+      // Tamil, Bengali, Urdu...: MEGHNAAD's own lines are translated by Sarvam (English if that fails).
+      let p = raw;
+      if (raw.translate || raw.tail) {
+        const tr = (t) => postTranslate(t, raw.lang).catch(() => t);
+        const text = raw.translate ? await tr(raw.text) : raw.text;
+        const tail = raw.tail ? await tr(raw.tail) : '';
+        if (cancelled) return;
+        p = { ...raw, text: tail ? `${text} ${tail}` : text, say: tail ? `${text} ${tail}` : text };
+      }
       addBubble({ id: `m-${state.turn}`, who: 'meghnaad', text: p.text, lang: p.lang });
       caption('MEGHNAAD', p.text);
       setSpeaking(true);
@@ -277,6 +286,7 @@ export default function CallScreen({ date, onReport, onConfirmed, onAsk, onStart
   });
 
   useEffect(() => { onPhase?.(phase); }, [phase, onPhase]);
+  useEffect(() => { onLang?.(state.lang); }, [state.lang, onLang]);
 
   const setLang = (lang) => {
     dispatch({ type: 'SET_LANG', lang });
@@ -337,7 +347,7 @@ export default function CallScreen({ date, onReport, onConfirmed, onAsk, onStart
             <label className="lang-select">
               <span className="sr-only">Call language</span>
               <select value={state.lang} onChange={(e) => setLang(e.target.value)}>
-                {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+                {offeredLanguages(languages).map((l) => <option key={l.code} value={l.code}>{l.label}{l.voice ? '' : ' (text)'}</option>)}
               </select>
             </label>
           </header>
