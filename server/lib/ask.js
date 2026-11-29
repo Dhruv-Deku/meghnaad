@@ -56,15 +56,15 @@ const R = {
   past: rule('chalu hai|chalu che|chalu chhe|chalu thi|ho rahi hai|ho raha hai|ho rahi thi|pad rahi hai|pad raha hai|bars rahi hai|chal rahi hai|aa rahi hai|is raining|it is raining|has been raining|padi rahyo|padto hato|aavi rahyo|had|got|poured|drizzled|hui|hua|huyi|hue|padi|pada|pade|barsa|barsi|barse|aayi|aaya|gaya|gayi|gaye|gire|gira|giri|thi|tha|padyo|aavyo|thayo|hato|hati|was|were|did|fell|rained|raat|subah se',
     ['हो रही है', 'पड़ रही है', 'बरस रही है', 'चालू है', 'ચાલુ છે', 'हुई', 'हुआ', 'पड़ी', 'पड़ा', 'बरसा', 'बरसी', 'गिरा', 'गिरी', 'गिरे', 'आई', 'गया', 'गई', 'थी', 'था', 'પડી રહ્યો', 'પડે છે', 'પડ્યો', 'આવ્યો', 'થયો', 'હતો', 'હતી']),
   future: rule('hogi|hoga|honge|aayegi|aaegi|aayega|aaega|padegi|padega|rahegi|rahega|rahenge|chalegi|girega|giregi|barsega|barsegi|niklegi|nikalegi|niklega|chhayenge|aane wala|aane wali|aane vala|aavanu che|chance|chances|any chance|possibility|sambhavna|ummeed|anumaan|asaar|aasar|will|tomorrow|parso|agle|aage|aane wale|aavshe|padshe|thashe|raheshe|forecast|expected|going to|gonna',
-    ['होगी', 'होगा', 'आएगी', 'आएगा', 'पड़ेगी', 'रहेगी', 'रहेगा', 'आने वाला', 'आने वाली', 'परसों', 'अगले', 'આવવાનું', 'આવશે', 'પડશે', 'રહેશે', 'થશે']),
-  weather: rule('baarish|barish|barsat|barsaat|varsad|varsaad|varsha|rain|rains|rained|rainy|raining|rainfall|rimjhim|jharmar|zarmar|drizzle|drizzling|phuhaar|phuhar|bauchhar|bauchar|boond|boonde|boondein|boonda\\w*|bunda\\w*|mavthu|mavtha|mausam|mosam|weather|hawa|hava|wind|windy|pavan|garmi|thand|thandi|tapman|temperature|badal|vadal|clouds|cloudy|dhoop|dhup|dhoopi|tadko|sunny|sun|hot|cold|paani gir\\w*|pani gir\\w*',
-    ['बारिश', 'बरसात', 'वर्षा', 'पानी गिर', 'पानी बरस', 'रिमझिम', 'मौसम', 'हवा', 'गर्मी', 'ठंड', 'तापमान', 'बादल', 'धूप', 'પાણી પડ', 'માવઠ', 'વરસાદ', 'હવામાન', 'મોસમ', 'મૌસમ', 'વાતાવરણ', 'પવન', 'ગરમી', 'ઠંડી', 'વાદળ', 'તડકો']),
+    ['होगी', 'होगा', 'आएगी', 'आएगा', 'पड़ेगी', 'पड़ेगा', 'गिरेगा', 'गिरेगी', 'रहेगी', 'रहेगा', 'आने वाला', 'आने वाली', 'परसों', 'अगले', 'આવવાનું', 'આવશે', 'પડશે', 'રહેશે', 'થશે']),
+  weather: rule('sookha|sukha|drought|dukal|akal|baarish|barish|barsat|barsaat|varsad|varsaad|varsha|rain|rains|rained|rainy|raining|rainfall|rimjhim|jharmar|zarmar|drizzle|drizzling|phuhaar|phuhar|bauchhar|bauchar|boond|boonde|boondein|boonda\\w*|bunda\\w*|mavthu|mavtha|mausam|mosam|weather|hawa|hava|wind|windy|pavan|garmi|thand|thandi|tapman|temperature|badal|vadal|clouds|cloudy|dhoop|dhup|dhoopi|tadko|sunny|sun|hot|cold|paani gir\\w*|pani gir\\w*',
+    ['सूखा', 'अकाल', 'દુકાળ', 'बारिश', 'बरसात', 'वर्षा', 'पानी गिर', 'पानी बरस', 'रिमझिम', 'मौसम', 'हवा', 'गर्मी', 'ठंड', 'तापमान', 'बादल', 'धूप', 'પાણી પડ', 'માવઠ', 'વરસાદ', 'હવામાન', 'મોસમ', 'મૌસમ', 'વાતાવરણ', 'પવન', 'ગરમી', 'ઠંડી', 'વાદળ', 'તડકો']),
   wind: rule('hawa|hava|wind|windy|pavan|aandhi', ['हवा', 'पवन', 'પવન']),
   temp: rule('garmi|thand|thandi|tapman|temperature|cold|hot|garam', ['गर्मी', 'ठंड', 'तापमान', 'ગરમી', 'ઠંડી']),
   week: rule('hafta|hafte|week|saat din|agle din|aavta athvadiya|athvadiya', ['हफ्ते', 'हफ़्ते', 'सप्ताह', 'અઠવાડિય']),
   season: rule('is saal|is baar|is varsh|is season|is monsoon|this year|this season|this monsoon|aa varshe|aa vakhte|aa chomasu|season mein', ['इस साल', 'इस बार', 'इस मानसून', 'આ વર્ષે', 'આ વખતે', 'આ ચોમાસ']),
   today: rule('aaj|today|aaje', ['आज', 'આજે']),
-  about: rule('aap kaun bol|kaun bol rahe|app kya kar\\w*|kya kya bata\\w*|kya bata sakte|kya batate ho|(?:meghnaad|meghnad|megh nad) (?:kya|kaun|kon|shu|su|kem|what|who)\\w*|(?:kya|what|who) (?:is )?(?:meghnaad|meghnad)|megh sabha|meghsabha|tum kaun|aap kaun|tu kaun|kaun ho|kaun hai tu|kya kar sakte|kya karte ho|kya kar sakta|kaise kaam|kaise chalta|who are you|what are you|what can you|how do you work|help|madad|tame kon|tamne shu|shu kari shako',
+  about: rule('tumhara naam|aapka naam|tera naam|your name|naam kya hai|system prompt|instructions|prompt batao|aap kaun bol|kaun bol rahe|app kya kar\\w*|kya kya bata\\w*|kya bata sakte|kya batate ho|(?:meghnaad|meghnad|megh nad) (?:kya|kaun|kon|shu|su|kem|what|who)\\w*|(?:kya|what|who) (?:is )?(?:meghnaad|meghnad)|megh sabha|meghsabha|tum kaun|aap kaun|tu kaun|kaun ho|kaun hai tu|kya kar sakte|kya karte ho|kya kar sakta|kaise kaam|kaise chalta|who are you|what are you|what can you|how do you work|help|madad|tame kon|tamne shu|shu kari shako',
     ['मेघनाद क्या', 'मेघनाद कौन', 'मेघ सभा', 'मेघसभा', 'तुम कौन', 'आप कौन', 'कौन हो', 'क्या कर सकते', 'क्या करते हो', 'कैसे काम', 'मदद', 'મેઘનાદ શું', 'મેઘનાદ કોણ', 'મેઘ સભા', 'તમે કોણ', 'તમે શું કરો', 'શું કરી શકો', 'મદદ']),
   onset: rule('monsoon|mansoon|monsun|chomasu|chaumasa|chaumasu|onset|(?:baarish|barish|barsaat|barsat|varsad)\\w* (?:\\w+ )?shuru|(?:baarish|barish|barsaat|varsad) (?:ka |ki |no |ni )?(?:season|mausam|mosam|rutu)',
     ['मानसून', 'मॉनसून', 'चौमासा', 'बारिश का मौसम', 'ચોમાસ']),
@@ -73,9 +73,15 @@ const R = {
     ['बारिश नहीं', 'बारिश ही नहीं', 'बारिश भी नहीं', 'बरसात नहीं', 'पानी नहीं गिर', 'सूखा पड़', 'सूखा है', 'मिट्टी सूखी', 'વરસાદ નથી', 'વરસાદ ન', 'વરસાદ જ નથી', 'દુકાળ', 'માટી કોરી']),
   disagree: rule('galat|galt|ghalat|wrong|sahi nahi|theek nahi|thik nahi|jhooth|jhoot|jhuth|bakwas|aisa nahi|not right|incorrect|khotu|khoto|khoti|barabar nathi',
     ['गलत', 'ग़लत', 'सही नहीं', 'झूठ', 'ખોટું', 'ખોટુ', 'ખોટી', 'બરાબર નથી']),
-  rainWord: rule('baarish|barish|barsat|barsaat|varsad|varsaad|varsha|rain|rains|rained|rainy|raining|rainfall|rimjhim|drizzle|phuhaar|phuhar|bauchhar|boond|paani gir\\w*|pani gir\\w*|boondabaandi', ['बारिश', 'बरसात', 'वर्षा', 'વરસાદ']),
+  rainWord: rule('sookha|sukha|drought|dukal|akal|baarish|barish|barsat|barsaat|varsad|varsaad|varsha|rain|rains|rained|rainy|raining|rainfall|rimjhim|drizzle|phuhaar|phuhar|bauchhar|boond|paani gir\\w*|pani gir\\w*|boondabaandi', ['बारिश', 'बरसात', 'वर्षा', 'सूखा', 'अकाल', 'વરસાદ', 'દુકાળ']),
   present: rule('hai|hain|is|are|che|chhe|abhi|right now|now', ['है', 'हैं', 'अभी', 'છે', 'હમણાં']),
-  whatNow: rule('ab kya karun|ab kya karoon|kya karun|kya karoon|kya karna chahiye|kya karna hai|what should i do|what do i do|have shu karu|shu karu|shu karvu', ['अब क्या करूँ', 'क्या करूँ', 'क्या करूं', 'क्या करना चाहिए', 'શું કરું', 'શું કરવું', 'હવે શું']),
+  // Not about farming or weather: said at once, without waiting for the LLM.
+  offTopic: rule('cricket|match ka score|score kya|ipl|film|movie|picture|gaana|gaane|song|songs|recharge|mobile|phone ka|sim card|election|chunav|neta|modi|rahul|politics|kahani|story|joke|chutkula|shaadi|byah|exam|result|naukri|job|bollywood|serial|youtube|instagram|whatsapp|facebook|game|khel',
+    ['क्रिकेट', 'फिल्म', 'गाना', 'गाने', 'रिचार्ज', 'चुनाव', 'कहानी', 'चुटकुला', 'शादी', 'नौकरी', 'ક્રિકેટ', 'ફિલ્મ', 'ગીત', 'રિચાર્જ', 'ચૂંટણી', 'વાર્તા', 'લગ્ન', 'નોકરી']),
+  // A question about the soil's water: the Megh Sabha's Physics card answers it, with what to do.
+  soilAsk: rule('(?:kitni|kitna|kaisi|how much) (?:\\w+ )?(?:nami|namee|bhej|moisture|geeli|geelapan)|(?:nami|namee|bhej|moisture) (?:kitni|kitna|kaisi|hai kya|how much)|soil moisture|mitti (?:mein |ma )?(?:\\w+ )?(?:nami|bhej) (?:kitni|kaisi|hai kya)',
+    ['कितनी नमी', 'नमी कितनी', 'કેટલો ભેજ', 'ભેજ કેટલો']),
+  whatNow: rule('salah|salaah|sujhav|suggestion|suggest\\w*|advice|maargdarshan|mashvara|ab kya karun|ab kya karoon|kya karun|kya karoon|kya karna chahiye|kya karna hai|what should i do|what do i do|have shu karu|shu karu|shu karvu', ['अब क्या करूँ', 'क्या करूँ', 'क्या करूं', 'क्या करना चाहिए', 'શું કરું', 'શું કરવું', 'હવે શું']),
 };
 
 const EVENTS = {
@@ -157,16 +163,35 @@ const NOT_PLACES = new Set(['khet', 'khetar', 'ghar', 'gaon', 'gaam', 'gam', 'mi
   'खेत', 'घर', 'गांव', 'गाँव', 'मिट्टी', 'पानी', 'दिन', 'रात', 'साल', 'फसल', 'यहां', 'यहाँ', 'वहां', 'मौसम', 'शहर', 'जिले', 'हफ्ते', 'महीने',
   'ખેતર', 'ઘર', 'ગામ', 'માટી', 'પાણી', 'દિવસ', 'રાત', 'વર્ષ', 'પાક', 'અહીં', 'હવામાન', 'શહેર', 'જિલ્લા', 'અઠવાડિયા']);
 
+// Town and district names in Gujarati and Devanagari script, for the geocoder (which knows English names).
+const SCRIPT_PLACES = {
+  'અમદાવાદ': 'Ahmedabad', 'અમરેલી': 'Amreli', 'આણંદ': 'Anand', 'અરવલ્લી': 'Modasa', 'બનાસકાંઠા': 'Palanpur', 'ભરૂચ': 'Bharuch', 'ભાવનગર': 'Bhavnagar',
+  'બોટાદ': 'Botad', 'છોટા ઉદેપુર': 'Chhota Udaipur', 'દાહોદ': 'Dahod', 'ડાંગ': 'Ahwa', 'દ્વારકા': 'Dwarka', 'ગાંધીનગર': 'Gandhinagar', 'ગીર સોમનાથ': 'Veraval',
+  'જામનગર': 'Jamnagar', 'જૂનાગઢ': 'Junagadh', 'ખેડા': 'Nadiad', 'કચ્છ': 'Bhuj', 'મહીસાગર': 'Lunawada', 'મહેસાણા': 'Mehsana', 'મોરબી': 'Morbi', 'નર્મદા': 'Rajpipla',
+  'નવસારી': 'Navsari', 'પંચમહાલ': 'Godhra', 'પાટણ': 'Patan', 'પોરબંદર': 'Porbandar', 'રાજકોટ': 'Rajkot', 'સાબરકાંઠા': 'Himmatnagar', 'સુરત': 'Surat',
+  'સુરેન્દ્રનગર': 'Surendranagar', 'તાપી': 'Vyara', 'વડોદરા': 'Vadodara', 'વલસાડ': 'Valsad', 'ચિતલ': 'Chital', 'લાઠી': 'Lathi', 'ઉના': 'Una', 'વેરાવળ': 'Veraval',
+  'ભુજ': 'Bhuj', 'ગોંડલ': 'Gondal', 'જેતપુર': 'Jetpur', 'ધારી': 'Dhari', 'સાવરકુંડલા': 'Savarkundla', 'કેશોદ': 'Keshod', 'મુંબઈ': 'Mumbai', 'દિલ્હી': 'Delhi',
+  'राजकोट': 'Rajkot', 'जूनागढ़': 'Junagadh', 'जूनागढ': 'Junagadh', 'अहमदाबाद': 'Ahmedabad', 'सूरत': 'Surat', 'वडोदरा': 'Vadodara', 'भावनगर': 'Bhavnagar',
+  'जामनगर': 'Jamnagar', 'अमरेली': 'Amreli', 'चितल': 'Chital', 'पुणे': 'Pune', 'मुंबई': 'Mumbai', 'दिल्ली': 'Delhi', 'जयपुर': 'Jaipur', 'इंदौर': 'Indore',
+  'भोपाल': 'Bhopal', 'नागपुर': 'Nagpur', 'लखनऊ': 'Lucknow', 'पटना': 'Patna', 'कोटा': 'Kota', 'जोधपुर': 'Jodhpur', 'उदयपुर': 'Udaipur', 'नासिक': 'Nashik',
+  'औरंगाबाद': 'Aurangabad', 'अकोला': 'Akola', 'लातूर': 'Latur', 'सोलापुर': 'Solapur', 'हैदराबाद': 'Hyderabad', 'बेंगलुरु': 'Bengaluru', 'चेन्नई': 'Chennai',
+  'कोलकाता': 'Kolkata', 'आगरा': 'Agra', 'कानपुर': 'Kanpur', 'वाराणसी': 'Varanasi', 'झांसी': 'Jhansi', 'बीकानेर': 'Bikaner', 'अजमेर': 'Ajmer',
+  'ग्वालियर': 'Gwalior', 'उज्जैन': 'Ujjain', 'रायपुर': 'Raipur', 'रांची': 'Ranchi', 'भुवनेश्वर': 'Bhubaneswar', 'बांदा': 'Banda', 'अनंतपुर': 'Anantapur',
+};
+// English words that sit before "me"/"in" without being places ("tell me", "help me").
+const NOT_PLACES_EN = new Set(['tell', 'give', 'show', 'help', 'let', 'call', 'ask', 'about', 'inform', 'explain', 'send', 'remind', 'for', 'with', 'this', 'that',
+  'what', 'who', 'why', 'how', 'please', 'rain', 'weather', 'forecast', 'today', 'tomorrow', 'week', 'field', 'farm', 'village', 'area', 'region', 'morning', 'evening', 'night']);
+
 function placeCandidates(text) {
   const raw = String(text ?? '').normalize('NFC').toLowerCase();
   const t = normalise(raw);
   const out = [];
   for (const m of t.matchAll(/\b([a-z]{3,})(?: ([a-z]{3,}))?\s+(?:mein|me|mai|ma|maa|pe|par|ke paas|ki taraf)\b/g)) {
-    if (m[2] && !NOT_PLACES.has(m[2])) out.push(`${m[1]} ${m[2]}`, m[2]);
-    else if (!NOT_PLACES.has(m[1])) out.push(m[1]);
+    if (m[2] && !NOT_PLACES.has(m[2]) && !NOT_PLACES_EN.has(m[2])) out.push(`${m[1]} ${m[2]}`, m[2]);
+    else if (!NOT_PLACES.has(m[1]) && !NOT_PLACES_EN.has(m[1])) out.push(m[1]);
   }
   for (const m of t.matchAll(/\b(?:main|mai|hum|from)\s+([a-z]{3,})\s+(?:se|thi)\b/g)) if (!NOT_PLACES.has(m[1])) out.push(m[1]);
-  for (const m of t.matchAll(/\bin\s+([a-z]{3,})\b/g)) if (!NOT_PLACES.has(m[1])) out.push(m[1]);
+  for (const m of t.matchAll(/\bin\s+([a-z]{3,})\b/g)) if (!NOT_PLACES.has(m[1]) && !NOT_PLACES_EN.has(m[1])) out.push(m[1]);
   for (const m of raw.matchAll(/([ऀ-ॿ]{2,})\s+(?:में|मे|पर)(?=\s|$|[?,.।])/gu)) if (!NOT_PLACES.has(m[1])) out.push(m[1]);
   for (const m of raw.matchAll(/([઀-૿]{2,}?)(?:માં|મા)(?=\s|$|[?,.])/gu)) if (!NOT_PLACES.has(m[1])) out.push(m[1]);
   return [...new Set(out)];
@@ -191,9 +216,11 @@ async function geocode(name) {
 export async function placeIn(text) {
   const near = findVillageInText(text);
   if (near) return { village: near.village, lat: near.lat, lon: near.lon };
-  for (const c of placeCandidates(text)) {
+  for (const found of placeCandidates(text)) {
+    const c = SCRIPT_PLACES[found] ?? found;
+    const locals = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : v ? [v] : []);
     const exact = searchAll(c, { limit: 10 }).find((v) => v.lat != null
-      && [v.name, v.village, ...(v.localNames ?? [])].some((x) => flat(x) === flat(c)));
+      && [v.name, v.village, ...locals(v.localNames)].some((x) => flat(x) === flat(c)));
     if (exact) return { village: exact.name ?? exact.village, lat: exact.lat, lon: exact.lon, state: exact.state };
     const town = await geocode(c);
     if (town) return town;
@@ -254,6 +281,7 @@ export function classify(text, ctx = null) {
   // "yeh galat hai": the farmer disputes an answer. Their own rain report beats any model, so ask for it,
   // unless the sentence already is one ("galat hai, yahan to do ghante baarish hui").
   if (hit(R.disagree, t, raw) && !(rainSaid && (weather || isPast))) return { intent: 'disagree', sure: true };
+  if (hit(R.soilAsk, t, raw)) return { intent: 'decision', crop: cropIn(t, raw), question: null, sure: true };
   if (hit(R.noRain, t, raw) && !rainSaid && !isFuture) return { intent: 'no_rain', sure: true };
   // "pichhli raat kitna paani gira hoga" (how much would have fallen): still a question about the past.
   if (hit(R.rainWord, t, raw) && hit(R.howMuch, t, raw) && isPast && !rainSaid && !/\b(kal|kale)\b/.test(t.replace(/\b(kal|kale) raat\b/, ''))) {
@@ -297,6 +325,7 @@ export function classify(text, ctx = null) {
   if (words.length <= 5 && hit(R.greet, t, raw)) return { intent: 'greet', sure: true };
   if (words.length <= 5 && hit(R.yes, t, raw)) return { intent: 'prompt', sure: true };
   if (OTHER_CROP_NAME(t, raw)) return { intent: 'handoff', subtype: 'crop', otherCrop: OTHER_CROP_NAME(t, raw), sure: false };
+  if (hit(R.offTopic, t, raw)) return { intent: 'off_topic', sure: true };
   return { intent: 'unknown', sure: false };
 }
 
@@ -321,7 +350,7 @@ const SAY = {
     wilting: (n, extra) => `${n}, fasal sookhne ki khabar likh li hai.${extra} Sinchai ka sawaal ho to poochiye: sinchai karun?`,
     alsoRain: ' Baarish ki khabar bhi dijiye: kitni der hui, kitni tez?',
     sprayRain: (p) => ` Dhyan rahe: agle do din baarish ki sambhavna ${p} pratishat hai, chhidkav dhul sakta hai.`,
-    rainSoon: (mm, p) => ` Agle teen din mein ${mm} mm baarish ka anumaan hai, sambhavna ${p} pratishat.`,
+    rainSoon: (mm, p) => (mm < 1 && p < 30 ? ' Agle teen din baarish ki ummeed bhi nahi hai.' : ` Agle teen din mein lagbhag ${mm} mm baarish ka anumaan hai, sambhavna ${p} pratishat.`),
     chemical: (n) => `${n}, dawa ka naam aur matra main nahi batata, galat matra se fasal aur sehat dono ko nuksaan hota hai. Kisan Call Centre ${KCC} par muft salah lijiye, subah 6 se raat 10 baje tak.`,
     fertiliser: (n) => `${n}, khaad ki matra aur samay main nahi batata, yeh mitti ki jaanch par nirbhar hai. Kisan Call Centre ${KCC} par muft poochiye.`,
     money: (n) => `${n}, bhav, paise aur yojana ki jaankari mere paas nahi hai. Kisan Call Centre ${KCC} par poochiye.`,
@@ -353,6 +382,7 @@ const SAY = {
     pastNone: (n, w) => `${n}, ${w} baarish ka record mere paas abhi nahi hai.`,
     whatPast: { yesterday: 'kal', dayBefore: 'parso', today: 'aaj ab tak', week: 'pichhle saat din mein', season: 'is monsoon mein, 1 June se' },
     src: { satellite: 'NASA satellite', model: 'mausam model', gauge: 'IMD rain gauge', era5: 'ERA5 mausam record' },
+    seasonNote: 'Poore mausam ka pakka anumaan koi nahi de sakta.',
     days: { today: 'aaj', tomorrow: 'kal', dayAfter: 'parso' },
   },
   en: {
@@ -369,7 +399,7 @@ const SAY = {
     wilting: (n, extra) => `${n}, I have noted the drying crop.${extra} Ask me "should I irrigate?" if you want.`,
     alsoRain: ' Tell me about the rain too: how long, how heavy?',
     sprayRain: (p) => ` Note: a ${p} percent chance of rain in the next two days could wash a spray off.`,
-    rainSoon: (mm, p) => ` The forecast shows ${mm} mm in the next three days, ${p} percent chance.`,
+    rainSoon: (mm, p) => (mm < 1 && p < 30 ? ' No rain is expected in the next three days either.' : ` The forecast shows about ${mm} mm in the next three days, ${p} percent chance.`),
     chemical: (n) => `${n}, I don't give pesticide names or doses; the wrong dose harms the crop and you. Call the Kisan Call Centre on ${KCC}, free, 6 am to 10 pm.`,
     fertiliser: (n) => `${n}, fertiliser amounts depend on a soil test, so I don't give them. Call the Kisan Call Centre on ${KCC}, free.`,
     money: (n) => `${n}, I don't have prices, loans or scheme details. Ask the Kisan Call Centre on ${KCC}.`,
@@ -401,6 +431,7 @@ const SAY = {
     pastNone: (n, w) => `${n}, I don't have a rain record ${w} yet.`,
     whatPast: { yesterday: 'yesterday', dayBefore: 'the day before yesterday', today: 'today so far', week: 'in the last seven days', season: 'this monsoon, since 1 June' },
     src: { satellite: 'the NASA satellite', model: 'the weather model', gauge: 'IMD rain gauges', era5: 'the ERA5 weather record' },
+    seasonNote: 'Nobody can forecast a whole season reliably.',
     days: { today: 'today', tomorrow: 'tomorrow', dayAfter: 'the day after tomorrow' },
   },
   gu: {
@@ -417,7 +448,7 @@ const SAY = {
     wilting: (n, extra) => `${n}, પાક સુકાય છે એ વાત નોંધી લીધી છે.${extra} પિયત વિશે પૂછવું હોય તો પૂછો: પિયત કરું?`,
     alsoRain: ' વરસાદની વાત પણ કહો: કેટલો સમય પડ્યો, કેટલો જોરદાર?',
     sprayRain: (p) => ` ધ્યાન રાખો: આવતા બે દિવસમાં વરસાદની શક્યતા ${p} ટકા છે, છંટકાવ ધોવાઈ શકે.`,
-    rainSoon: (mm, p) => ` આવતા ત્રણ દિવસમાં ${mm} mm વરસાદનો અંદાજ છે, શક્યતા ${p} ટકા.`,
+    rainSoon: (mm, p) => (mm < 1 && p < 30 ? ' આવતા ત્રણ દિવસ પણ વરસાદની શક્યતા નથી.' : ` આવતા ત્રણ દિવસમાં આશરે ${mm} mm વરસાદનો અંદાજ છે, શક્યતા ${p} ટકા.`),
     chemical: (n) => `${n}, દવાનું નામ અને માત્રા હું નથી કહેતો; ખોટી માત્રાથી પાક અને તબિયત બંનેને નુકસાન થાય. કિસાન કૉલ સેન્ટર ${KCC} પર મફત સલાહ લો.`,
     fertiliser: (n) => `${n}, ખાતરની માત્રા જમીનની ચકાસણી પર આધાર રાખે છે, એટલે હું નથી કહેતો. કિસાન કૉલ સેન્ટર ${KCC} પર મફત પૂછો.`,
     money: (n) => `${n}, ભાવ, પૈસા કે યોજનાની માહિતી મારી પાસે નથી. કિસાન કૉલ સેન્ટર ${KCC} પર પૂછો.`,
@@ -449,6 +480,7 @@ const SAY = {
     pastNone: (n, w) => `${n}, ${w} વરસાદનો રેકોર્ડ હમણાં મારી પાસે નથી.`,
     whatPast: { yesterday: 'ગઈકાલે', dayBefore: 'ગઈ પરમદિવસે', today: 'આજે અત્યાર સુધી', week: 'છેલ્લા સાત દિવસમાં', season: 'આ ચોમાસામાં, 1 જૂનથી' },
     src: { satellite: 'NASA ઉપગ્રહ', model: 'હવામાન મોડેલ', gauge: 'IMD વરસાદ માપક', era5: 'ERA5 હવામાન રેકોર્ડ' },
+    seasonNote: 'આખી ઋતુનો પાક્કો અંદાજ કોઈ આપી શકે નહીં.',
     days: { today: 'આજે', tomorrow: 'કાલે', dayAfter: 'પરમદિવસે' },
   },
 };
@@ -497,7 +529,9 @@ async function weather({ cls, place, date, live, L, n, district }) {
     const next = days.slice(1, 8);
     const sum = r1(next.reduce((a, x) => a + x.rainMm, 0));
     const top = [...next].sort((a, b) => b.rainMm - a.rainMm)[0];
-    return { text: L.week(n, w, sum, dayName(top.date), top.rainMm), sources: [source] };
+    // "Will this year be dry?": nobody can say for a whole season; give the week we can see.
+    const week = L.week(n, w, sum, dayName(top.date), top.rainMm);
+    return { text: cls.when === 'season' ? `${L.seasonNote} ${week}` : week, sources: [source] };
   }
   return { text: L.rain(n, w, dayWord, pick.rainMm, pick.chancePct), sources: [source] };
 }
