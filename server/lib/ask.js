@@ -58,7 +58,7 @@ const R = {
   future: rule('hogi|hoga|aayegi|aaegi|aayega|aaega|padegi|padega|rahegi|rahega|chalegi|will|tomorrow|parso|agle|aage|aane wale|aavshe|padshe|thashe|raheshe|forecast',
     ['होगी', 'होगा', 'आएगी', 'आएगा', 'पड़ेगी', 'रहेगी', 'रहेगा', 'परसों', 'अगले', 'આવશે', 'પડશે', 'રહેશે', 'થશે']),
   weather: rule('baarish|barish|barsat|barsaat|varsad|varsaad|rain|raining|mausam|mosam|weather|hawa|hava|wind|pavan|garmi|thand|thandi|tapman|temperature|badal|vadal|clouds|cloudy|dhoop|dhup|dhoopi|tadko|sunny|sun',
-    ['बारिश', 'बरसात', 'मौसम', 'हवा', 'गर्मी', 'ठंड', 'तापमान', 'बादल', 'धूप', 'વરસાદ', 'હવામાન', 'પવન', 'ગરમી', 'ઠંડી', 'વાદળ', 'તડકો']),
+    ['बारिश', 'बरसात', 'मौसम', 'हवा', 'गर्मी', 'ठंड', 'तापमान', 'बादल', 'धूप', 'વરસાદ', 'હવામાન', 'મોસમ', 'મૌસમ', 'વાતાવરણ', 'પવન', 'ગરમી', 'ઠંડી', 'વાદળ', 'તડકો']),
   wind: rule('hawa|hava|wind|windy|pavan|aandhi', ['हवा', 'पवन', 'પવન']),
   temp: rule('garmi|thand|thandi|tapman|temperature|cold|hot|garam', ['गर्मी', 'ठंड', 'तापमान', 'ગરમી', 'ઠંડી']),
   week: rule('hafta|hafte|week|saat din|agle din|aavta athvadiya|athvadiya', ['हफ्ते', 'हफ़्ते', 'सप्ताह', 'અઠવાડિય']),
@@ -70,6 +70,10 @@ const R = {
   dayAfter: rule('parso|day after', ['परसों', 'પરમ']),
   noRain: rule('(?:baarish|barish|barsat|barsaat|varsad|rain|paani) (?:nahi|nahin|na|nathi|not) (?:hui|hua|aayi|aaya|padi|pada|giri|barsi|padyo|aavyo|came)|(?:baarish|barish|varsad|rain) (?:abhi tak )?(?:nahi|nahin|nathi) \\w+|abhi tak (?:baarish|barish|varsad) nahi|sookha pad\\w*|sukha pad\\w*|sookha hai|sukha hai|dry spell|no rain|didn\'?t rain|hasn\'?t rained|varsad nathi|mitti sookhi|mitti sukhi|mati kori',
     ['बारिश नहीं', 'बरसात नहीं', 'सूखा पड़', 'सूखा है', 'मिट्टी सूखी', 'વરસાદ નથી', 'વરસાદ ન', 'દુકાળ', 'માટી કોરી']),
+  disagree: rule('galat|galt|ghalat|wrong|sahi nahi|theek nahi|thik nahi|jhooth|jhoot|jhuth|bakwas|aisa nahi|not right|incorrect|khotu|khoto|khoti|barabar nathi',
+    ['गलत', 'ग़लत', 'सही नहीं', 'झूठ', 'ખોટું', 'ખોટુ', 'ખોટી', 'બરાબર નથી']),
+  rainWord: rule('baarish|barish|barsat|barsaat|varsad|varsaad|rain|raining|rainfall|paani girega|boondabaandi', ['बारिश', 'बरसात', 'વરસાદ']),
+  present: rule('hai|hain|is|are|che|chhe|abhi|right now|now', ['है', 'हैं', 'अभी', 'છે', 'હમણાં']),
   whatNow: rule('ab kya karun|ab kya karoon|kya karun|kya karoon|kya karna chahiye|kya karna hai|what should i do|what do i do|have shu karu|shu karu', ['अब क्या करूँ', 'क्या करूँ', 'क्या करूं', 'क्या करना चाहिए', 'શું કરું', 'હવે શું']),
 };
 
@@ -204,8 +208,10 @@ export function classify(text, ctx = null) {
   const isPast = hit(R.past, t, raw);
   const { report } = parseReport({ text });
   const weather = hit(R.weather, t, raw);
-  // An intensity word alone ("theek hai", "tez") is not a rain report unless rain is named or it is a downpour word.
-  const rainSaid = report.durationMin != null || report.amountSaid != null || (report.intensity != null && (weather || report.intensity === 'downpour'));
+  // An intensity word alone ("theek hai", "tez") is not a rain report unless rain is named or it is a downpour word;
+  // "0 mm" (quoting MEGHNAAD back) is not a measurement.
+  const rainSaid = report.durationMin != null || (report.amountSaid != null && report.rainMm > 0)
+    || (report.intensity != null && (weather || report.intensity === 'downpour'));
 
   if (hit(R.about, t, raw)) return { intent: 'about', sure: true };
   for (const [subtype, r] of Object.entries(EVENTS)) {
@@ -228,12 +234,18 @@ export function classify(text, ctx = null) {
     if (rainSaid && isPast) return { intent: 'rain_report', crop: cropIn(t, raw), question: null, sure: true };
     return { intent: 'decision', crop: cropIn(t, raw), question: null, sure: true };
   }
+  // "yeh galat hai": the farmer disputes an answer. Their own rain report beats any model, so ask for it,
+  // unless the sentence already is one ("galat hai, yahan to do ghante baarish hui").
+  if (hit(R.disagree, t, raw) && !(rainSaid && (weather || isPast))) return { intent: 'disagree', sure: true };
   if (hit(R.noRain, t, raw) && !rainSaid) return { intent: 'no_rain', sure: true };
   if (hit(R.onset, t, raw) && (isQuestion || isFuture)) return { intent: 'forecast', subtype: 'onset', sure: true };
   if (weather && (isFuture || (isQuestion && !isPast && !hit(R.howMuch, t, raw)))) {
     // "baarish kab aayegi?" (when?) looks at the whole week; a named day looks at that day.
     const asksWhen = /\b(kab|when|kyare)\b/.test(t) || /(?:^|\s)(कब|ક્યારે)/u.test(raw);
-    return { intent: 'forecast', subtype: subtypeIn(t, raw) ?? 'rain', when: whenIn(t, raw, false) ?? (asksWhen ? 'week' : 'tomorrow'), sure: true };
+    // "mausam kaisa hai?" names no rain, wind or heat: a general report, today's unless a day is named.
+    const subtype = subtypeIn(t, raw) ?? (hit(R.rainWord, t, raw) ? 'rain' : 'general');
+    const now = subtype === 'general' && !isFuture && hit(R.present, t, raw);
+    return { intent: 'forecast', subtype, when: whenIn(t, raw, false) ?? (asksWhen ? 'week' : now ? 'today' : 'tomorrow'), sure: true };
   }
   // "kal kitni baarish hui?": a question about rain that fell, not a report of it.
   if (weather && hit(R.howMuch, t, raw) && !rainSaid && (isPast || hit(R.season, t, raw))) {
@@ -297,20 +309,22 @@ const SAY = {
     greet: (n) => `Namaste ${n}! Bataiye, baarish ki khabar ya koi sawaal?`,
     prompt: () => 'Haan ji, boliye: kya hua, ya kya poochna hai?',
     rain: (n, w, day, mm, p) => (mm < 1 && (p ?? 0) < 30
-      ? `${n}, ${w} ${day} baarish ki ummeed kam hai: sambhavna ${p ?? 0} pratishat, ${mm} mm.`
-      : `${n}, ${w} ${day} ${mm} mm baarish ka anumaan hai${p != null ? `, sambhavna ${p} pratishat` : ''}.`),
+      ? `${n}, ${w} ${day} baarish ki ummeed nahi hai.`
+      : `${n}, ${w} ${day} baarish ho sakti hai, lagbhag ${mm} mm${p != null ? `, sambhavna ${p} pratishat` : ''}.`),
     week: (n, w, sum, maxDay, max) => (sum < 2
-      ? `${n}, ${w} agle saat din mein baarish ki ummeed nahi hai, kul ${sum} mm.`
-      : `${n}, ${w} agle saat din mein kul ${sum} mm baarish ka anumaan hai, sabse zyada ${maxDay} ko, ${max} mm.`),
+      ? `${n}, ${w} agle saat din baarish ki ummeed nahi hai.`
+      : `${n}, ${w} agle saat din mein kul lagbhag ${sum} mm baarish ka anumaan hai, sabse zyada ${maxDay} ko, ${max} mm.`),
+    general: (n, w, day, x) => `${n}, ${w} ${day} ${x.rainMm < 1 && (x.chancePct ?? 0) < 30 ? 'baarish ki ummeed nahi hai' : `baarish ho sakti hai, lagbhag ${x.rainMm} mm`}. Din mein ${x.hi} degree, raat mein ${x.lo} degree${x.wind >= 20 ? `, hawa tez, ${x.wind} kilometre prati ghanta tak` : ''}.`,
+    disagree: (n) => `Maaf kijiye ${n}. Yeh mausam model ka anumaan hai, galat bhi ho sakta hai. Aapke yahan baarish ho rahi hai ya hui hai to bataiye: kitni der, kitni tez? Aapki khabar sabse pakki hai, main darj kar loonga.`,
     wind: (n, w, day, k) => `${n}, ${w} ${day} hawa ${k} kilometre prati ghanta tak rahegi.`,
     temp: (n, w, day, hi, lo) => `${n}, ${w} ${day} din mein ${hi} degree aur raat mein ${lo} degree rahega.`,
     archive: (n, d, parts) => `${n}, ${d} ke din ke forecast ne agle saat din ke liye ${parts} baarish batayi thi.`,
     noArchive: (n, d) => `${n}, ${d} ke din ka forecast hamare paas nahi hai. 2024 se pehle ke forecast save nahi hue.`,
     onset: (n, d) => `${n}, yahan monsoon aam taur par ${d} ke aas-paas shuru hota hai, pichhle 30 saal ke hisaab se. Pehli baarish ke baad mitti mein 50 mm nami aane tak buvai mat kijiye.`,
-    noRain: (n, w, sum, sowing) => `Achha ${n}, baarish nahi hui. ${cap(w)} agle saat din mein ${sum} mm baarish ka anumaan hai.${sowing
+    noRain: (n, w, sum, sowing) => `Achha ${n}, baarish nahi hui. ${sum < 2 ? `${cap(w)} agle saat din bhi baarish ki ummeed nahi hai.` : `${cap(w)} agle saat din mein lagbhag ${sum} mm baarish ka anumaan hai.`}${sowing
       ? ' Buvai tab kijiye jab achhi baarish ke baad mitti mein 50 mm nami aa jaye.' : ' Sinchai ka sawaal ho to poochiye: sinchai karun?'}`,
     noRainPast: (n, w, sum) => `Achha ${n}. ${cap(w)} pichhle saat din mein ${sum} mm baarish darj hui thi.`,
-    past: (n, w, what, mm, src) => `${n}, ${w} ${what} ${mm} mm baarish hui, ${src} ke hisaab se.`,
+    past: (n, w, what, mm, src) => (mm < 0.5 ? `${n}, ${w} ${what} baarish nahi hui, ${src} ke hisaab se.` : `${n}, ${w} ${what} ${mm} mm baarish hui, ${src} ke hisaab se.`),
     pastNone: (n, w) => `${n}, ${w} baarish ka record mere paas abhi nahi hai.`,
     whatPast: { yesterday: 'kal', dayBefore: 'parso', today: 'aaj ab tak', week: 'pichhle saat din mein', season: 'is monsoon mein, 1 June se' },
     src: { satellite: 'NASA satellite', model: 'mausam model', gauge: 'IMD rain gauge', era5: 'ERA5 mausam record' },
@@ -343,20 +357,22 @@ const SAY = {
     greet: (n) => `Namaste ${n}! Tell me about the rain, or ask me anything about sowing and the weather.`,
     prompt: () => 'Yes, go ahead: what happened, or what would you like to ask?',
     rain: (n, w, day, mm, p) => (mm < 1 && (p ?? 0) < 30
-      ? `${n}, rain is unlikely ${w} ${day}: ${p ?? 0} percent chance, ${mm} mm.`
-      : `${n}, the forecast shows ${mm} mm of rain ${w} ${day}${p != null ? `, ${p} percent chance` : ''}.`),
+      ? `${n}, no rain is expected ${w} ${day}.`
+      : `${n}, it may rain ${w} ${day}, about ${mm} mm${p != null ? `, ${p} percent chance` : ''}.`),
     week: (n, w, sum, maxDay, max) => (sum < 2
-      ? `${n}, no rain is expected ${w} in the next seven days, ${sum} mm in all.`
-      : `${n}, the next seven days ${w} show ${sum} mm in all, most on ${maxDay}, ${max} mm.`),
+      ? `${n}, no rain is expected ${w} in the next seven days.`
+      : `${n}, the next seven days ${w} show about ${sum} mm in all, most on ${maxDay}, ${max} mm.`),
+    general: (n, w, day, x) => `${n}, ${w} ${day}: ${x.rainMm < 1 && (x.chancePct ?? 0) < 30 ? 'no rain expected' : `rain possible, about ${x.rainMm} mm`}, ${x.hi} degrees by day and ${x.lo} at night${x.wind >= 20 ? `, strong wind up to ${x.wind} kilometres an hour` : ''}.`,
+    disagree: (n) => `Sorry, ${n}. That is a weather-model forecast and it can be wrong. If it is raining or has rained where you are, tell me: how long, how heavy? Your report is the best evidence, and I will record it.`,
     wind: (n, w, day, k) => `${n}, wind ${w} ${day} up to ${k} kilometres an hour.`,
     temp: (n, w, day, hi, lo) => `${n}, ${w} ${day}: ${hi} degrees by day and ${lo} at night.`,
     archive: (n, d, parts) => `${n}, on ${d} the forecasts showed ${parts} of rain for the next seven days.`,
     noArchive: (n, d) => `${n}, I have no forecast saved for ${d}. Forecasts before 2024 were not archived.`,
     onset: (n, d) => `${n}, the monsoon here usually sets in around ${d}, going by the last 30 years. After the first rain, wait until the soil has had 50 mm before sowing.`,
-    noRain: (n, w, sum, sowing) => `I see, ${n}, no rain yet. The next seven days ${w} show ${sum} mm.${sowing
+    noRain: (n, w, sum, sowing) => `I see, ${n}, no rain yet. ${sum < 2 ? `No rain is expected ${w} in the next seven days either.` : `The next seven days ${w} show about ${sum} mm.`}${sowing
       ? ' Sow only once a good rain has given the soil 50 mm.' : ' Ask me "should I irrigate?" if you want.'}`,
     noRainPast: (n, w, sum) => `I see, ${n}. ${cap(w)}, the last seven days had ${sum} mm.`,
-    past: (n, w, what, mm, src) => `${n}, ${w} ${what}: ${mm} mm of rain, from ${src}.`,
+    past: (n, w, what, mm, src) => (mm < 0.5 ? `${n}, no rain ${w} ${what}, from ${src}.` : `${n}, ${w} ${what}: ${mm} mm of rain, from ${src}.`),
     pastNone: (n, w) => `${n}, I don't have a rain record ${w} yet.`,
     whatPast: { yesterday: 'yesterday', dayBefore: 'the day before yesterday', today: 'today so far', week: 'in the last seven days', season: 'this monsoon, since 1 June' },
     src: { satellite: 'the NASA satellite', model: 'the weather model', gauge: 'IMD rain gauges', era5: 'the ERA5 weather record' },
@@ -389,20 +405,22 @@ const SAY = {
     greet: (n) => `નમસ્તે ${n}! બોલો, વરસાદની વાત કે કોઈ સવાલ?`,
     prompt: () => 'હા, બોલો: શું થયું, કે શું પૂછવું છે?',
     rain: (n, w, day, mm, p) => (mm < 1 && (p ?? 0) < 30
-      ? `${n}, ${w} ${day} વરસાદની શક્યતા ઓછી છે: ${p ?? 0} ટકા, ${mm} mm.`
-      : `${n}, ${w} ${day} ${mm} mm વરસાદનો અંદાજ છે${p != null ? `, શક્યતા ${p} ટકા` : ''}.`),
+      ? `${n}, ${w} ${day} વરસાદની શક્યતા નથી.`
+      : `${n}, ${w} ${day} વરસાદ પડી શકે, આશરે ${mm} mm${p != null ? `, શક્યતા ${p} ટકા` : ''}.`),
     week: (n, w, sum, maxDay, max) => (sum < 2
-      ? `${n}, ${w} આવતા સાત દિવસમાં વરસાદની શક્યતા નથી, કુલ ${sum} mm.`
-      : `${n}, ${w} આવતા સાત દિવસમાં કુલ ${sum} mm વરસાદનો અંદાજ છે, સૌથી વધુ ${maxDay}એ, ${max} mm.`),
+      ? `${n}, ${w} આવતા સાત દિવસ વરસાદની શક્યતા નથી.`
+      : `${n}, ${w} આવતા સાત દિવસમાં કુલ આશરે ${sum} mm વરસાદનો અંદાજ છે, સૌથી વધુ ${maxDay}એ, ${max} mm.`),
+    general: (n, w, day, x) => `${n}, ${w} ${day} ${x.rainMm < 1 && (x.chancePct ?? 0) < 30 ? 'વરસાદની શક્યતા નથી' : `વરસાદ પડી શકે, આશરે ${x.rainMm} mm`}. દિવસે ${x.hi} ડિગ્રી, રાત્રે ${x.lo} ડિગ્રી${x.wind >= 20 ? `, પવન જોરદાર, ${x.wind} કિલોમીટર પ્રતિ કલાક સુધી` : ''}.`,
+    disagree: (n) => `માફ કરશો ${n}. એ હવામાન મોડેલનો અંદાજ છે, ખોટો પણ હોઈ શકે. તમારે ત્યાં વરસાદ પડે છે કે પડ્યો છે તો કહો: કેટલો સમય, કેટલો જોરદાર? તમારી વાત સૌથી પાક્કી છે, હું નોંધી લઈશ.`,
     wind: (n, w, day, k) => `${n}, ${w} ${day} પવન ${k} કિલોમીટર પ્રતિ કલાક સુધી રહેશે.`,
     temp: (n, w, day, hi, lo) => `${n}, ${w} ${day} દિવસે ${hi} ડિગ્રી અને રાત્રે ${lo} ડિગ્રી રહેશે.`,
     archive: (n, d, parts) => `${n}, ${d}ના દિવસની આગાહીએ આવતા સાત દિવસ માટે ${parts} વરસાદ બતાવ્યો હતો.`,
     noArchive: (n, d) => `${n}, ${d}ના દિવસની આગાહી અમારી પાસે નથી. 2024 પહેલાંની આગાહી સાચવેલી નથી.`,
     onset: (n, d) => `${n}, અહીં ચોમાસું સામાન્ય રીતે ${d}ની આસપાસ બેસે છે, છેલ્લાં 30 વર્ષના હિસાબે. પહેલા વરસાદ પછી જમીનમાં 50 mm ભેજ આવે ત્યાં સુધી વાવણી ન કરો.`,
-    noRain: (n, w, sum, sowing) => `સારું ${n}, વરસાદ નથી પડ્યો. ${w} આવતા સાત દિવસમાં ${sum} mm વરસાદનો અંદાજ છે.${sowing
+    noRain: (n, w, sum, sowing) => `સારું ${n}, વરસાદ નથી પડ્યો. ${sum < 2 ? `${w} આવતા સાત દિવસ પણ વરસાદની શક્યતા નથી.` : `${w} આવતા સાત દિવસમાં આશરે ${sum} mm વરસાદનો અંદાજ છે.`}${sowing
       ? ' સારા વરસાદ પછી જમીનમાં 50 mm ભેજ આવે ત્યારે જ વાવણી કરો.' : ' પિયત વિશે પૂછવું હોય તો પૂછો: પિયત કરું?'}`,
     noRainPast: (n, w, sum) => `સારું ${n}. ${w} છેલ્લા સાત દિવસમાં ${sum} mm વરસાદ નોંધાયો હતો.`,
-    past: (n, w, what, mm, src) => `${n}, ${w} ${what} ${mm} mm વરસાદ પડ્યો, ${src} પ્રમાણે.`,
+    past: (n, w, what, mm, src) => (mm < 0.5 ? `${n}, ${w} ${what} વરસાદ નથી પડ્યો, ${src} પ્રમાણે.` : `${n}, ${w} ${what} ${mm} mm વરસાદ પડ્યો, ${src} પ્રમાણે.`),
     pastNone: (n, w) => `${n}, ${w} વરસાદનો રેકોર્ડ હમણાં મારી પાસે નથી.`,
     whatPast: { yesterday: 'ગઈકાલે', dayBefore: 'ગઈ પરમદિવસે', today: 'આજે અત્યાર સુધી', week: 'છેલ્લા સાત દિવસમાં', season: 'આ ચોમાસામાં, 1 જૂનથી' },
     src: { satellite: 'NASA ઉપગ્રહ', model: 'હવામાન મોડેલ', gauge: 'IMD વરસાદ માપક', era5: 'ERA5 હવામાન રેકોર્ડ' },
@@ -447,6 +465,9 @@ async function weather({ cls, place, date, live, L, n, district }) {
   const dayWord = L.days[cls.when] ?? L.days.tomorrow;
   if (cls.subtype === 'wind' && pick.windKmh != null) return { text: L.wind(n, w, dayWord, Math.round(pick.windKmh)), sources: [source] };
   if (cls.subtype === 'temp') return { text: L.temp(n, w, dayWord, Math.round(pick.tmaxC), Math.round(pick.tminC)), sources: [source] };
+  if (cls.subtype === 'general') {
+    return { text: L.general(n, w, dayWord, { rainMm: pick.rainMm, chancePct: pick.chancePct, hi: Math.round(pick.tmaxC), lo: Math.round(pick.tminC), wind: Math.round(pick.windKmh ?? 0) }), sources: [source] };
+  }
   if (cls.when === 'week' || cls.when === 'season') {
     const next = days.slice(1, 8);
     const sum = r1(next.reduce((a, x) => a + x.rainMm, 0));
@@ -621,7 +642,7 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
 
   let speech = null, sources = [];
   try {
-    if (['about', 'off_topic', 'greet', 'prompt'].includes(cls.intent)) {
+    if (['about', 'off_topic', 'greet', 'prompt', 'disagree'].includes(cls.intent)) {
       speech = L[cls.intent](n);
     } else if (cls.intent === 'event') {
       const extra = await rainExtra({ subtype: cls.subtype, place, live, L });

@@ -106,3 +106,16 @@ test('a language the rules do not read gets an English answer when Sarvam is not
   assert.match(r.speech.text, /no forecast saved/);                    // English, not Hinglish
   if (saved) process.env.SARVAM_API_KEY = saved;
 });
+
+test('"mausam kaisa hai?" is today\'s general weather; "yeh galat hai" is a correction, not a rain report', async () => {
+  for (const s of ['मौसम कैसा है', 'mausam kaisa hai?', 'મોસમ કેવું છે?']) {
+    const c = classify(s);
+    assert.deepEqual([c.intent, c.subtype, c.when], ['forecast', 'general', 'today'], s);
+  }
+  assert.equal(classify('kal mausam kaisa rahega?').when, 'tomorrow');
+  assert.equal(classify('इस 0% 0 मिलीमीटर तो गलत हो गया').intent, 'disagree');
+  assert.equal(classify('galat hai, yahan to do ghante tez baarish hui').intent, 'rain_report');   // their report wins
+  const r = await ask({ text: 'yeh galat hai', date: '2015-06-25' });
+  assert.match(r.speech.text, /galat bhi ho sakta hai/);
+  assert.doesNotMatch(r.speech.text, /0 pratishat/);
+});
