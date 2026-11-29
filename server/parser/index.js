@@ -2,7 +2,7 @@
 // bitta geeli") -> structured report + read-back + one clarifying question.
 // Works with no keys. Every number here comes from the dialect dictionary in lexicon.js.
 import {
-  SCRIPT_MAP, NUMBERS, FRACTION_HOURS, HOUR_WORDS, MINUTE_WORDS, INTENSITY, MISSED_CALLS,
+  CHAT_MAP, SCRIPT_MAP, NUMBERS, FRACTION_HOURS, HOUR_WORDS, MINUTE_WORDS, INTENSITY, MISSED_CALLS,
   SEGMENT_SPLIT, NEGATION, WATER, STANDING, DEEP_WATER, FIELD_FULL, DEPTH_UNITS,
   SOIL_DRY, SOIL_SURFACE, SOIL_SATURATED, SOIL_WET,
 } from './lexicon.js';
@@ -15,7 +15,9 @@ export function normalise(text) {
   let t = String(text ?? '');
   for (const [native, roman] of Object.entries(SCRIPT_MAP)) t = t.split(native).join(` ${roman} `);
   // \p{M} keeps Devanagari and Gujarati vowel signs: "ठीक" stays one word, not "ठ क".
-  return t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s,;.!?']/gu, ' ').replace(/\s+/g, ' ').trim();
+  t = t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s,;.!?']/gu, ' ');
+  // Chat shorthand, token by token; punctuation stays where it was.
+  return t.split(/(\s+|[,;.!?])/).map((w) => (Object.hasOwn(CHAT_MAP, w) ? CHAT_MAP[w] : w)).join('').replace(/\s+/g, ' ').trim();
 }
 
 function durationOf(seg) {

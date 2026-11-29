@@ -20,6 +20,17 @@ export const SCRIPT_MAP = {
   'રાત': 'raat', 'સવાર': 'savar', 'આખી': 'aakhi', 'ગોઠણ': 'ghutne', 'ઘૂંટણ': 'ghutne', 'ઘુંટણ': 'ghutne', 'આખો': 'aakho', 'દિવસ': 'divas', 'ઇંચ': 'inch', 'ઈંચ': 'inch', 'મીમી': 'mm', 'વાગ્યે': 'vagye', 'થી': 'thi', 'થોડો': 'thodo', 'વધારે': 'vadhare',
 };
 
+// Chat and SMS shorthand -> the full word, token by token ("barish nhi hui h", "2 ghnte", "kl rat ko").
+export const CHAT_MAP = {
+  nhi: 'nahi', nai: 'nahi', nahh: 'nahi', h: 'hai', hy: 'hai', he: 'hai', hain: 'hain', kr: 'kar', kro: 'karo', krna: 'karna', krne: 'karne', kru: 'karun', karu: 'karun',
+  kon: 'kaun', konsi: 'kaunsi', konsa: 'kaunsa', skte: 'sakte', skta: 'sakta', sakte: 'sakte', ghnte: 'ghante', ghnta: 'ghanta', ghante: 'ghante', ghnt: 'ghante',
+  rat: 'raat', kl: 'kal', aj: 'aaj', abi: 'abhi', abhi: 'abhi', gya: 'gaya', gyi: 'gayi', gye: 'gaye', rha: 'raha', rhi: 'rahi', rhe: 'rahe', hua: 'hua', hui: 'hui',
+  btao: 'batao', bta: 'bata', btaiye: 'bataiye', bataye: 'bataiye', thnx: 'thanks', thx: 'thanks', thanx: 'thanks', tnx: 'thanks', hlo: 'hello', helo: 'hello', hii: 'hello',
+  sawal: 'sawaal', swal: 'sawaal', jada: 'zyada', jyada: 'zyada', bhot: 'bahut', bahot: 'bahut', boht: 'bahut', pls: '', plz: '', plzz: '', please: '',
+  mausm: 'mausam', mosm: 'mausam', brish: 'barish', barsat: 'barsaat', paani: 'paani', pani: 'paani', khet: 'khet', kheto: 'kheton', mai: 'main', me: 'mein', mei: 'mein',
+  tym: 'time', tme: 'time', smy: 'samay', kb: 'kab', kyu: 'kyun', ky: 'kya', kia: 'kya', ha: 'haan', hn: 'haan',
+};
+
 export const NUMBERS = {
   ek: 1, one: 1, do: 2, be: 2, two: 2, teen: 3, tran: 3, three: 3, char: 4, chaar: 4, four: 4,
   paanch: 5, panch: 5, five: 5, chhe: 6, cha: 6, six: 6, saat: 7, seven: 7, aath: 8, eight: 8,
