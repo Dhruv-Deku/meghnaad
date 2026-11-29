@@ -44,6 +44,12 @@ const PART_WORDS = [
   ['mitti', 'mati', 'paani', 'pani', 'geel', 'khet', 'soil', 'water', 'मिट्टी', 'मिटटी', 'पानी', 'गील', 'खेत', 'માટી', 'પાણી', 'ભીન', 'ખેતર'],
 ];
 
+/** Which of the three questions (0 how long, 1 how hard, 2 water and soil) a sentence already answers. */
+export function partsMentioned(text) {
+  const t = tokens(text);
+  return new Set(PART_WORDS.map((words, i) => (t.some((w) => words.some((k) => w.startsWith(k))) ? i : -1)).filter((i) => i >= 0));
+}
+
 /** Which question the farmer says was wrong: 0 duration, 1 intensity, 2 soil/water, or null. */
 const ALL_WORDS = ['all', 'everything', 'every', 'sab', 'saara', 'sara', 'सब', 'सारा', 'બધું', 'બધુ'];
 
@@ -202,8 +208,13 @@ function heard(state, text) {
       const answers = [...state.answers];
       answers[state.qIndex] = text;
       const next = { ...fresh, answers };
-      if (state.correcting || state.qIndex >= 2) return submitAnswers(next);
-      return { ...next, qIndex: state.qIndex + 1, turn: state.turn + 1 };
+      if (state.correcting) return submitAnswers(next);
+      // "Do ghante moosladhaar hui, khet bhar gaya" answers all three: don't ask what was already said.
+      const said = partsMentioned(answers.join(' '));
+      let q = state.qIndex + 1;
+      while (q <= 2 && said.has(q)) q++;
+      if (q > 2) return submitAnswers(next);
+      return { ...next, qIndex: q, turn: state.turn + 1 };
     }
     case 'clarify': {
       // "Haan" to "Mitti kitni geeli hai? Ek bitta?" means "ek bitta": send the offered option with the answer.

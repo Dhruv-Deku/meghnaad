@@ -226,3 +226,27 @@ describe('understanding the farmer (from real calls)', () => {
     expect(classifyYesNo('हां सही है')).toBe('yes');
   });
 });
+
+describe('questions the farmer already answered are skipped', () => {
+  const start = [{ type: 'MISSED_CALL', count: 3 }, { type: 'ANSWER_CALL' }];
+
+  it('one sentence with all three parts goes straight to the server', () => {
+    const s = run([...start, { type: 'HEARD', text: 'Do ghante moosladhaar hui, khet mein paani bhar gaya, mitti ek bitta geeli' }]);
+    expect(s.phase).toBe('submitting');
+    expect(s.submit.text).toContain('moosladhaar');
+  });
+
+  it('duration and intensity together: the next question is about the field', () => {
+    const s = run([...start, { type: 'HEARD', text: 'Do ghante moosladhaar hui' }]);
+    expect([s.phase, s.qIndex]).toEqual(['asking', 2]);
+  });
+
+  it('works in Devanagari too', () => {
+    const s = run([...start, { type: 'HEARD', text: 'दो घंटे मूसलाधार बारिश हुई' }]);
+    expect(s.qIndex).toBe(2);
+  });
+
+  it('a bare duration still gets the intensity question', () => {
+    expect(run([...start, { type: 'HEARD', text: 'aadha ghanta' }]).qIndex).toBe(1);
+  });
+});
