@@ -77,3 +77,9 @@ test('"khet bhar gaya" means standing water even without the word paani', () => 
   assert.equal(parseReport({ text: 'ખેતર ભરાયું' }).report.waterlogging, true);
   assert.equal(parseReport({ text: 'khet nahi bhara' }).report.waterlogging, false);
 });
+
+test('rain "from night till morning" counts as an all-night rain, in all three scripts', () => {
+  for (const text of ['kal raat se subah tak tez baarish', 'रात से सुबह तक तेज़ बारिश', 'રાત થી સવાર સુધી ધોધમાર વરસાદ']) {
+    assert.equal(parseReport({ text }).report.durationMin, 360, text);
+  }
+});

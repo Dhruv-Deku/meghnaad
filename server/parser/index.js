@@ -25,7 +25,8 @@ function durationOf(seg) {
   if ((m = seg.match(new RegExp(`\\b${NUM}\\s*(?:${HOUR_WORDS})\\b`)))) return Math.round(toNum(m[1]) * 60);
   if ((m = seg.match(new RegExp(`\\b${NUM}\\s*(?:${MINUTE_WORDS})\\b`)))) return Math.round(toNum(m[1]));
   if (/\b(an hour|one hour)\b/.test(seg)) return 60;
-  if (/\b(puri raat|poori raat|aakhi raat|all night|whole night)\b/.test(seg)) return 360;
+  if (/\b(puri raat|poori raat|saari raat|sari raat|raat bhar|raatbhar|aakhi raat|all night|whole night)\b/.test(seg)) return 360;
+  if (/\braat (\S+ )?(subah|savar|savaar)\b/.test(seg)) return 360;     // "raat se subah tak" / "raat thi savar sudhi"
   if (/\b(thodi der|thodi vaar|thodi var|a little while|short while)\b/.test(seg)) return 15;
   return null;
 }

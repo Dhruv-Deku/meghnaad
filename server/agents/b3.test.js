@@ -16,7 +16,7 @@ test('JSON is pulled out of a wrapped LLM reply', () => {
 });
 
 test('LLM fields only fill gaps; millimetres come from our own rates', () => {
-  const base = parseReport({ text: 'raat bhar lagataar barsaat, ghutno tak paani' });
+  const base = parseReport({ text: 'lagataar barsaat, ghutno tak paani' });   // no duration the rules know
   const merged = mergeLLMFields(base.report, { durationMin: 120, intensity: 'heavy', soilDepthCm: null, waterlogging: true });
   assert.equal(merged.report.rainMm, 60);                    // 2 h x 30 mm/hr, computed by us
   assert.equal(merged.report.source, 'rule-parser+llm');

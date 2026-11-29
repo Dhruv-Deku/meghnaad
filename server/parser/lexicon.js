@@ -10,11 +10,13 @@ export const SCRIPT_MAP = {
   'बहुत': 'bahut', 'बारिश': 'baarish', 'फिर': 'phir', 'बित्ता': 'bitta', 'बित्ते': 'bitte', 'मिट्टी': 'mitti',
   'गीली': 'geeli', 'सूखी': 'sookhi', 'कीचड़': 'keechad', 'पानी': 'paani', 'भरा': 'bhara', 'भर': 'bhar',
   'रुका': 'ruka', 'जमा': 'jama', 'नहीं': 'nahi', 'टखने': 'takhne', 'घुटने': 'ghutne', 'खेत': 'khet',
+  'रात': 'raat', 'सुबह': 'subah', 'सारी': 'saari', 'पूरी': 'poori',
   // Gujarati script
   'અડધો': 'aadho', 'કલાક': 'kalak', 'મિનિટ': 'minute', 'એક': 'ek', 'બે': 'be', 'દોઢ': 'dodh', 'અઢી': 'adhi',
   'ધોધમાર': 'dhodhmar', 'જોરદાર': 'jordar', 'ભારે': 'bhare', 'હળવો': 'halvo', 'ઝરમર': 'jharmar', 'વરસાદ': 'varsad',
   'પછી': 'pachhi', 'વેંત': 'vent', 'માટી': 'mati', 'ભીની': 'bhini', 'કોરી': 'kori', 'પાણી': 'paani',
   'ભરાયું': 'bharayu', 'નથી': 'nathi', 'ખેતર': 'khetar',
+  'રાત': 'raat', 'સવાર': 'savar', 'આખી': 'aakhi',
 };
 
 export const NUMBERS = {
