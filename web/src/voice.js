@@ -161,97 +161,128 @@ export function stopSpeaking() {
 // ---------- listen ----------
 
 const FATAL_ERRORS = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported']);
+/** After the farmer's last word, this much quiet ends the answer (farmers pause mid-sentence). */
+export const END_PAUSE_MS = 1600;
 
-function listenBrowser(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs = SILENCE_MS, signal } = {}) {
+// \p{M} keeps Devanagari and Gujarati vowel signs inside their words ("बारिश" stays one word).
+const words = (t) => String(t ?? '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+
+/**
+ * True when `text` is mostly MEGHNAAD's own question coming back through the microphone (laptop speakers),
+ * not an answer: at least 3 words, 70% of them from the question, covering 40% of the question. A short
+ * answer that reuses the question's words ("tez thi") is not an echo.
+ */
+export function isEcho(text, prompts = []) {
+  const said = words(text);
+  if (said.length < 3) return false;
+  return prompts.some((p) => {
+    const q = words(p);
+    if (!q.length) return false;
+    const qs = new Set(q);
+    const inPrompt = said.filter((w) => qs.has(w)).length;
+    const covered = new Set(said.filter((w) => qs.has(w))).size;
+    return inPrompt / said.length >= 0.7 && covered / qs.size >= 0.4;
+  });
+}
+
+/**
+ * One listening turn with the browser's speech recognition. The turn stays open for the whole silence window:
+ * Chrome often ends a session early (after a sound it could not transcribe, or for no clear reason), so an early
+ * end with nothing heard starts a new session instead of counting as silence. Recognition runs continuously and
+ * the answer ends END_PAUSE_MS after the last words, so a pause mid-sentence doesn't cut the farmer off.
+ * Rejects with Silence (nothing said for silenceMs), Failed (speech heard but not understood, or the speech
+ * service keeps failing), MicBlocked (fatal), or Aborted.
+ */
+function listenBrowser(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs = SILENCE_MS, signal, ignore = [] } = {}) {
   const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
   if (!SR) {
     return Promise.reject(new VoiceError('NoRecognition', 'This browser has no speech recognition. Use Chrome.', { fatal: true }));
   }
   return new Promise((resolve, reject) => {
-    const rec = new SR();
-    rec.lang = lang;
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 1;
-
-    let finalText = '';
-    let interimText = '';
-    let heardAny = false;
-    let errorCode = null;
+    let rec = null;
+    let text = '';          // what the farmer has said so far this turn (echoes removed)
+    let speechSeen = false; // the browser heard a voice, even if it made no words of it
+    let networkErrors = 0;
     let settled = false;
-    let capTimer;
-    let lateTimer;
+    let pauseTimer;
+    let restartTimer;
+    const started = Date.now();
 
     const finish = (fn) => {
       if (settled) return;
       settled = true;
       clearTimeout(silenceTimer);
       clearTimeout(capTimer);
-      clearTimeout(lateTimer);
+      clearTimeout(pauseTimer);
+      clearTimeout(restartTimer);
       signal?.removeEventListener?.('abort', onAbort);
+      try { rec?.abort(); } catch { /* already stopped */ }
       fn();
     };
+    const done = () => (text ? finish(() => resolve(text)) : null);
+    const fail = (code, message, extra) => finish(() => reject(new VoiceError(code, message, extra)));
 
-    const settle = () => {
-      const text = (finalText + interimText).trim();
-      if (text) return finish(() => resolve(text));
-      if (errorCode === 'aborted-by-caller') return finish(() => reject(new VoiceError('Aborted')));
-      if (errorCode === 'Silence' || errorCode === 'no-speech') return finish(() => reject(new VoiceError('Silence')));
-      if (FATAL_ERRORS.has(errorCode)) {
-        return finish(() => reject(new VoiceError('MicBlocked', `Microphone unavailable (${errorCode})`, { fatal: true })));
-      }
-      if (!heardAny && errorCode == null) return finish(() => reject(new VoiceError('Silence')));
-      return finish(() => reject(new VoiceError('Failed', `Recognition failed (${errorCode ?? 'no result'})`)));
-    };
-
+    // Nothing said for the whole window: silence, or a voice we could not make out.
     const silenceTimer = setTimeout(() => {
-      if (heardAny) return;
-      errorCode = 'Silence';
-      try { rec.abort(); } catch { /* already stopped */ }
-      settle();
+      if (text) return;
+      if (speechSeen) fail('Failed', 'Heard something but could not make out the words');
+      else fail('Silence');
     }, silenceMs);
+    // Hard cap on one answer: keep what was heard.
+    const capTimer = setTimeout(() => (text ? done() : fail(speechSeen ? 'Failed' : 'Silence')), maxMs);
 
-    capTimer = setTimeout(() => {
-      try { rec.stop(); } catch { /* already stopped */ }
-      // In case onend never fires after stop().
-      lateTimer = setTimeout(settle, 500);
-    }, maxMs);
-
-    function onAbort() {
-      errorCode = 'aborted-by-caller';
-      finalText = '';
-      interimText = '';
-      try { rec.abort(); } catch { /* already stopped */ }
-      settle();
-    }
+    function onAbort() { fail('Aborted'); }
     signal?.addEventListener?.('abort', onAbort);
 
-    rec.onresult = (e) => {
-      heardAny = true;
-      let interim = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (r.isFinal) finalText += `${r[0].transcript} `;
-        else interim += r[0].transcript;
+    function startSession() {
+      if (settled) return;
+      let lastError = null;
+      const r = new SR();
+      rec = r;
+      r.lang = lang;
+      r.interimResults = true;
+      r.continuous = true;
+      r.maxAlternatives = 1;
+      r.onspeechstart = () => { speechSeen = true; };
+      r.onresult = (e) => {
+        if (rec !== r || settled) return;
+        speechSeen = true;
+        let heard = '';
+        for (let i = 0; i < e.results.length; i++) heard += `${e.results[i][0].transcript} `;
+        heard = heard.trim();
+        if (isEcho(heard, ignore)) return; // MEGHNAAD's own voice, not an answer
+        // Drop a leading echo of the question if the answer follows it in the same session.
+        const parts = Array.from(e.results, (x) => x[0].transcript.trim()).filter((x) => x && !isEcho(x, ignore));
+        text = parts.join(' ').trim();
+        if (!text) return;
+        onInterim?.(text);
+        clearTimeout(pauseTimer);
+        pauseTimer = setTimeout(done, END_PAUSE_MS);
+      };
+      r.onerror = (e) => { lastError = e.error; };
+      r.onend = () => {
+        if (rec !== r || settled) return;
+        if (FATAL_ERRORS.has(lastError)) return fail('MicBlocked', `Microphone unavailable (${lastError})`, { fatal: true });
+        if (text) return done();
+        if (lastError === 'network' && ++networkErrors >= 3) return fail('Failed', 'The speech service could not be reached');
+        if (Date.now() - started >= silenceMs) return; // the silence timer decides
+        // Ended early with nothing: keep the farmer's turn open with a fresh session.
+        restartTimer = setTimeout(startSession, 150);
+      };
+      try {
+        r.start();
+      } catch (err) {
+        fail('Failed', err.message);
       }
-      interimText = interim;
-      onInterim?.((finalText + interimText).trim());
-    };
-    rec.onerror = (e) => { if (errorCode == null) errorCode = e.error; };
-    rec.onend = () => settle();
-
-    try {
-      rec.start();
-    } catch (err) {
-      finish(() => reject(new VoiceError('Failed', err.message)));
     }
+    startSession();
   });
 }
 
 // Sarvam STT: record until the speaker pauses, then send the audio to our server.
 // POST /api/stt?lang=hi-IN&mode=codemix, body = the raw recording -> { transcript, languageCode, source }
 // (CONTRACT v3.2, Sarvam saaras:v4). Clips stay under 15 s, the listen cap.
-async function listenSarvam(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs = SILENCE_MS, signal } = {}) {
+async function listenSarvam(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs = SILENCE_MS, signal, ignore = [] } = {}) {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new Error('no recorder');
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const ctx = new AudioContext();
@@ -267,17 +298,19 @@ async function listenSarvam(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs 
     const started = performance.now();
     let spokeAt = 0;
     let lastLoud = 0;
+    let loudMs = 0; // a click or the tail of MEGHNAAD's voice is not speech: it takes 300 ms of sound
     const tick = setInterval(() => {
       analyser.getFloatTimeDomainData(buf);
       const rms = Math.sqrt(buf.reduce((s, v) => s + v * v, 0) / buf.length);
       const now = performance.now();
       if (rms > 0.03) {
-        if (!spokeAt) { spokeAt = now; onInterim?.('…'); }
+        loudMs += 100;
+        if (!spokeAt && loudMs >= 300) { spokeAt = now; onInterim?.('…'); }
         lastLoud = now;
       }
       if (signal?.aborted) return stop('aborted');
       if (!spokeAt && now - started > silenceMs) return stop('silence');
-      if (spokeAt && now - lastLoud > 1200) return stop('done');
+      if (spokeAt && now - lastLoud > END_PAUSE_MS) return stop('done');
       if (now - started > maxMs) return stop('done');
     }, 100);
     function stop(why) {
@@ -301,7 +334,7 @@ async function listenSarvam(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs 
   if (!res.ok) throw new Error(`/api/stt HTTP ${res.status}`);
   const body = await res.json();
   const text = String(body.transcript ?? body.text ?? '').trim();
-  if (!text) throw new VoiceError('Silence');
+  if (!text || isEcho(text, ignore)) throw new VoiceError('Failed', 'Heard something but could not make out the words');
   onInterim?.(text);
   return text;
 }
