@@ -924,7 +924,8 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
     if (cls.intent === 'season_report') { /* answered above */ } else if (['about', 'off_topic', 'greet', 'prompt', 'disagree'].includes(cls.intent)) {
       // A second plain greeting in a row gets a different line, not the same one again.
       speech = cls.intent !== 'greet' ? L[cls.intent](n)
-        : cls.subtype === 'how' ? L.greetHow(n) : cls.subtype === 'fine' ? L.greetFine(n) : ctx?.intent === 'greet' ? L.greetAgain(n) : L.greet(n);
+        : cls.subtype === 'how' && !(ctx?.intent === 'greet' && ctx?.subtype === 'how') ? L.greetHow(n) : cls.subtype === 'fine' ? L.greetFine(n) : ctx?.intent === 'greet' && ctx?.subtype !== 'again' ? L.greetAgain(n) : L.greet(n);
+      if (cls.intent === 'greet' && speech === L.greetAgain?.(n)) cls = { ...cls, subtype: 'again' };
     } else if (cls.intent === 'event') {
       const extra = await rainExtra({ subtype: cls.subtype, place, live, L });
       speech = L[cls.subtype](n, extra) + (cls.alsoRain ? L.alsoRain : '');
