@@ -56,3 +56,12 @@ test('spoken answers name the right helpline and never a chemical', async () => 
   const report = await ask({ text: 'do ghante tez baarish hui', date: '2015-06-25' });
   assert.deepEqual([report.intent, report.speech], ['rain_report', null]);
 });
+
+test('questions about MEGHNAAD itself get an answer, not a helpline', async () => {
+  for (const s of ['Megh Sabha kya hai?', 'मैं पूछ रहा हूं कि मेघ सभा क्या है', 'tum kaun ho?', 'મેઘનાદ શું છે?', 'what can you do?']) {
+    assert.equal(classify(s).intent, 'about', s);
+  }
+  const r = await ask({ text: 'Megh Sabha kya hai?', date: '2015-06-25' });
+  assert.match(r.speech.text, /chaar salahkaar/);
+  assert.doesNotMatch(r.speech.text, new RegExp(KCC));
+});

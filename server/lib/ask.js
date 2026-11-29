@@ -5,8 +5,10 @@
 //   forecast     "will it rain / be windy / be cold?"   -> answered from the forecast, numbers from code
 //   event        hail, storm, lightning, flood, insects, disease, fallen or drying crop -> saved on the
 //                log, plus the right helpline (PMFBY 14447 within 72 h, Kisan Call Centre 1800-180-1551)
+//   about        "Megh Sabha kya hai?", "tum kaun ho?", "kya kar sakte ho?": what MEGHNAAD is and can do
 //   answer       anything else, only when an LLM key is set: answered from MEGHNAAD's own facts, and
 //                rejected if it uses a number that is not in them or names a chemical, dose or price
+//   off_topic    not about farming or weather at all (the LLM decides): said plainly, no helpline
 //   handoff      chemicals, fertiliser, money, insurance, crops we don't cover, or no safe answer
 // Word rules run first (no key needed, instant); the LLM is asked only when the rules can't tell.
 import { normalise, parseReport } from '../parser/index.js';
@@ -44,6 +46,8 @@ const R = {
   temp: rule('garmi|thand|thandi|tapman|temperature|cold|hot|garam', ['गर्मी', 'ठंड', 'तापमान', 'ગરમી', 'ઠંડી']),
   week: rule('hafta|hafte|week|saat din|agle din|aavta athvadiya', ['हफ्ते', 'हफ़्ते', 'सप्ताह', 'અઠવાડિય']),
   today: rule('aaj|today|aaje', ['आज', 'આજે']),
+  about: rule('meghnaad|meghnad|megh nad|megh sabha|meghsabha|tum kaun|aap kaun|tu kaun|kaun ho|kaun hai tu|kya kar sakte|kya karte ho|kya kar sakta|kaise kaam|kaise chalta|who are you|what are you|what can you|how do you work|help|madad|tame kon|tamne shu|shu kari shako',
+    ['मेघनाद', 'मेघ सभा', 'मेघसभा', 'तुम कौन', 'आप कौन', 'कौन हो', 'क्या कर सकते', 'क्या करते हो', 'कैसे काम', 'मदद', 'મેઘનાદ', 'મેઘ સભા', 'તમે કોણ', 'શું કરી શકો', 'મદદ']),
   onset: rule('monsoon|mansoon|monsun|chomasu|chaumasa|chaumasu|onset|baarish shuru|barsaat shuru|varsad shuru', ['मानसून', 'मॉनसून', 'चौमासा', 'ચોમાસ']),
   dayAfter: rule('parso|day after', ['परसों']),
 };
@@ -107,6 +111,7 @@ export function classify(text) {
   if (!words.length) return { intent: 'done', sure: true };
   if (words.length <= 4 && hit(R.done, t, raw) && !hit(R.weather, t, raw)) return { intent: 'done', sure: true };
 
+  if (hit(R.about, t, raw)) return { intent: 'about', sure: true };
   for (const [subtype, r] of Object.entries(EVENTS)) {
     if (hit(r, t, raw)) return { intent: 'event', subtype, sure: true };
   }
@@ -160,7 +165,10 @@ const SAY = {
     money: (n) => `${n} bhai, bhav, paise aur yojana ki jaankari mere paas nahi hai. Kisan Call Centre ${KCC} par poochiye.`,
     insurance: (n) => `${n} bhai, fasal bima ke liye ${PMFBY} par call kijiye. Ole ya baadh se nuksaan ho to suchna 72 ghante ke andar deni hoti hai.`,
     crop: (n, c) => `${n} bhai, abhi main moongfali, jeera aur gehun ki salah deta hoon, ${c} ki nahi. ${cap(c)} ke liye Kisan Call Centre ${KCC} par poochiye. Baarish aur mausam ka haal main bata sakta hoon.`,
-    unknown: (n) => `${n} bhai, is sawaal ka pakka jawab mere paas nahi hai. Kisan Call Centre ${KCC} par muft poochiye, subah 6 se raat 10 baje tak. Aapka sawaal maine likh liya hai.`,
+    unknown: (n) => `${n} bhai, yeh main theek se samajh nahi paaya. Main baarish, mausam aur buvai mein madad karta hoon, jaise: kal baarish hogi? ya moongfali boun? Kheti ke doosre sawaal ke liye Kisan Call Centre ${KCC} par muft poochiye.`,
+    farm: (n) => `${n} bhai, iska pakka jawab mere paas nahi hai. Kisan Call Centre ${KCC} par muft poochiye, subah 6 se raat 10 baje tak. Aapka sawaal maine likh liya hai.`,
+    about: (n) => `${n} bhai, main MEGHNAAD hoon, baarish aur buvai ka saathi. Aap baarish ki khabar dijiye, ya poochiye: kab boun, sinchai karun, kal baarish hogi? Megh Sabha mere chaar salahkaar hain: satellite, mausam ka hisaab, aas-paas ke kisan aur purani kahavatein. Chaaron ki baat sunkar main batata hoon: abhi bo do, ya ruko.`,
+    off_topic: (n) => `${n} bhai, main sirf baarish, mausam aur kheti ke faislon mein madad karta hoon. Yeh sawaal mere bas ka nahi hai.`,
     rain: (n, day, mm, p) => (mm < 1 && (p ?? 0) < 30
       ? `${n} bhai, ${day} baarish ki ummeed kam hai: sambhavna ${p ?? 0} pratishat, ${mm} mm.`
       : `${n} bhai, ${day} ${mm} mm baarish ka anumaan hai${p != null ? `, sambhavna ${p} pratishat` : ''}.`),
@@ -190,7 +198,10 @@ const SAY = {
     money: (n) => `${n}, I don't have prices, loans or scheme details. Ask the Kisan Call Centre on ${KCC}.`,
     insurance: (n) => `${n}, for crop insurance call ${PMFBY}. Losses from hail or flooding must be reported within 72 hours.`,
     crop: (n, c) => `${n}, I advise on groundnut, cumin and wheat for now, not ${c}. For ${c}, ask the Kisan Call Centre on ${KCC}. I can still tell you about rain and weather.`,
-    unknown: (n) => `${n}, I don't have a sure answer to that. Ask the Kisan Call Centre on ${KCC}, free, 6 am to 10 pm. I have written down your question.`,
+    unknown: (n) => `${n}, I didn't quite understand that. I help with rain, weather and sowing, for example: will it rain tomorrow? or should I sow groundnut? For other farming questions, call the Kisan Call Centre on ${KCC}, free.`,
+    farm: (n) => `${n}, I don't have a sure answer to that. Ask the Kisan Call Centre on ${KCC}, free, 6 am to 10 pm. I have written down your question.`,
+    about: (n) => `${n}, I am MEGHNAAD, your rain and sowing helper. Tell me about the rain, or ask: when should I sow, should I irrigate, will it rain tomorrow? The Megh Sabha is my council of four advisers: the satellite, the weather maths, the farmers nearby and the old sayings. I listen to all four and tell you: sow now, or wait.`,
+    off_topic: (n) => `${n}, I only help with rain, weather and farm decisions. That question is outside what I know.`,
     rain: (n, day, mm, p) => (mm < 1 && (p ?? 0) < 30
       ? `${n}, rain is unlikely ${day}: ${p ?? 0} percent chance, ${mm} mm.`
       : `${n}, the forecast shows ${mm} mm of rain ${day}${p != null ? `, ${p} percent chance` : ''}.`),
@@ -268,7 +279,10 @@ export const LLM_ASK_PROMPT = `You are MEGHNAAD, a phone assistant for a small f
 You get FACTS (JSON) and the farmer's sentence. First decide what the sentence is:
 "rain_report" (rain that already fell), "decision" (asks whether to sow, irrigate, spray, protect from frost or harvest),
 "forecast" (asks about coming rain, wind or temperature), "event" (reports hail, storm, lightning, flood, insects,
-crop disease, fallen or drying crop), "answer" (a question you can answer from FACTS alone) or "handoff" (anything else).
+crop disease, fallen or drying crop), "about" (asks what MEGHNAAD or the Megh Sabha is or can do), "answer" (a farming or
+weather question you can answer from FACTS alone), "off_topic" (not about farming, crops, soil, water, animals or weather
+at all, e.g. politics, cricket, films) or "handoff" (a farming question you can't answer from FACTS).
+Speech recognition may mishear words; if a word looks misheard (e.g. "Lok Sabha" for "Megh Sabha"), judge by the rest.
 Rules for "answer": at most 2 short spoken sentences in LANGUAGE; every number you say must appear in FACTS;
 never name a pesticide, fertiliser, medicine or dose; never talk about prices, money, loans or insurance amounts.
 If unsure, use "handoff".
@@ -338,11 +352,15 @@ export async function ask({ farmerId = 'ramesh', text = '', lang, date } = {}) {
     else if (reply?.intent === 'forecast') cls = { intent: 'forecast', subtype: 'rain', when: 'tomorrow' };
     else if (reply?.intent === 'event' && ok(reply.event, Object.keys(EVENTS))) cls = { intent: 'event', subtype: reply.event };
     else if (reply?.intent === 'rain_report') cls = { intent: 'rain_report' };
-    else cls = { intent: 'handoff', subtype: 'unknown' };
+    else if (reply?.intent === 'about') cls = { intent: 'about' };
+    else if (reply?.intent === 'off_topic') cls = { intent: 'off_topic' };
+    else cls = { intent: 'handoff', subtype: reply?.intent === 'handoff' ? 'farm' : 'unknown' };
   }
 
   let speech = null, sources = [];
-  if (cls.intent === 'event') {
+  if (cls.intent === 'about' || cls.intent === 'off_topic') {
+    speech = L[cls.intent](name);
+  } else if (cls.intent === 'event') {
     const extra = await rainExtra({ subtype: cls.subtype, place, live, L });
     speech = L[cls.subtype](name, extra);
     sources = cls.subtype === 'hail' || cls.subtype === 'flood' ? ['PMFBY guidelines: localised loss reported within 72 hours; Krishi Rakshak helpline 14447']
