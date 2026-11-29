@@ -2,11 +2,12 @@
 
 *Satellites see clouds. MEGHNAAD hears the rain.*
 
-MEGHNAAD is a voice-first monsoon assistant for small farmers. After rain, a farmer gives a
-missed call (1 = light, 2 = heavy, 3 = downpour) or simply speaks: *"aadha ghanta tez hui, mitti
-ek bitta geeli"*. MEGHNAAD turns those words into millimetres of rain on the exact village, a
-council of AI agents (the **Megh Sabha**) weighs satellite, forecast, neighbour and folk evidence,
-and MEGHNAAD speaks one clear answer back: **sow now** or **wait N days**.
+MEGHNAAD is a voice-first monsoon assistant for small farmers. A farmer simply talks to it, by voice or
+text, in Hindi, Gujarati or English, in their own words: *"do ghante moosladhaar hui, khet bhar gaya"*,
+*"kal baarish hogi?"*, *"ole gire"*, *"moongfali boun?"*. MEGHNAAD turns rain reports into millimetres
+on the exact village, a council of agents (the **Megh Sabha**) weighs satellite, forecast, neighbour and
+folk evidence, and MEGHNAAD speaks one clear answer back: **sow now** or **wait N days**. Questions it
+can't answer safely (pesticide doses, prices, crops it doesn't cover) go to the right government helpline.
 
 Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon (Round 2) by team Deku_Developers.
 
@@ -21,34 +22,46 @@ docker compose up --build
 Open **http://localhost:3000 in Chrome or Edge** (browser speech recognition needs Chromium).
 
 **No `.env` and no API keys are needed.** Without keys, MEGHNAAD uses the browser's own speech
-recognition and voice, a rule-based Hindi / Gujarati / English parser, and open data cached in the
-image, so the demo also works offline. Keys only upgrade the voice and the wording:
+recognition and voice, the rule-based Hindi / Gujarati / English understanding, and open data cached in
+the image, so the demo also works offline. Keys only upgrade the voice and the wording:
 
 | Optional key | What it upgrades | Without it |
 |---|---|---|
 | `SARVAM_API_KEY` | Sarvam speech-to-text and Indian voices | Browser Web Speech API |
-| `LLM_API_KEY` | Natural phrasing of the agents' lines | Template sentences |
+| `LLM_API_KEY` | Sentences the word rules can't place; warmer wording of the agents' lines | Helpline answer; template sentences |
 
 To use keys: `cp .env.example .env`, fill in what you have, and run `docker compose up` again.
-Features that need a missing key answer `501 {"error":"key not set"}` instead of failing.
+Features that need a missing key answer `501 {"error":"key not set"}` instead of failing. Sarvam and the
+LLM each have a daily call limit (`SARVAM_DAILY_LIMIT`, `LLM_DAILY_LIMIT`) so a public link can't run up a bill.
 
 ## How it works
 
-1. **Report:** missed calls or a spoken answer to three questions (how long, how hard, is water standing).
-2. **Understand:** the parser maps local units (*bitta* ≈ 20 cm of wet soil, *tez* ≈ 30 mm/hr,
-   *moosladhaar* ≈ 60 mm/hr) to a structured report, reads it back, and asks one question if something is missing.
-3. **Locate:** the village named in the sentence is matched against 18,797 Gujarat villages.
+1. **Talk:** the phone in the console is a plain chat. Type, or tap the mic and speak, anything at all.
+2. **Sort:** every sentence is sorted by word rules (instant, no key) into a rain report, a sow / irrigate /
+   spray / frost / harvest question, a weather question (rain, wind, temperature, usual monsoon start, rain
+   that already fell), damage (hail, flood, storm, lightning, insects, disease), or something else. Places
+   ("Rajkot mein") and follow-ups ("aur kal?") are understood. Only what the rules can't place goes to the LLM,
+   which may answer only from MEGHNAAD's own facts; an answer with an unchecked number is refused.
+3. **Understand rain:** local units (*bitta* ≈ 20 cm of wet soil, *tez* ≈ 30 mm/hr, *moosladhaar* ≈ 60 mm/hr,
+   "2 inch", "5 baje se 7 baje tak") become a structured report; MEGHNAAD asks only what is missing and reads it back.
 4. **Debate:** the Megh Sabha (Satellite, Physics, Crowd, Folk, Referee) computes every number in code, with its source.
-5. **Answer:** one spoken sentence in the farmer's language.
+5. **Answer:** one spoken sentence in the farmer's language. Hail and flood answers give the crop-insurance
+   rule (report on 14447 within 72 hours); pesticides, fertiliser and prices go to the Kisan Call Centre (1800-180-1551).
+
+How accurate is it? `GET /api/accuracy` and `docs/CONTRACT.md` (v3.3) give the measured numbers, including
+where MEGHNAAD helps only a little.
 
 ## API
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/config` | Which optional keys are set |
-| `POST /api/report` | `{ farmerId, text?, missedCalls?, lang, date? }` → structured report, read-back, clarifying question |
+| `GET /api/config` | Which optional keys are set, daily quotas, demo scenarios |
+| `POST /api/ask` | `{ farmerId, text, lang, date?, context? }` → what the sentence is and MEGHNAAD's spoken answer; pass back `context` for follow-ups |
+| `POST /api/report` | `{ farmerId, text?, lang, date? }` → structured rain report, read-back, clarifying question |
 | `GET /api/reports` | Farmer reports for the map (demo reports are flagged `simulated: true`) |
 | `POST /api/sabha` | `{ farmerId, crop, question, date? }` → four agents with sourced numbers, referee advice, speech text. Omit `date` for live data; pass a past monsoon date to replay it |
+| `GET /api/asks` | What farmers asked, newest first (kept in memory; cleared on restart) |
+| `GET /api/accuracy` | Measured accuracy: speech, satellite, forecasts, sowing advice |
 | `GET /api/timemachine` | Replay of a real false start (Amreli, June 2015, IMD data) |
 | `POST /api/stt`, `/api/tts` | Sarvam speech-to-text (saaras:v4) and voice (bulbul:v3), cached and rate-limited; 501 without a key |
 | `POST /api/phrase` | Optional LLM rewording of on-screen agent lines (numbers and spoken advice never change) |
@@ -57,20 +70,23 @@ Features that need a missing key answer `501 {"error":"key not set"}` instead of
 ## Development
 
 ```bash
-cd server && npm install && npm test   # parser tests
+cd server && npm install && npm test   # backend tests
 npm start                              # API on http://localhost:3000 (reads ../.env if present)
+cd ../web && npm install && npm test   # frontend tests
 ```
 
 The frontend lives in `web/` (React + Vite). Data scripts in `server/scripts/` rebuild every cached
-file from the original public sources.
+file from the original public sources; `backtest.py`, `backtest-soil.py`, `check-satellite.py` and
+`benchmark-stt.py` reproduce the accuracy numbers.
 
 ## Data sources and credits
 
 - **IMD** 0.25° daily gridded rainfall, 1901–2025 (Pai et al. 2014), India Meteorological Department
 - **NASA POWER** (GPM IMERG, MERRA-2) and **NASA MODIS** NDVI via ORNL DAAC
-- **Open-Meteo** forecast, ensemble (ECMWF IFS, ECMWF AIFS, NOAA GFS) and ERA5 archive APIs
+- **Open-Meteo** forecast, ensemble (ECMWF IFS, ECMWF AIFS, NOAA GFS), previous runs, geocoding and ERA5 archive APIs
 - **ISRIC SoilGrids** 2.0 (CC-BY 4.0)
 - **DataMeet** Indian village boundaries (ODbL); **geoBoundaries** India districts (ODbL)
 - **GeoNames** (CC-BY 4.0); map data © **OpenStreetMap** contributors
+- **Google FLEURS** test recordings (CC-BY 4.0) for the speech benchmark
 
-Demo crowd reports are simulated and labelled as such. All other numbers come from the sources above.
+Demo crowd reports are simulated from IMD gauge data and labelled as such. All other numbers come from the sources above.
