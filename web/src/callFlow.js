@@ -21,25 +21,36 @@ function tokens(text) {
     .filter(Boolean);
 }
 
-/** 'yes' | 'no' | null. Decided by the first word, so "pata nahi kitna" stays null. */
+const DONT_KNOW = /pata nahi|pata nahin|maloom nahi|मालूम नहीं|पता नहीं|don'?t know|not sure|ખબર નથી/i;
+
+/**
+ * 'yes' | 'no' | null. The first word decides when it can; otherwise a "no" anywhere counts (speech
+ * recognition often mangles the start: "nose not no it's not no"). "Pata nahi" (I don't know) stays null.
+ */
 export function classifyYesNo(text) {
   const t = tokens(text);
-  if (t.length === 0) return null;
+  if (t.length === 0 || DONT_KNOW.test(text)) return null;
   if (NO.has(t[0])) return 'no';
   if (YES.has(t[0])) return 'yes';
   if (SOFT_YES.has(t[0])) return t.some((w) => NO.has(w)) ? 'no' : 'yes';
+  if (t.some((w) => NO.has(w) || w === 'not')) return 'no';
+  if (t.some((w) => YES.has(w))) return 'yes';
   return null;
 }
 
 const PART_WORDS = [
-  ['der', 'ghant', 'minat', 'minute', 'samay', 'time', 'duration', 'देर', 'घंट', 'मिनट', 'समय', 'સમય', 'કલાક', 'મિનિટ'],
-  ['tez', 'tej', 'halk', 'zor', 'jor', 'moosla', 'musla', 'intensity', 'hard', 'तेज', 'हल्क', 'ज़ोर', 'जोर', 'मूसला', 'જોર', 'ધીમ', 'મુશળ'],
+  ['der', 'ghant', 'minat', 'minute', 'samay', 'time', 'duration', 'long', 'hour', 'देर', 'घंट', 'मिनट', 'समय', 'સમય', 'કલાક', 'મિનિટ'],
+  ['tez', 'tej', 'halk', 'zor', 'jor', 'moosla', 'musla', 'intensity', 'hard', 'heavy', 'light', 'downpour', 'strong', 'तेज', 'हल्क', 'ज़ोर', 'जोर', 'मूसला', 'જોર', 'ધીમ', 'મુશળ'],
   ['mitti', 'mati', 'paani', 'pani', 'geel', 'khet', 'soil', 'water', 'मिट्टी', 'मिटटी', 'पानी', 'गील', 'खेत', 'માટી', 'પાણી', 'ભીન', 'ખેતર'],
 ];
 
 /** Which question the farmer says was wrong: 0 duration, 1 intensity, 2 soil/water, or null. */
+const ALL_WORDS = ['all', 'everything', 'every', 'sab', 'saara', 'sara', 'सब', 'सारा', 'બધું', 'બધુ'];
+
+/** 0 (how long), 1 (how hard), 2 (water and soil), 'all' (start over), or null. */
 export function classifyPart(text) {
   const t = tokens(text);
+  if (t.some((w) => ALL_WORDS.includes(w))) return 'all';
   for (let i = 0; i < PART_WORDS.length; i++) {
     if (t.some((w) => PART_WORDS[i].some((k) => w.startsWith(k)))) return i;
   }
@@ -125,6 +136,20 @@ export function promptFor(state) {
 const LISTEN_PHASES = new Set(['asking', 'clarify', 'readBack', 'whichPart']);
 export const needsListen = (state) => LISTEN_PHASES.has(state.phase);
 
+/**
+ * The option a follow-up offers at its end: "Mitti kitni geeli hai? Ek bitta?" → "Ek bitta". Null when the
+ * end is a choice ("Ek ghante se kam ya zyada?"), where "haan" means nothing.
+ */
+export function offeredOption(question) {
+  const parts = String(question ?? '').split('?').map((s) => s.trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const last = parts[parts.length - 1];
+  if (/(^|\s)(ya|or|या|કે|અથવા)(\s|$)/i.test(last)) return null;
+  return last;
+}
+
+export const MAX_CLARIFY = 2;
+
 // ---------- reducer ----------
 
 export function initialCallState({ farmerId, lang = 'hi-IN' }) {
@@ -135,7 +160,8 @@ export function initialCallState({ farmerId, lang = 'hi-IN' }) {
     missedCalls: null,
     qIndex: 0,
     answers: ['', '', ''],
-    clarifyAnswers: [],
+    clarifyAnswers: [], // { part, text }: which question each follow-up answer was about
+    clarifyRounds: 0,
     correcting: false,
     failures: 0,
     silences: 0,
@@ -156,7 +182,7 @@ function submitWith(state, payload) {
 }
 
 function submitAnswers(state) {
-  const text = [...state.answers, ...state.clarifyAnswers].filter(Boolean).join(' ');
+  const text = [...state.answers, ...state.clarifyAnswers.map((c) => c.text)].filter(Boolean).join(' ');
   const payload = { farmerId: state.farmerId, text };
   if (state.missedCalls != null) payload.missedCalls = state.missedCalls;
   payload.lang = state.lang;
@@ -179,8 +205,13 @@ function heard(state, text) {
       if (state.correcting || state.qIndex >= 2) return submitAnswers(next);
       return { ...next, qIndex: state.qIndex + 1, turn: state.turn + 1 };
     }
-    case 'clarify':
-      return submitAnswers({ ...fresh, clarifyAnswers: [...state.clarifyAnswers, text] });
+    case 'clarify': {
+      // "Haan" to "Mitti kitni geeli hai? Ek bitta?" means "ek bitta": send the offered option with the answer.
+      const offered = classifyYesNo(text) === 'yes' ? offeredOption(state.clarify) : null;
+      const part = classifyPart(state.clarify);
+      const entry = { part: typeof part === 'number' ? part : null, text: offered ? `${text} ${offered}` : text };
+      return submitAnswers({ ...fresh, clarifyAnswers: [...state.clarifyAnswers, entry] });
+    }
     case 'readBack': {
       const yn = classifyYesNo(text);
       if (yn === 'yes') return { ...fresh, phase: 'confirmed', turn: state.turn + 1 };
@@ -190,7 +221,12 @@ function heard(state, text) {
     case 'whichPart': {
       const part = classifyPart(text);
       if (part == null) return fail(state);
-      return { ...fresh, phase: 'asking', qIndex: part, correcting: true, turn: state.turn + 1 };
+      if (part === 'all') {
+        return { ...fresh, phase: 'asking', qIndex: 0, correcting: false, clarifyAnswers: [], clarifyRounds: 0, turn: state.turn + 1 };
+      }
+      // Drop follow-up answers about the part being corrected, or the old words would win again.
+      const keep = state.clarifyAnswers.filter((c) => c.part !== part);
+      return { ...fresh, phase: 'asking', qIndex: part, correcting: true, clarifyAnswers: keep, clarifyRounds: 0, turn: state.turn + 1 };
     }
     default:
       return state;
@@ -235,7 +271,8 @@ export function callReducer(state, event) {
       if (state.phase !== 'submitting') return state;
       const base = { ...state, report: event.report ?? null, readBack: event.readBack ?? null, clarify: event.clarify ?? null, turn: state.turn + 1 };
       if (state.viaKeypad) return { ...base, phase: 'confirmed' };
-      if (event.clarify) return { ...base, phase: 'clarify' };
+      // At most MAX_CLARIFY follow-ups, so a word the recognizer keeps mishearing can't trap the call.
+      if (event.clarify && state.clarifyRounds < MAX_CLARIFY) return { ...base, phase: 'clarify', clarifyRounds: state.clarifyRounds + 1 };
       if (!event.readBack) return { ...base, phase: 'confirmed' };
       return { ...base, phase: 'readBack' };
     }

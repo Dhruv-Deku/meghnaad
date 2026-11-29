@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { callReducer, initialCallState, classifyYesNo, classifyPart, promptFor } from './callFlow.js';
+import { callReducer, initialCallState, classifyYesNo, classifyPart, promptFor, offeredOption } from './callFlow.js';
 
 const run = (events, state = initialCallState({ farmerId: 'ramesh', lang: 'hi-IN' })) =>
   events.reduce(callReducer, state);
@@ -161,5 +161,68 @@ describe('REASK', () => {
     expect(callReducer(asking, { type: 'REASK' })).toMatchObject({ phase: 'asking', qIndex: 1, turn: 6 });
     const idle = initialCallState({ farmerId: 'ramesh', lang: 'hi-IN' });
     expect(callReducer(idle, { type: 'REASK' })).toBe(idle);
+  });
+});
+
+describe('understanding the farmer (from real calls)', () => {
+  const asked = (phase, extra = {}) => ({ ...initialCallState({ farmerId: 'ramesh', lang: 'hi-IN' }), phase, turn: 3, ...extra });
+  const report = { durationMin: 30, intensity: 'light' };
+
+  it('a "yes" to the option a follow-up offers counts as that option', () => {
+    expect(offeredOption('Mitti kitni geeli hai? Ek bitta?')).toBe('Ek bitta');
+    expect(offeredOption('How wet is the soil? About one hand-span deep?')).toBe('About one hand-span deep');
+    expect(offeredOption('Baarish kitni der hui? Ek ghante se kam ya zyada?')).toBe(null); // a choice, not an option
+    const s = callReducer(asked('clarify', { clarify: 'Mitti kitni geeli hai? Ek bitta?', answers: ['आधा घंटा', 'हल्की', 'थोड़ी गली है'] }), { type: 'HEARD', text: 'हां एक बेटा' });
+    expect(s.phase).toBe('submitting');
+    expect(s.submit.text).toMatch(/हां एक बेटा Ek bitta$/);
+  });
+
+  it('asks at most two follow-ups, then reads back what it has', () => {
+    let s = { ...asked('submitting'), answers: ['a', 'b', 'c'] };
+    const res = { type: 'REPORT_RESULT', report, readBack: 'Maine suna: aadha ghanta halki baarish. Sahi hai?', clarify: 'Mitti kitni geeli hai? Ek bitta?' };
+    s = callReducer(s, res);
+    expect(s.phase).toBe('clarify');
+    s = callReducer(s, { type: 'HEARD', text: 'एक बिट' });
+    s = callReducer(s, res);
+    expect(s.phase).toBe('clarify');
+    s = callReducer(s, { type: 'HEARD', text: 'एक' });
+    s = callReducer(s, res);
+    expect(s.phase).toBe('readBack');
+  });
+
+  it('a correction replaces the old follow-up answer about that part', () => {
+    let s = { ...asked('submitting'), answers: ['2 hours', 'light', 'water is standing'] };
+    s = callReducer(s, { type: 'REPORT_RESULT', report, readBack: null, clarify: 'How wet is the soil? About one hand-span deep?' });
+    s = callReducer(s, { type: 'HEARD', text: 'about one half a hand span deep' });
+    expect(s.submit.text).toMatch(/half a hand span/);
+    s = callReducer(s, { type: 'REPORT_RESULT', report, readBack: 'I heard: ... Is that right?', clarify: null });
+    s = callReducer(s, { type: 'HEARD', text: 'no' });
+    expect(s.phase).toBe('whichPart');
+    s = callReducer(s, { type: 'HEARD', text: 'the soil' });
+    expect(s).toMatchObject({ phase: 'asking', qIndex: 2, correcting: true });
+    s = callReducer(s, { type: 'HEARD', text: 'soil is pretty wet' });
+    expect(s.submit.text).not.toMatch(/half a hand span/);
+    expect(s.submit.text).toMatch(/soil is pretty wet/);
+  });
+
+  it('understands how people name the part that was wrong', () => {
+    expect(classifyPart('how long')).toBe(0);
+    expect(classifyPart('long')).toBe(0);
+    expect(classifyPart('two hours')).toBe(0);
+    expect(classifyPart('how hard')).toBe(1);
+    expect(classifyPart('it was heavy')).toBe(1);
+    expect(classifyPart('the soil')).toBe(2);
+    expect(classifyPart('everything')).toBe('all');
+    expect(classifyPart('sab galat hai')).toBe('all');
+    const s = callReducer(asked('whichPart'), { type: 'HEARD', text: 'everything' });
+    expect(s).toMatchObject({ phase: 'asking', qIndex: 0, correcting: false });
+  });
+
+  it('hears a "no" that is not the first word, but not "I don\'t know"', () => {
+    expect(classifyYesNo("nose not no it's not no")).toBe('no');
+    expect(classifyYesNo('it is wrong')).toBe('no');
+    expect(classifyYesNo('pata nahi kitna')).toBe(null);
+    expect(classifyYesNo("I don't know")).toBe(null);
+    expect(classifyYesNo('हां सही है')).toBe('yes');
   });
 });
