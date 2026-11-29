@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { postSabha } from './api.js';
+import { postSabha, postPhrase } from './api.js';
 import { speak } from './voice.js';
 import { notifyError } from './notify.js';
 import { AGENT_ICONS, RefereeIcon } from './Icons.jsx';
@@ -187,8 +187,9 @@ function RefereeCard({ referee }) {
  * After a report is confirmed: POST /api/sabha, reveal agent cards one by one (700 ms apart),
  * the Referee card last and big, then speak speech.text.
  */
-export default function MeghSabha({ report, farmerId, crop, question = 'sow', date, onToast, alwaysFallback = false, onSpeech, onFinished, onDemo, onJeeraDemo }) {
+export default function MeghSabha({ report, farmerId, crop, question = 'sow', date, onToast, alwaysFallback = false, llm = false, onSpeech, onFinished, onDemo, onJeeraDemo }) {
   const [data, setData] = useState(null);
+  const [phrased, setPhrased] = useState(null);   // { for: data, agents } once the LLM rewording arrives
   const [shown, setShown] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -217,6 +218,18 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [report, farmerId, crop, question, date, attempt]);
 
+  // With an LLM key, ask for warmer agent lines in the background and swap them in when they arrive.
+  // Kept apart from `data` so the reveal and the spoken advice do not restart.
+  useEffect(() => {
+    setPhrased(null);
+    if (!data || !llm || alwaysFallback) return undefined;
+    let alive = true;
+    postPhrase(data)
+      .then((p) => { if (alive && p?.phrasing === 'llm' && p.agents?.length === data.agents?.length) setPhrased({ for: data, agents: p.agents }); })
+      .catch(() => {});   // the template lines are already on screen
+    return () => { alive = false; };
+  }, [data, llm, alwaysFallback]);
+
   const total = data ? (data.agents?.length ?? 0) + 1 : 0; // + Referee
 
   // Card k (1-based, Referee last) appears at k × 700 ms after the answer arrives.
@@ -242,7 +255,7 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, shown, total]);
 
-  const agents = data?.agents ?? [];
+  const agents = (phrased?.for === data ? phrased.agents : data?.agents) ?? [];
   const refereeShown = data && shown >= total;
 
   return (

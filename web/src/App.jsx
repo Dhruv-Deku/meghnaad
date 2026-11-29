@@ -653,6 +653,7 @@ export default function App() {
                 question={scenario.question}
                 date={scenario.date}
                 alwaysFallback={Boolean(demo)}
+                llm={Boolean(config?.llm)}
                 onSpeech={onSabhaSpeech}
                 onFinished={onSabhaFinished}
                 onDemo={startDemo}

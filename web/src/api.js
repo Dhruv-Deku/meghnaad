@@ -151,6 +151,12 @@ export function postSabha({ farmerId, crop, question, date }, opts) {
   return call('/api/sabha', { method: 'POST', body }, mock, opts);
 }
 
+/** POST /api/phrase with a Sabha result → the same result with warmer agent lines (`phrasing: "llm"`) when an LLM
+ *  key is set. Numbers and the spoken advice never change. Takes 6-10 s, so it has its own timeout and no mock. */
+export function postPhrase(sabha) {
+  return call('/api/phrase', { method: 'POST', body: sabha, timeoutMs: 25000 }, null, { allowMock: false });
+}
+
 /** GET /api/reports?date= → reports for that day (replays include simulated neighbours and one fake). */
 export function getReports({ date } = {}, opts) {
   return call(withQuery('/api/reports', { date }), undefined, isMockDate(date) ? reportsMock : [], opts);
