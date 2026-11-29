@@ -1828,3 +1828,43 @@ button, a, select, input, [role='button'] { touch-action: manipulation; -webkit-
   .nav { flex-wrap: wrap; row-gap: 2px; column-gap: 14px; }
 }
 .fact-value .reading { white-space: normal; overflow-wrap: anywhere; }
+
+/* P7: the District Report Card: a taller sheet on desktop, one scrolling column on phones */
+@media (min-width: 1101px) and (min-height: 640px) {
+  .c4-sheet.sheet-district { top: 76px; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
+}
+.district-card { max-width: 640px; }
+.dc-section { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.dc-section h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; color: var(--ink); text-transform: none; }
+.dc-section .chips { margin-left: 0; margin-top: 8px; }
+.dc-chart { display: block; width: 100%; height: auto; }
+.dc-bar { fill: var(--rain); opacity: 0.55; }
+.dc-bar.is-marked { opacity: 1; }
+.dc-bar.is-sat { fill: var(--sat); opacity: 0.85; }
+.dc-normal { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.dc-mark, .dc-axis { font-size: 12px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.dc-mark { font-weight: 600; fill: var(--ink); }
+.dc-band { fill: color-mix(in srgb, var(--danger) 14%, transparent); }
+.dc-line { fill: none; stroke: var(--danger); stroke-width: 2; }
+.dc-line.is-low { stroke: var(--ink-2); }
+.dc-zero { stroke: var(--rule); stroke-width: 1; }
+.dc-water { fill: none; stroke-width: 2; }
+.dc-water.is-rising { stroke: var(--rain); }
+.dc-water.is-falling { stroke: var(--danger); }
+.dc-cap { margin: 12px 0 4px; font-size: 14px; color: var(--ink-2); }
+.dc-words { margin: 0 0 8px; font-size: 16px; color: var(--ink); }
+.dc-big { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+.dc-big p { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.dc-big .reading { font-size: 44px; font-weight: 600; line-height: 1; color: var(--wait-ink); }
+.dc-big span:not(.reading) { font-size: 14px; color: var(--ink-2); max-width: 16em; }
+.dc-legend { display: flex; gap: 16px; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+.dc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+/* Sheets stop short of the tool rail, so its buttons stay usable while a sheet is open */
+@media (min-width: 1101px) and (min-height: 640px) {
+  .c4-sheet { right: calc(var(--r) + 60px); }
+}
+.lp-bars.tone-rain .lp-bar { background: color-mix(in srgb, var(--rain) 35%, var(--paper)); }
+.lp-bars.tone-rain .lp-bar.is-peak { background: var(--rain); }
+/* Sheets hold charts and paragraphs: fully opaque, and above the map's legend card */
+.c4-sheet.glass { background: var(--paper); z-index: 6; }
+:root[data-theme='dark'] .c4-sheet.glass { background: var(--paper); }

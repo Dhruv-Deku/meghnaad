@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getVillages } from './api.js';
+import { getVillages, getDistrictsCached } from './api.js';
+import { normName } from './mapLayers.js';
 import { NumberChip } from './MeghSabha.jsx';
 
 const STATES = {
@@ -10,9 +11,10 @@ const stateName = (s) => STATES[String(s ?? '').toLowerCase()] ?? s;
 export const placeLine = (v) => [v.sub, v.district, stateName(v.state)].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
 
 /** GET /api/villages?q= in any script; picking a result flies the map there and opens its card. */
-export default function VillageSearch({ onPick, onClose }) {
+export default function VillageSearch({ onPick, onPickDistrict, onClose }) {
   const [q, setQ] = useState('');
   const [results, setResults] = useState([]);
+  const [districtHits, setDistrictHits] = useState([]);
   const [status, setStatus] = useState('idle'); // idle | loading | done | error
 
   useEffect(() => {
@@ -20,6 +22,13 @@ export default function VillageSearch({ onPick, onClose }) {
     if (term.length < 2) { setResults([]); setStatus('idle'); return undefined; }
     setStatus('loading');
     setResults([]); // never leave the last search's places clickable
+    setDistrictHits([]);
+    if (onPickDistrict) {
+      const n = normName(term);
+      getDistrictsCached()
+        .then((d) => setDistrictHits((d?.districts ?? []).filter((x) => normName(x.district).startsWith(n)).slice(0, 3)))
+        .catch(() => {});
+    }
     let alive = true;
     const timer = setTimeout(() => {
       getVillages(term)
@@ -56,6 +65,18 @@ export default function VillageSearch({ onPick, onClose }) {
           : status === 'error' ? 'Village search needs the server. Start it and try again.'
             : status === 'done' && !results.length ? `No village called “${q.trim()}”` : ''}
       </p>
+      {districtHits.length > 0 && (
+        <ul className="vs-results" aria-label="Districts">
+          {districtHits.map((d) => (
+            <li key={d.district}>
+              <button type="button" onClick={() => onPickDistrict(d)}>
+                <span className="vs-name">{d.district}</span>
+                <span className="vs-meta">District report card</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {results.length > 0 && (
         <ul className="vs-results">
           {results.map((v) => (

@@ -120,10 +120,11 @@ export function lightningLine(district, l) {
   return `${parts.join(' ')}${peak ? `, peaking ${peak}` : ''}.`;
 }
 
-function Bars({ values, labels, peak, label }) {
+/** Small bars; tone 'danger' (lightning, the default) or 'rain' (rain normals). The peak bar carries the colour. */
+export function Bars({ values, labels, peak, label, tone = 'danger' }) {
   const max = Math.max(1, ...values);
   return (
-    <div className="lp-bars" role="img" aria-label={label}>
+    <div className={`lp-bars tone-${tone}`} role="img" aria-label={label}>
       {values.map((v, i) => (
         <span key={i} className="lp-col">
           <span className={`lp-bar${i === peak ? ' is-peak' : ''}`} style={{ height: `${(v / max) * 100}%` }} />

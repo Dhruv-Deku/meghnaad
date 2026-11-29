@@ -6,6 +6,7 @@ import ReportCard from './ReportCard.jsx';
 import { getConfig, getReports, isUsingMock, subscribeMock, isMockOff, subscribeEvents } from './api.js';
 import { DEFAULT_LAYER } from './mapLayers.js';
 import VillageSearch, { VillageCard } from './VillageSearch.jsx';
+import DistrictCard from './DistrictCard.jsx';
 import { setVoiceConfig, hasRecognition, speak, stopSpeaking, voiceFor } from './voice.js';
 import { friendlyError } from './errors.js';
 import { FARMER } from './farmer.js';
@@ -193,6 +194,13 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [village, setVillage] = useState(null);
   const [mapFocus, setMapFocus] = useState(null);
+  const [district, setDistrict] = useState(null);
+  // The District Report Card opens from a map click or a district search; a search also flies the map there.
+  const openDistrict = (name, cell) => {
+    setDistrict(name);
+    setTab('district');
+    if (cell) setMapFocus({ lat: cell[0], lon: cell[1], zoom: 7, key: Date.now() });
+  };
   const [usingMock, setUsingMock] = useState(isUsingMock());
   const [current, setCurrent] = useState(null); // { report, provisional }
   const [confirmed, setConfirmed] = useState(null);
@@ -547,7 +555,7 @@ export default function App() {
                 <RainMap
                   reports={reports} current={current} farmer={FARMER} dark={dark} padding={wide ? mapPadding : null}
                   layer={mapLayer === 'none' ? null : mapLayer} year={Number(scenario.date.slice(0, 4))}
-                  onLayerChange={setMapLayer} focus={mapFocus}
+                  onLayerChange={setMapLayer} focus={mapFocus} onDistrictPick={(name) => openDistrict(name)}
                 />
               </Suspense>
             </div>
@@ -608,6 +616,7 @@ export default function App() {
             {searchOpen && (
               <VillageSearch
                 onClose={() => setSearchOpen(false)}
+                onPickDistrict={(d) => { setSearchOpen(false); openDistrict(d.district, d.temperature?.cell); }}
                 onPick={(v) => {
                   setSearchOpen(false);
                   setVillage(v);
@@ -648,7 +657,7 @@ export default function App() {
             {tab === 'map' ? (
               current && <div className="glass c4-report"><ReportCard current={current} farmer={FARMER} collapsible /></div>
             ) : (
-              <section className={`glass c4-sheet sheet-${tab}`} aria-label={tab === 'tm' ? 'Time Machine' : tab === 'village' ? 'Village' : 'Thunder distance'}>
+              <section className={`glass c4-sheet sheet-${tab}`} aria-label={tab === 'tm' ? 'Time Machine' : tab === 'village' ? 'Village' : tab === 'district' ? 'District report card' : 'Thunder distance'}>
                 <button type="button" className="sheet-close" onClick={() => setTab('map')} aria-label="Close and show the report">
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
                 </button>
@@ -657,7 +666,7 @@ export default function App() {
                     <h2 className="panel-title">Time Machine, {scenario.date.startsWith('2025') ? 'May 2025' : 'June 2015'}</h2>
                     <TimeMachine active jumpToken={tmJump} year={scenario.date.startsWith('2025') ? 2025 : 2015} />
                   </>
-                ) : tab === 'village' ? <VillageCard village={village} /> : <Thunder />}
+                ) : tab === 'village' ? <VillageCard village={village} /> : tab === 'district' ? <DistrictCard name={district} /> : <Thunder />}
               </section>
             )}
           </section>
