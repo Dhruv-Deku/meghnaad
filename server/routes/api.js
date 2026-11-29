@@ -14,6 +14,7 @@ import { timeMachine } from './timemachine.js';
 import { scoreboard } from '../lib/scoreboard.js';
 import { facts } from '../lib/facts.js';
 import { accuracy } from '../lib/accuracy.js';
+import { ask, asks } from '../lib/ask.js';
 import { lightningAt } from '../lib/lightning.js';
 import { soilMoistureAt } from '../lib/soilmoisture.js';
 import { imergAt } from '../lib/imerg.js';
@@ -63,6 +64,21 @@ api.post('/report', async (req, res) => {
     villageFacts: villageFacts(place.village), lightning: lightningAt(place.lat, place.lon) });
   broadcast('report', saved);
   res.json({ report, readBack, clarify, crowd: check });
+});
+
+// Anything the farmer says: sorted into rain report / decision / forecast / event / answer / handoff.
+api.post('/ask', async (req, res) => {
+  const { farmerId = 'ramesh', text = '', lang, date } = req.body ?? {};
+  if (typeof text !== 'string' || text.length > 1000) return res.status(400).json({ error: 'text must be a string under 1000 characters' });
+  if (date != null && !DATE.test(date)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
+  res.json(await ask({ farmerId, text, lang, date }));
+});
+
+// What farmers asked, newest first (questions MEGHNAAD could not answer are kept for the agronomists).
+api.get('/asks', (req, res) => {
+  const date = req.query.date;
+  if (date != null && !DATE.test(date)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
+  res.json(asks({ date }));
 });
 
 api.get('/reports', (req, res) => {

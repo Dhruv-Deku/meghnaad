@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { classify, numbersGrounded, ask, KCC, PMFBY } from './ask.js';
+
+const intentOf = (text) => { const c = classify(text); return [c.intent, c.subtype ?? c.question ?? null]; };
+
+test('rain that fell is a rain report, in all three scripts', () => {
+  for (const s of ['Do ghante moosladhaar hui, khet bhar gaya', 'kal raat se subah tak tez baarish', 'दो घंटे तेज़ बारिश हुई', 'બે કલાક ધોધમાર વરસાદ']) {
+    assert.equal(classify(s).intent, 'rain_report', s);
+  }
+});
+
+test('questions about coming weather are forecasts, not reports', () => {
+  assert.deepEqual(intentOf('kal baarish hogi kya?'), ['forecast', 'rain']);
+  assert.deepEqual(intentOf('कल बारिश होगी क्या?'), ['forecast', 'rain']);
+  assert.deepEqual(intentOf('કાલે વરસાદ આવશે?'), ['forecast', 'rain']);
+  assert.deepEqual(intentOf('kal hawa tez rahegi?'), ['forecast', 'wind']);
+  assert.deepEqual(intentOf('monsoon kab aayega?'), ['forecast', 'onset']);
+  assert.equal(classify('agle hafte baarish aayegi?').when, 'week');
+});
+
+test('sow / irrigate / spray questions go to the Megh Sabha with the crop', () => {
+  assert.deepEqual(classify('kal jeera boun?'), { intent: 'decision', crop: 'jeera', question: 'sow', sure: true });
+  assert.deepEqual(intentOf('gehun mein sinchai karun?'), ['decision', 'irrigate']);
+  assert.equal(classify('મગફળી વાવું?').crop, 'groundnut');
+  assert.equal(classify('spray karun aaj?').crop, null);          // the scenario's crop is used
+});
+
+test('damage and pests are logged events; doses, money and other crops go to the helplines', () => {
+  assert.deepEqual(intentOf('ole gire, fasal gir gayi'), ['event', 'hail']);
+  assert.deepEqual(intentOf('ખેતરમાં કરા પડ્યા'), ['event', 'hail']);
+  assert.deepEqual(intentOf('kapas mein keeda lag gaya'), ['event', 'pest']);
+  assert.deepEqual(intentOf('bijli giri gaon mein'), ['event', 'lightning']);
+  assert.deepEqual(intentOf('kaunsi dawa daalun?'), ['handoff', 'chemical']);
+  assert.deepEqual(intentOf('khaad kab daalun?'), ['handoff', 'fertiliser']);
+  assert.deepEqual(intentOf('mandi mein bhav kya hai?'), ['handoff', 'money']);
+  assert.equal(classify('kapas bo du?').otherCrop, 'kapas');
+  assert.equal(classify('nahi bas').intent, 'done');
+});
+
+test('an LLM answer may only use numbers from the facts or the question', () => {
+  const facts = { forecastNext7Days: [{ rainMm: 12.5, chancePct: 70 }] };
+  assert.equal(numbersGrounded('Kal 12.5 mm baarish, 70 pratishat', facts), true);
+  assert.equal(numbersGrounded('Kal 20 mm baarish', facts), false);
+  assert.equal(numbersGrounded('2 din ruko', facts, 'kya 2 din ruku?'), true);
+});
+
+test('spoken answers name the right helpline and never a chemical', async () => {
+  const hail = await ask({ text: 'ole gire', date: '2015-06-25' });
+  assert.match(hail.speech.text, new RegExp(PMFBY));
+  assert.match(hail.speech.text, /72/);
+  const pest = await ask({ text: 'kapas mein keeda lag gaya', date: '2015-06-25' });
+  assert.match(pest.speech.text, new RegExp(KCC));
+  const old = await ask({ text: 'kal baarish hogi kya?', date: '2015-06-25' });
+  assert.match(old.speech.text, /forecast hamare paas nahi/);   // no archive before 2024: say so
+  const report = await ask({ text: 'do ghante tez baarish hui', date: '2015-06-25' });
+  assert.deepEqual([report.intent, report.speech], ['rain_report', null]);
+});
