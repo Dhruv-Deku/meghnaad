@@ -7,6 +7,7 @@ import { SERVER_DIR, farmer } from './lib/data.js';
 import { api } from './routes/api.js';
 import { ensemble, forecast, nasaPower, todayIST } from './lib/live.js';
 import { addDays } from './lib/calendar.js';
+import { searchAll } from './lib/villages-india.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const WEB_DIST = join(SERVER_DIR, '..', 'web', 'dist');
@@ -47,6 +48,9 @@ const warm = () => {
   const d = todayIST();
   return Promise.allSettled([ensemble(f.lat, f.lon), forecast(f.lat, f.lon), nasaPower(f.lat, f.lon, addDays(d, -8), d)]);
 };
+// The village tables load on first use (about 3 s); load them now so "Rajkot mein..." answers at once.
+setTimeout(() => searchAll('chital', { limit: 1 }), 0);
+
 if (process.env.MEGHNAAD_OFFLINE !== '1' && process.env.NODE_ENV !== 'test') {
   warm();
   setInterval(warm, 50 * 60_000).unref();
