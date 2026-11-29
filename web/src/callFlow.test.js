@@ -8,6 +8,7 @@ const toQ3 = [
   { type: 'MISSED_CALL', count: 2 },
   { type: 'ANSWER_CALL' },
   { type: 'HEARD', text: 'aadha ghanta' },
+  { type: 'ASK_RESULT', result: { intent: 'rain_report' } },
   { type: 'HEARD', text: 'tez hui, phir halki' },
 ];
 
@@ -36,10 +37,9 @@ describe('classifyPart', () => {
 });
 
 describe('callReducer', () => {
-  it('missed call rings, answering asks q1', () => {
+  it('missed call rings, answering asks the open question', () => {
     const s = run(toQ3.slice(0, 2));
-    expect(s.phase).toBe('asking');
-    expect(s.qIndex).toBe(0);
+    expect(s.phase).toBe('open');
     expect(s.missedCalls).toBe(2);
   });
 
@@ -108,7 +108,7 @@ describe('callReducer', () => {
   it('two listen failures bring up the keypad', () => {
     let s = run(toQ3.slice(0, 2));
     s = callReducer(s, { type: 'LISTEN_FAILED' });
-    expect(s.phase).toBe('asking');
+    expect(s.phase).toBe('open')   // the first question is the open one;
     s = callReducer(s, { type: 'LISTEN_FAILED' });
     expect(s.phase).toBe('keypad');
   });
@@ -131,7 +131,7 @@ describe('callReducer', () => {
     let s = run(toQ3.slice(0, 2));
     const turn = s.turn;
     s = callReducer(s, { type: 'SILENCE' });
-    expect(s.phase).toBe('asking');
+    expect(s.phase).toBe('open');
     expect(s.turn).toBe(turn + 1);
     s = callReducer(s, { type: 'SILENCE' });
     expect(s.phase).toBe('ended');
@@ -149,7 +149,7 @@ describe('callReducer', () => {
   it('promptFor gives Roman text plus a Devanagari line to speak in hi-IN', () => {
     const s = run(toQ3.slice(0, 2));
     const p = promptFor(s);
-    expect(p.text).toMatch(/Baarish kitni der hui\?/);
+    expect(p.text).toMatch(/kya hua\?/);
     expect(p.say).toMatch(/बारिश/);
     expect(p.lang).toBe('hi-IN');
   });
@@ -229,24 +229,65 @@ describe('understanding the farmer (from real calls)', () => {
 
 describe('questions the farmer already answered are skipped', () => {
   const start = [{ type: 'MISSED_CALL', count: 3 }, { type: 'ANSWER_CALL' }];
+  const RAIN = { type: 'ASK_RESULT', result: { intent: 'rain_report' } };
 
   it('one sentence with all three parts goes straight to the server', () => {
-    const s = run([...start, { type: 'HEARD', text: 'Do ghante moosladhaar hui, khet mein paani bhar gaya, mitti ek bitta geeli' }]);
+    const s = run([...start, { type: 'HEARD', text: 'Do ghante moosladhaar hui, khet mein paani bhar gaya, mitti ek bitta geeli' }, RAIN]);
     expect(s.phase).toBe('submitting');
     expect(s.submit.text).toContain('moosladhaar');
   });
 
   it('duration and intensity together: the next question is about the field', () => {
-    const s = run([...start, { type: 'HEARD', text: 'Do ghante moosladhaar hui' }]);
+    const s = run([...start, { type: 'HEARD', text: 'Do ghante moosladhaar hui' }, RAIN]);
     expect([s.phase, s.qIndex]).toEqual(['asking', 2]);
   });
 
   it('works in Devanagari too', () => {
-    const s = run([...start, { type: 'HEARD', text: 'दो घंटे मूसलाधार बारिश हुई' }]);
+    const s = run([...start, { type: 'HEARD', text: 'दो घंटे मूसलाधार बारिश हुई' }, RAIN]);
     expect(s.qIndex).toBe(2);
   });
 
   it('a bare duration still gets the intensity question', () => {
-    expect(run([...start, { type: 'HEARD', text: 'aadha ghanta' }]).qIndex).toBe(1);
+    expect(run([...start, { type: 'HEARD', text: 'aadha ghanta' }, RAIN]).qIndex).toBe(1);
+  });
+});
+
+describe('the farmer can say anything', () => {
+  const start = [{ type: 'MISSED_CALL', count: 2 }, { type: 'ANSWER_CALL' }];
+
+  it('the first answer is sent to the router, once', () => {
+    const s = run([...start, { type: 'HEARD', text: 'kal baarish hogi kya?' }]);
+    expect(s.phase).toBe('routing');
+    expect(s.ask).toEqual({ farmerId: 'ramesh', text: 'kal baarish hogi kya?', lang: 'hi-IN' });
+    expect(s.askSeq).toBe(1);
+  });
+
+  it('a question gets its answer spoken, then "aur kuch?"; "nahi" ends the call', () => {
+    const answered = run([...start, { type: 'HEARD', text: 'kal baarish hogi kya?' },
+      { type: 'ASK_RESULT', result: { intent: 'forecast', speech: { text: 'Ramesh bhai, kal 5 mm baarish ka anumaan hai.' } } }]);
+    expect(answered.phase).toBe('answer');
+    expect(promptFor(answered).text).toBe('Ramesh bhai, kal 5 mm baarish ka anumaan hai. Aur kuch poochna hai?');
+    const again = callReducer(answered, { type: 'HEARD', text: 'ole gire' });
+    expect([again.phase, again.askSeq]).toEqual(['routing', 2]);
+    const bye = callReducer(again, { type: 'ASK_RESULT', result: { intent: 'done' } });
+    expect(bye.phase).toBe('bye');
+  });
+
+  it('a sow / irrigate question hands the crop and question to the Megh Sabha', () => {
+    const s = run([...start, { type: 'HEARD', text: 'gehun mein sinchai karun?' },
+      { type: 'ASK_RESULT', result: { intent: 'decision', crop: 'wheat', question: 'irrigate' } }]);
+    expect(s.phase).toBe('deciding');
+    expect(s.decision).toEqual({ crop: 'wheat', question: 'irrigate', text: 'gehun mein sinchai karun?', id: 1 });
+  });
+
+  it('if the router fails, the call carries on as a rain report', () => {
+    const s = run([...start, { type: 'HEARD', text: 'aadha ghanta tez hui' }, { type: 'ASK_ERROR' }]);
+    expect([s.phase, s.qIndex]).toEqual(['asking', 2]);
+  });
+
+  it('silence after an answer ends the call kindly', () => {
+    const s = run([...start, { type: 'HEARD', text: 'kal baarish hogi kya?' },
+      { type: 'ASK_RESULT', result: { intent: 'forecast', speech: { text: 'x' } } }, { type: 'SILENCE' }]);
+    expect(s.phase).toBe('bye');
   });
 });

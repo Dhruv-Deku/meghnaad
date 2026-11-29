@@ -213,6 +213,8 @@ export default function App() {
   const [usingMock, setUsingMock] = useState(isUsingMock());
   const [current, setCurrent] = useState(null); // { report, provisional }
   const [confirmed, setConfirmed] = useState(null);
+  // A question the farmer asked on the call ("gehun mein sinchai karun?"): the Sabha answers for that crop.
+  const [asked, setAsked] = useState(null);   // { crop, question } or null for the scenario's own
   const [reports, setReports] = useState([]);
   const [reportsTry, setReportsTry] = useState(0);
   const [toasts, setToasts] = useState([]);
@@ -294,11 +296,17 @@ export default function App() {
     setCurrent(currentRef.current);
     if (provisional) {
       setConfirmed(null);
+      setAsked(null);
       setAdviceDone(false);
     }
   }, []);
 
-  const onConfirmed = useCallback((report) => setConfirmed(report), []);
+  const onConfirmed = useCallback((report) => { setAsked(null); setConfirmed(report); }, []);
+  const onAsk = useCallback((d) => {
+    setAsked({ crop: d.crop, question: d.question });
+    setAdviceDone(false);
+    setConfirmed({ id: `ask-${d.id}-${Date.now()}`, question: d.text });
+  }, []);
 
   // A new scenario starts a fresh call: the old report belongs to another day.
   const chooseScenario = (id) => {
@@ -308,6 +316,7 @@ export default function App() {
     setCurrent(null);
     setConfirmed(null);
     setAdviceDone(false);
+    setAsked(null);
     setScenarioIdState(id);
     try { localStorage.setItem('meghnaad-scenario', id); } catch { /* storage blocked */ }
   };
@@ -572,7 +581,7 @@ export default function App() {
             </div>
 
             {createPortal(
-              <CallScreen key={scenario.id} date={scenario.date} onReport={onReport} onConfirmed={onConfirmed} onToast={toast} onCaption={onCaption} onPhase={setCallPhase} demo={demo?.kind === 'jeera' ? null : demo} />,
+              <CallScreen key={scenario.id} date={scenario.date} onReport={onReport} onConfirmed={onConfirmed} onAsk={onAsk} onToast={toast} onCaption={onCaption} onPhase={setCallPhase} demo={demo?.kind === 'jeera' ? null : demo} />,
               phoneHost,
             )}
             {(() => {
@@ -649,8 +658,8 @@ export default function App() {
               <MeghSabha
                 report={confirmed}
                 farmerId={FARMER.id}
-                crop={scenario.crop}
-                question={scenario.question}
+                crop={asked?.crop ?? scenario.crop}
+                question={asked?.question ?? scenario.question}
                 date={scenario.date}
                 alwaysFallback={Boolean(demo)}
                 llm={Boolean(config?.llm)}

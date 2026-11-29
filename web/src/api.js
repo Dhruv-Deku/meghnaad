@@ -139,16 +139,33 @@ export function postReport({ farmerId, text, missedCalls, lang, date }, opts) {
   if (missedCalls != null) body.missedCalls = missedCalls;
   body.lang = lang;
   if (date) body.date = date;
-  const mock = body.text ? reportMock : reportMissedMock;
-  return call('/api/report', { method: 'POST', body }, mock, opts);
+  // A messy sentence may go to the LLM for up to 8 s. The bundled report only stands in on the replay day it
+  // was recorded for; on any other day a slow answer is waited for, not replaced by someone else's words.
+  const mock = !isMockDate(date) ? null : body.text ? reportMock : reportMissedMock;
+  return call('/api/report', { method: 'POST', body, timeoutMs: 15000 }, mock, opts);
 }
 
-/** POST /api/sabha, after /api/report. question ∈ sow | irrigate | spray | frost | harvest. → { agents, referee, speech, ... } */
+/** A cold Megh Sabha fetches live forecasts and NASA data (5-10 s), so it gets more than the call flow's 4 s. */
+export const SABHA_TIMEOUT_MS = 25000;
+
+/** POST /api/sabha, after /api/report. question ∈ sow | irrigate | spray | frost | harvest. → { agents, referee, speech, ... }
+ *  The bundled answers stand in only for the question they were recorded for (2015 groundnut sow, live jeera sow);
+ *  any other question shows the error with Retry rather than another crop's advice. */
 export function postSabha({ farmerId, crop, question, date }, opts) {
   const body = { farmerId, crop, question };
   if (date) body.date = date;
-  const mock = crop === 'jeera' ? sabhaJeeraMock : sabhaMock;
-  return call('/api/sabha', { method: 'POST', body }, mock, opts);
+  const mock = question !== 'sow' ? null
+    : crop === 'jeera' ? sabhaJeeraMock
+      : crop === 'groundnut' && isMockDate(date) ? sabhaMock : null;
+  return call('/api/sabha', { method: 'POST', body, timeoutMs: SABHA_TIMEOUT_MS }, mock, opts);
+}
+
+/** POST /api/ask: anything the farmer said → { intent: rain_report | decision | forecast | event | answer | handoff | done,
+ *  crop?, question?, speech?: { text, lang } }. The fallback is a rain report, so the call never dead-ends offline. */
+export function postAsk({ farmerId, text, lang, date }, opts) {
+  const body = { farmerId, text, lang };
+  if (date) body.date = date;
+  return call('/api/ask', { method: 'POST', body, timeoutMs: 20000 }, { intent: 'rain_report', speech: null }, opts);
 }
 
 /** POST /api/phrase with a Sabha result → the same result with warmer agent lines (`phrasing: "llm"`) when an LLM

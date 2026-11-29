@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { callReducer, initialCallState, promptFor, needsListen } from './callFlow.js';
 import { speak, listen, stopSpeaking, LISTEN_CAP_MS } from './voice.js';
-import { postReport } from './api.js';
+import { postReport, postAsk } from './api.js';
 import { FARMER, LANGUAGES } from './farmer.js';
 import { DEMO } from './demoScript.js';
 import { friendlyError } from './errors.js';
@@ -19,7 +19,7 @@ const RAIN_KEYS = {
   3: { hi: 'moosladhaar', en: 'downpour' },
 };
 
-const IN_CALL = new Set(['asking', 'clarify', 'readBack', 'whichPart', 'submitting', 'keypad']);
+const IN_CALL = new Set(['open', 'routing', 'answer', 'asking', 'clarify', 'readBack', 'whichPart', 'submitting', 'keypad']);
 
 /**
  * The phone call. With `demo` = { id, listen }, Run Demo drives it: the scripted listen stands in for
@@ -27,13 +27,15 @@ const IN_CALL = new Set(['asking', 'clarify', 'readBack', 'whichPart', 'submitti
  */
 const LANG_NAMES = { 'hi-IN': 'Hindi', 'gu-IN': 'Gujarati', 'en-IN': 'English' };
 
-export default function CallScreen({ date, onReport, onConfirmed, onToast, onCaption, onPhase, demo = null }) {
+export default function CallScreen({ date, onReport, onConfirmed, onAsk, onToast, onCaption, onPhase, demo = null }) {
   const [state, dispatch] = useReducer(callReducer, { farmerId: FARMER.id, lang: savedLang() }, initialCallState);
   const [bubbles, setBubbles] = useState([]); // { id, who: 'meghnaad' | 'farmer', text, lang }
   const [interim, setInterim] = useState('');
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const sentSeq = useRef(0);
+  const askedSeq = useRef(0);
+  const decidedSeq = useRef(-1);
   const confirmedSeq = useRef(-1);
   const logRef = useRef(null);
   const listenCtrl = useRef(null);
@@ -135,6 +137,24 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.submitSeq, state.phase]);
 
+  // Whatever the farmer said first is sorted by the server: rain report, question, damage, or something else.
+  useEffect(() => {
+    if (state.phase !== 'routing' || askedSeq.current === state.askSeq) return;
+    askedSeq.current = state.askSeq;
+    postAsk({ ...state.ask, date }, apiOpts())
+      .then((result) => dispatch({ type: 'ASK_RESULT', result }))
+      .catch(() => dispatch({ type: 'ASK_ERROR' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.askSeq, state.phase]);
+
+  // A sow / irrigate / spray / frost / harvest question: the Megh Sabha answers it for that crop.
+  useEffect(() => {
+    if (state.phase === 'deciding' && state.decision && decidedSeq.current !== state.decision.id) {
+      decidedSeq.current = state.decision.id;
+      onAsk?.(state.decision);
+    }
+  }, [state.phase, state.decision, onAsk]);
+
   useEffect(() => {
     if (state.phase === 'confirmed' && confirmedSeq.current !== state.submitSeq) {
       confirmedSeq.current = state.submitSeq;
@@ -174,7 +194,7 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
 
   const { phase } = state;
   const inCall = IN_CALL.has(phase);
-  const finished = phase === 'confirmed' || phase === 'ended' || phase === 'error';
+  const finished = phase === 'confirmed' || phase === 'ended' || phase === 'error' || phase === 'deciding' || phase === 'bye';
   const rainKeysLive = phase === 'idle' || finished || phase === 'keypad';
 
   const pressRainKey = (n) => {
@@ -198,7 +218,7 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
 
   // The call clock starts when MEGHNAAD's call is answered.
   useEffect(() => {
-    if (phase === 'asking' && answeredAt == null) {
+    if ((phase === 'open' || phase === 'asking') && answeredAt == null) {
       answeredRef.current = Date.now();
       setAnsweredAt(answeredRef.current);
     }
@@ -234,7 +254,7 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
   };
 
   const status =
-    phase === 'submitting' ? 'Understanding…'
+    phase === 'submitting' || phase === 'routing' ? 'Understanding…'
       : speaking ? 'MEGHNAAD is speaking'
         : listening ? 'Listening. Speak now.'
           : phase === 'keypad' ? 'Press 1, 2 or 3'
@@ -339,6 +359,8 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
               <p className={`screen-result${phase === 'error' ? ' is-error' : ''}`}>
                 {phase === 'confirmed' && 'Report confirmed. Press 1, 2 or 3 to report again.'}
                 {phase === 'ended' && 'Call ended. The missed-call report was kept.'}
+                {phase === 'deciding' && 'The Megh Sabha is answering. Press 1, 2 or 3 to report rain.'}
+                {phase === 'bye' && 'Call ended. Press 1, 2 or 3 to report rain.'}
                 {phase === 'error' && state.error}
               </p>
             )}

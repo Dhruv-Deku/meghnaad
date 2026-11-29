@@ -18,10 +18,10 @@ afterEach(() => {
 });
 
 describe('mock fallback', () => {
-  it('postReport falls back to mock/report.json when the server hangs for 4 s', async () => {
+  it('postReport falls back to mock/report.json when the server hangs for 15 s (the LLM may take 8)', async () => {
     vi.stubGlobal('fetch', hangingFetch());
     const p = postReport({ farmerId: 'ramesh', text: 'aadha ghanta tez hui', missedCalls: 2, lang: 'hi-IN' });
-    await vi.advanceTimersByTimeAsync(4000);
+    await vi.advanceTimersByTimeAsync(15000);
     await expect(p).resolves.toEqual(reportMock);
     expect(isUsingMock()).toBe(true);
   });
@@ -38,7 +38,7 @@ describe('mock fallback', () => {
     vi.stubGlobal('fetch', hangingFetch());
     const p = postReport({ farmerId: 'ramesh', text: 'x', lang: 'hi-IN' });
     const assertion = expect(p).rejects.toBeInstanceOf(ApiError);
-    await vi.advanceTimersByTimeAsync(4000);
+    await vi.advanceTimersByTimeAsync(15000);
     await assertion;
   });
 
@@ -139,5 +139,16 @@ describe('data loads', () => {
     expect(settled).toBe(false);
     await vi.advanceTimersByTimeAsync(15000);
     await expect(p).resolves.toHaveProperty('districts');
+  });
+});
+
+describe('bundled answers never stand in for a different question', () => {
+  it('a wheat irrigation question that fails shows the error, not the 2015 groundnut sample', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+    await expect(postSabha({ farmerId: 'ramesh', crop: 'wheat', question: 'irrigate', date: '2026-11-29' })).rejects.toBeInstanceOf(ApiError);
+  });
+  it('a live-day report that fails is not replaced by the 2015 sample', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+    await expect(postReport({ farmerId: 'ramesh', text: 'x', lang: 'hi-IN', date: '2026-11-29' })).rejects.toBeInstanceOf(ApiError);
   });
 });

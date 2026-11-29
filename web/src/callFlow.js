@@ -2,7 +2,10 @@
 // CallScreen.jsx speaks promptFor(state) every time `turn` changes, then listens if needsListen(state).
 // Every phase change that needs a new spoken line increments `turn`.
 //
-// idle → ringing (missed call) → asking q0..q2 → submitting → (clarify ↺) → readBack → confirmed
+// idle → ringing (missed call) → open ("kya hua?") → routing (POST /api/ask) →
+//   rain_report → asking the questions not yet answered → submitting → (clarify ↺) → readBack → confirmed
+//   decision    → deciding (the Megh Sabha answers for that crop and question)
+//   forecast, event, answer, handoff → answer (spoken, then "aur kuch?") → open again, or bye
 //                                         ↘ keypad (2 failures or no SpeechRecognition)   ↘ whichPart → asking (one part) → submitting
 // Two silences end the call politely; the missed-call report already sent is kept.
 
@@ -75,6 +78,10 @@ const LINES = {
       ['Khet mein paani ruka? Mitti kitni geeli hai?', 'खेत में पानी रुका? मिट्टी कितनी गीली है?'],
     ],
     q0Again: ['Baarish kitni der hui?', 'बारिश कितनी देर हुई?'],
+    open: ['Namaste Ramesh bhai, MEGHNAAD bol raha hoon. Bataiye, kya hua? Baarish kitni der hui, ya kuch aur poochna hai?', 'नमस्ते रमेश भाई, मेघनाद बोल रहा हूँ। बताइए, क्या हुआ? बारिश कितनी देर हुई, या कुछ और पूछना है?'],
+    more: ['Aur kuch poochna hai?', 'और कुछ पूछना है?'],
+    deciding: ['Achha. Megh Sabha se poochh raha hoon.', 'अच्छा। मेघ सभा से पूछ रहा हूँ।'],
+    bye: ['Theek hai Ramesh bhai, dhanyavaad. Baarish ho to missed call dijiye.', 'ठीक है रमेश भाई, धन्यवाद। बारिश हो तो मिस्ड कॉल दीजिए।'],
     whichPart: ['Kya galat hai: der, kitni tez, ya mitti?', 'क्या गलत है: देर, कितनी तेज़, या मिट्टी?'],
     keypad: ['Koi baat nahi. Button dabaiye: 1 halki, 2 tez, 3 moosladhaar.', 'कोई बात नहीं। बटन दबाइए: एक हल्की, दो तेज़, तीन मूसलाधार।'],
     confirmed: ['Dhanyavaad. Ab Megh Sabha se poochh raha hoon.', 'धन्यवाद। अब मेघ सभा से पूछ रहा हूँ।'],
@@ -88,6 +95,10 @@ const LINES = {
       ['ખેતરમાં પાણી ભરાયું? માટી કેટલી ભીની છે?'],
     ],
     q0Again: ['વરસાદ કેટલો સમય પડ્યો?'],
+    open: ['નમસ્તે રમેશભાઈ, મેઘનાદ બોલું છું. બોલો, શું થયું? વરસાદ કેટલો સમય પડ્યો, કે બીજું કંઈ પૂછવું છે?'],
+    more: ['બીજું કંઈ પૂછવું છે?'],
+    deciding: ['સારું. મેઘ સભાને પૂછું છું.'],
+    bye: ['સારું રમેશભાઈ, આભાર. વરસાદ પડે તો મિસ્ડ કૉલ આપજો.'],
     whichPart: ['શું ખોટું છે: સમય, જોર કે માટી?'],
     keypad: ['કોઈ વાંધો નહીં. બટન દબાવો: 1 ધીમો, 2 જોરદાર, 3 મુશળધાર.'],
     confirmed: ['આભાર! હવે મેઘ સભાને પૂછું છું.'],
@@ -101,6 +112,10 @@ const LINES = {
       ['Is water standing in the field? How wet is the soil?'],
     ],
     q0Again: ['How long did it rain?'],
+    open: ['Namaste Ramesh, this is MEGHNAAD. Tell me, what happened? How long did it rain, or is there something else you want to ask?'],
+    more: ['Anything else?'],
+    deciding: ['Okay. Asking the Megh Sabha.'],
+    bye: ['Okay Ramesh, thank you. Give a missed call when it rains.'],
     whichPart: ['What was wrong: how long, how hard, or the soil?'],
     keypad: ['No problem. Press a button: 1 light, 2 heavy, 3 downpour.'],
     confirmed: ['Thank you. Asking the Megh Sabha now.'],
@@ -116,8 +131,17 @@ export function promptFor(state) {
   const lang = LINES[state.lang] ? state.lang : 'hi-IN';
   const L = LINES[lang];
   switch (state.phase) {
+    case 'open':
+      return line(L.open, lang);
+    case 'answer':
+      // The server's answer (Roman Hinglish or English, spoken as sent), then "anything else?".
+      return { text: `${state.answer} ${L.more[0]}`, say: `${state.answer} ${L.more[1] ?? L.more[0]}`, lang };
+    case 'deciding':
+      return line(L.deciding, lang);
+    case 'bye':
+      return line(L.bye, lang);
     case 'asking': {
-      const again = state.correcting || state.failures > 0 || state.silences > 0;
+      const again = state.correcting || state.failures > 0 || state.silences > 0 || (state.opened && state.qIndex === 0);
       return line(state.qIndex === 0 && again ? L.q0Again : L.q[state.qIndex], lang);
     }
     case 'clarify':
@@ -139,7 +163,7 @@ export function promptFor(state) {
   }
 }
 
-const LISTEN_PHASES = new Set(['asking', 'clarify', 'readBack', 'whichPart']);
+const LISTEN_PHASES = new Set(['open', 'answer', 'asking', 'clarify', 'readBack', 'whichPart']);
 export const needsListen = (state) => LISTEN_PHASES.has(state.phase);
 
 /**
@@ -167,6 +191,11 @@ export function initialCallState({ farmerId, lang = 'hi-IN' }) {
     qIndex: 0,
     answers: ['', '', ''],
     clarifyAnswers: [], // { part, text }: which question each follow-up answer was about
+    opened: false,      // the farmer has answered the open question ("kya hua?")
+    ask: null,          // the sentence being sorted by POST /api/ask
+    askSeq: 0,
+    answer: null,       // MEGHNAAD's spoken answer to a question that wasn't a rain report
+    decision: null,     // { crop, question, text, id } for the Megh Sabha
     clarifyRounds: 0,
     correcting: false,
     failures: 0,
@@ -201,9 +230,22 @@ function fail(state, fatal = false) {
   return { ...state, failures, turn: state.turn + 1 };
 }
 
+/** A rain report from the open question: keep the words, then ask only what they left out. */
+function continueRainReport(state, text) {
+  const answers = [text, '', ''];
+  const said = partsMentioned(text);
+  const q = [0, 1, 2].find((i) => !said.has(i));
+  const next = { ...state, answers, opened: true, failures: 0, silences: 0 };
+  if (q == null) return submitAnswers(next);
+  return { ...next, phase: 'asking', qIndex: q, turn: state.turn + 1 };
+}
+
 function heard(state, text) {
   const fresh = { ...state, failures: 0, silences: 0 };
   switch (state.phase) {
+    case 'open':
+    case 'answer':
+      return { ...fresh, phase: 'routing', ask: { farmerId: state.farmerId, text, lang: state.lang }, askSeq: state.askSeq + 1 };
     case 'asking': {
       const answers = [...state.answers];
       answers[state.qIndex] = text;
@@ -258,7 +300,22 @@ export function callReducer(state, event) {
       };
     case 'ANSWER_CALL':
       if (state.phase !== 'ringing') return state;
-      return { ...state, phase: 'asking', qIndex: 0, turn: state.turn + 1 };
+      return { ...state, phase: 'open', turn: state.turn + 1 };
+    case 'ASK_RESULT': {
+      if (state.phase !== 'routing') return state;
+      const text = state.ask?.text ?? '';
+      const r = event.result ?? {};
+      if (r.intent === 'decision') {
+        return { ...state, phase: 'deciding', decision: { crop: r.crop ?? null, question: r.question ?? 'sow', text, id: state.askSeq }, turn: state.turn + 1 };
+      }
+      if (r.intent === 'done') return { ...state, phase: 'bye', turn: state.turn + 1 };
+      if (r.speech?.text) return { ...state, phase: 'answer', answer: r.speech.text, turn: state.turn + 1 };
+      return continueRainReport(state, text);   // rain_report, or anything we can't read: the rain questions
+    }
+    case 'ASK_ERROR':
+      // The router is down: carry on as the plain rain-report call, which works offline.
+      if (state.phase !== 'routing') return state;
+      return continueRainReport(state, state.ask?.text ?? '');
     case 'HEARD':
       return heard(state, String(event.text ?? '').trim());
     case 'REASK':
@@ -271,6 +328,7 @@ export function callReducer(state, event) {
     case 'SILENCE': {
       if (!LISTEN_PHASES.has(state.phase)) return state;
       const silences = state.silences + 1;
+      if (state.phase === 'answer') return { ...state, silences, phase: 'bye', turn: state.turn + 1 };  // no more questions
       if (silences >= 2) return { ...state, silences, phase: 'ended', endedPolitely: true, turn: state.turn + 1 };
       return { ...state, silences, turn: state.turn + 1 };
     }

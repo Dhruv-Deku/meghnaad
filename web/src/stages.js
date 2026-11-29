@@ -6,7 +6,7 @@ export function consoleStage(phase, { confirmed = false, adviceDone = false } = 
   if (adviceDone) return 4;
   if (confirmed) return 3;
   if (phase === 'readBack' || phase === 'whichPart') return 2;
-  if (['asking', 'clarify', 'submitting', 'keypad'].includes(phase)) return 1;
+  if (['open', 'routing', 'answer', 'asking', 'clarify', 'submitting', 'keypad', 'bye'].includes(phase)) return 1;
   if (phase === 'ringing') return 0;
   return -1;
 }
