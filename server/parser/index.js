@@ -76,7 +76,8 @@ function depthClass(cm) {
 }
 
 function waterloggingOf(segments) {
-  for (const s of segments) {
+  for (const seg of segments) {
+    const s = seg.replace(/\s+(?:na|naa)$/, '');          // "...khet mein, na?" asks agreement, it is not "not"
     if (DEEP_WATER.test(s) && !NEGATION.test(s)) return true;
     if (FIELD_FULL.test(s)) return !NEGATION.test(s);
     if (WATER.test(s) && STANDING.test(s)) return !NEGATION.test(s);

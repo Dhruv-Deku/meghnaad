@@ -17,7 +17,7 @@ export const SCRIPT_MAP = {
   'ધોધમાર': 'dhodhmar', 'જોરદાર': 'jordar', 'ભારે': 'bhare', 'હળવો': 'halvo', 'ઝરમર': 'jharmar', 'વરસાદ': 'varsad',
   'પછી': 'pachhi', 'વેંત': 'vent', 'માટી': 'mati', 'ભીની': 'bhini', 'કોરી': 'kori', 'પાણી': 'paani',
   'ભરાયું': 'bharayu', 'નથી': 'nathi', 'ખેતર': 'khetar',
-  'રાત': 'raat', 'સવાર': 'savar', 'આખી': 'aakhi', 'આખો': 'aakho', 'દિવસ': 'divas', 'ઇંચ': 'inch', 'ઈંચ': 'inch', 'મીમી': 'mm', 'વાગ્યે': 'vagye', 'થી': 'thi', 'થોડો': 'thodo', 'વધારે': 'vadhare',
+  'રાત': 'raat', 'સવાર': 'savar', 'આખી': 'aakhi', 'ગોઠણ': 'ghutne', 'ઘૂંટણ': 'ghutne', 'ઘુંટણ': 'ghutne', 'આખો': 'aakho', 'દિવસ': 'divas', 'ઇંચ': 'inch', 'ઈંચ': 'inch', 'મીમી': 'mm', 'વાગ્યે': 'vagye', 'થી': 'thi', 'થોડો': 'thodo', 'વધારે': 'vadhare',
 };
 
 export const NUMBERS = {
@@ -41,7 +41,7 @@ export const INTENSITY = [
   { key: 'downpour', rate: 60, re: /\b(moosladhaar|moosladhar|musladhar|musaladhar|dhodhmar|dhodhmaar|downpour|cloudburst|baadal phat\w*|bahut (tez|tej|zor|jor|bhari|zyada|jyada|jada)|bhayankar|bhayanak|very heavy|heavy downpour)\b/ },
   { key: 'heavy', rate: 30, re: /\b(tez|tej|zor|jor|zordar|jordar|joradar|bhari|bhare|heavy|heavily|dhamakedar|saro|zyada|jyada|jada|khoob|kafi|kaafi|vadhare|a lot|lots)\b/ },
   { key: 'medium', rate: 15, re: /\b(madhyam|theek|thik|normal|moderate|saadharan|sadharan)\b/ },
-  { key: 'light', rate: 5, re: /\b(halki|halka|halke|halvo|halvu|dhimi|dheemi|dheemo|rimjhim|boonda\w*|bunda\w*|jharmar|zarmar|jarmar|jhinu|light|lightly|drizzle|drizzling|thodi|thoda|thodo|zara|chhinte|chhinta|chhante|chhanta|little|a bit)\b/ },
+  { key: 'light', rate: 5, re: /\b(halki|halka|halke|halvo|halvu|dhimi|dheemi|dheemo|rimjhim|dhimo|dhimu|dhimi|phuhaar|phuhar|bauchhar|bauchar|boonda\w*|bunda\w*|jharmar|zarmar|jarmar|jhinu|light|lightly|drizzle|drizzling|thodi|thoda|thodo|zara|chhinte|chhinta|chhante|chhanta|little|a bit)\b/ },
 ];
 
 // Rain rate a missed-call code stands for: 1 light, 2 heavy, 3 downpour.
@@ -54,7 +54,7 @@ export const WATER = /\b(paani|pani|water|jal)\b/;
 export const STANDING = /\b(bhar\w*|ruk\w*|jam\w*|khada|khadu|standing|stood|logged|waterlogged)\b/;
 export const DEEP_WATER = /\b(takhn\w*|ghutn\w*|ghunt\w*|ankle|knee|waterlogged)\b/;
 // "khet bhar gaya" / "khetar bharayu" / "field flooded": the field itself filled up, no water word needed.
-export const FIELD_FULL = /\b(khet|khetar|field|farm)\w* (\w+ )?(bhar\w*|flood\w*|doob\w*|dub\w*)\b/;
+export const FIELD_FULL = /\b(khet|khetar|field|farm)\w* (\w+ )?(bhar\w*|flood\w*|doob\w*|dub\w*)\b|\b(paani|pani) (paani|pani)\b/;
 
 // Soil wetness depth words -> centimetres per unit.
 export const DEPTH_UNITS = [
