@@ -166,7 +166,7 @@ function RefereeCard({ referee }) {
  * After a report is confirmed: POST /api/sabha, reveal agent cards one by one (700 ms apart),
  * the Referee card last and big, then speak speech.text.
  */
-export default function MeghSabha({ report, farmerId, crop, question = 'sow', date, onToast, alwaysFallback = false, onSpeech, onFinished, onDemo }) {
+export default function MeghSabha({ report, farmerId, crop, question = 'sow', date, onToast, alwaysFallback = false, onSpeech, onFinished, onDemo, onJeeraDemo }) {
   const [data, setData] = useState(null);
   const [shown, setShown] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -234,7 +234,12 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
             <li>Answer with <kbd>Enter</kbd>, then speak or type each answer.</li>
             <li>Say “haan” to the read-back.</li>
           </ol>
-          {onDemo && <button type="button" className="btn btn-secondary sabha-demo" onClick={onDemo}>Watch the demo</button>}
+          {(onDemo || onJeeraDemo) && (
+            <div className="sabha-demos">
+              {onDemo && <button type="button" className="btn btn-secondary sabha-demo" onClick={onDemo}>Watch the demo</button>}
+              {onJeeraDemo && <button type="button" className="btn btn-secondary sabha-demo" onClick={onJeeraDemo}><span lang="hi">Kal jeera boun?</span></button>}
+            </div>
+          )}
         </div>
       )}
       {loading && (

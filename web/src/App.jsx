@@ -314,6 +314,10 @@ export default function App() {
     setAdviceDone(true);
     const run = demoRef.current;
     if (!run) return;
+    if (run.kind === 'jeera') {
+      setTimeout(() => { if (demoRef.current === run) { setDemo(null); setCaption(null); } }, 2500);
+      return;
+    }
     setTab('tm');
     setTmJump((n) => n + 1);
     setCaption({ who: 'Time Machine', text: DEMO.timeMachine.text });
@@ -362,6 +366,27 @@ export default function App() {
   const [showPhone, setShowPhone] = usePersistentFlag('meghnaad-show-phone', true);
   const [showSabha, setShowSabha] = usePersistentFlag('meghnaad-show-sabha', true);
   const mapPadding = padFor(showPhone, showSabha);
+
+  // Golden path B: "Kal jeera boun?" on the live scenario. No call: Ramesh asks, the Sabha answers.
+  const startJeeraDemo = () => {
+    setShowPhone(true);
+    setShowSabha(true);
+    navigate('/console');
+    const live = (config?.scenarios ?? []).find((s) => s.mode === 'live');
+    if (live) chooseScenario(live.id);
+    stopSpeaking();
+    currentRef.current = null;
+    setCurrent(null);
+    setConfirmed(null);
+    setAdviceDone(false);
+    setTab('map');
+    const run = { id: Date.now(), kind: 'jeera' };
+    setDemo(run);
+    setCaption({ who: FARMER.name, text: DEMO.jeera.text });
+    speak(DEMO.jeera.say, 'hi-IN', { pitch: 0.8 }).then(() => {
+      if (demoRef.current === run) setConfirmed({ id: `ask-${run.id}`, question: DEMO.jeera.text });
+    });
+  };
 
   const startDemo = () => {
     chooseScenario(GOLDEN_PATH_ID); // the demo is golden path A, 25 June 2015
@@ -525,7 +550,7 @@ export default function App() {
             </div>
 
             {createPortal(
-              <CallScreen key={scenario.id} date={scenario.date} onReport={onReport} onConfirmed={onConfirmed} onToast={toast} onCaption={onCaption} onPhase={setCallPhase} demo={demo} />,
+              <CallScreen key={scenario.id} date={scenario.date} onReport={onReport} onConfirmed={onConfirmed} onToast={toast} onCaption={onCaption} onPhase={setCallPhase} demo={demo?.kind === 'jeera' ? null : demo} />,
               phoneHost,
             )}
             {(() => {
@@ -608,6 +633,7 @@ export default function App() {
                 onSpeech={onSabhaSpeech}
                 onFinished={onSabhaFinished}
                 onDemo={startDemo}
+                onJeeraDemo={startJeeraDemo}
               />
             </aside>
             {!showSabha && (

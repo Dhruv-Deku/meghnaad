@@ -73,7 +73,7 @@ export default function CallScreen({ date, onReport, onConfirmed, onToast, onCap
       try {
         const listenFn = demoRef.current?.listen ?? listen;
         const onInterim = (t) => { setInterim(t); caption(FARMER.name, t); };
-        const text = await listenFn(state.lang, { onInterim, signal: ctrl.signal });
+        const text = await listenFn(state.lang, { onInterim, signal: ctrl.signal, prompt: p.text });
         if (cancelled) return;
         addBubble({ id: `f-${state.turn}`, who: 'farmer', text, lang: state.lang });
         dispatch({ type: 'HEARD', text });

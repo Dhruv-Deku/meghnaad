@@ -194,8 +194,11 @@ function Replay2015({ active, jumpToken }) {
       .catch(() => {});
   }, [active, requested]);
 
+  // Run Demo: play the story from four days before sowing, through the rain and the dry spell.
   useEffect(() => {
-    if (tm && jumpToken) setIndex(Math.max(0, sowIndex(tm)));
+    if (!tm || !jumpToken) return;
+    setIndex(Math.max(0, sowIndex(tm) - 4));
+    setPlaying(true);
   }, [jumpToken, tm]);
 
   const last = (tm?.days?.length ?? 1) - 1;

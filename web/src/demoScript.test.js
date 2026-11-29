@@ -5,23 +5,25 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('golden path A script', () => {
-  it('follows the guide: 2 missed calls, Ramesh answers, says haan to the read-back', () => {
-    expect(DEMO.missedCalls).toBe(2);
-    expect(DEMO.farmer.map((l) => l.text)).toEqual([
-      'Aadha ghanta.',
-      'Tez hui, phir halki.',
-      'Paani nahi ruka, mitti ek bitta geeli hai.',
-      'Haan.',
-    ]);
-    expect(DEMO.farmer.every((l) => l.say)).toBe(true);
-    expect(DEMO.timeMachine.text).toMatch(/June 2015.*123 mm.*Twenty-seven dry days.*wait/);
+  it('follows the contract: 3 missed calls, the golden-path lines, haan to the read-back', () => {
+    expect(DEMO.missedCalls).toBe(3);
+    expect(DEMO.farmer.map((l) => l.text)).toEqual(expect.arrayContaining([
+      'Do ghante moosladhaar hui.', 'Haan, khet mein paani bhar gaya.', 'Haan.',
+    ]));
+    expect(DEMO.farmer.every((l) => l.say && l.when)).toBe(true);
+    expect(DEMO.timeMachine.text).toMatch(/June 2015.*123 millimetres.*Twenty-seven dry days.*wait/);
+    expect(DEMO.jeera.text).toBe('Kal jeera boun?');
   });
 });
 
 describe('createScriptedListen', () => {
   it('answers in order, grows the interim word by word, and speaks each line in a lower voice', async () => {
     const speakFn = vi.fn(() => Promise.resolve());
-    const listen = createScriptedListen(DEMO.farmer, { speakFn, wordMs: 100 });
+    const lines = [
+      { text: 'Aadha ghanta.', say: 'आधा घंटा।' },
+      { text: 'Tez hui, phir halki.', say: 'तेज़ हुई, फिर हल्की।' },
+    ];
+    const listen = createScriptedListen(lines, { speakFn, wordMs: 100 });
     const interim = [];
     const p = listen('hi-IN', { onInterim: (t) => interim.push(t) });
     await vi.advanceTimersByTimeAsync(1000);
@@ -52,5 +54,25 @@ describe('createScriptedListen', () => {
     ctrl.abort();
     await vi.advanceTimersByTimeAsync(200);
     await assertion;
+  });
+});
+
+describe('answers by question (golden path A against the real server)', () => {
+  beforeEach(() => vi.useRealTimers());
+  it('answers each question, the soil follow-up, and the read-back', async () => {
+    const listen = createScriptedListen(DEMO.farmer, { wordMs: 0 });
+    const ask = (prompt) => listen('hi-IN', { prompt });
+    expect(await ask('Namaste Ramesh bhai, MEGHNAAD bol raha hoon. Baarish kitni der hui?')).toBe('Do ghante moosladhaar hui.');
+    expect(await ask('Baarish kitni tez thi? Halki, tez ya moosladhaar?')).toBe('Moosladhaar.');
+    expect(await ask('Khet mein paani ruka? Mitti kitni geeli hai?')).toBe('Haan, khet mein paani bhar gaya.');
+    expect(await ask('Mitti kitni geeli hai? Ek bitta?')).toBe('Haan, ek bitta geeli hai.');
+    expect(await ask('Maine suna: do ghante moosladhaar baarish, mitti ek bitta geeli, khet mein paani bhara. Sahi hai?')).toBe('Haan.');
+  });
+  it('still answers the read-back when the server skips the follow-up', async () => {
+    const listen = createScriptedListen(DEMO.farmer, { wordMs: 0 });
+    await listen('hi-IN', { prompt: 'Baarish kitni der hui?' });
+    await listen('hi-IN', { prompt: 'Baarish kitni tez thi?' });
+    await listen('hi-IN', { prompt: 'Khet mein paani ruka? Mitti kitni geeli hai?' });
+    expect(await listen('hi-IN', { prompt: 'Maine suna: mitti ek bitta geeli. Sahi hai?' })).toBe('Haan.');
   });
 });
