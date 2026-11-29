@@ -8,13 +8,14 @@ import { heldout2 } from './heldout2.mjs';
 import { heldout3 } from './heldout3.mjs';
 import { heldout4 } from './heldout4.mjs';
 import { heldout5 } from './heldout5.mjs';
+import { heldout6 } from './heldout6.mjs';
 import { ask } from '../../lib/ask.js';
 
 const EVERY = Number(process.argv[process.argv.indexOf('--every') + 1]) || 1;
 const SPEAKS = new Set(['forecast', 'past_rain', 'no_rain', 'event', 'handoff', 'about', 'greet', 'prompt', 'disagree', 'answer', 'off_topic']);
 const LEAK = /\b(undefined|NaN|null|Infinity)\b|\[object|\$\{|\s{2,}|\.\./;
 const GUJ = /[઀-૿]/;
-const items = [...corpus().filter((_, i) => i % EVERY === 0), ...heldout(), ...heldout2(), ...heldout3().map((h) => ({ ...h, lang: /[઀-૿]/.test(h.text) ? 'gu-IN' : 'hi-IN' })), ...heldout5().map((h) => ({ ...h, lang: 'hi-IN' })), ...heldout4().map((h) => ({ ...h, lang: /[઀-૿]/.test(h.text) ? 'gu-IN' : /^[a-z ,.?']+$/i.test(h.text) && /(the|is|my|we|what|how|when|which|will|should)/i.test(h.text) ? 'en-IN' : 'hi-IN' }))];
+const items = [...corpus().filter((_, i) => i % EVERY === 0), ...heldout(), ...heldout2(), ...heldout3().map((h) => ({ ...h, lang: /[઀-૿]/.test(h.text) ? 'gu-IN' : 'hi-IN' })), ...heldout5().map((h) => ({ ...h, lang: 'hi-IN' })), ...heldout6().map((h) => ({ ...h, lang: 'hi-IN' })), ...heldout4().map((h) => ({ ...h, lang: /[઀-૿]/.test(h.text) ? 'gu-IN' : /^[a-z ,.?']+$/i.test(h.text) && /(the|is|my|we|what|how|when|which|will|should)/i.test(h.text) ? 'en-IN' : 'hi-IN' }))];
 const problems = new Map();
 const note = (k, ex) => { const p = problems.get(k) ?? { n: 0, ex }; p.n += 1; problems.set(k, p); };
 let n = 0;

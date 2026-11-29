@@ -53,11 +53,11 @@ const R = {
   question: rule('kya|kyaa|kab|kaise|kaisa|kaisi|kitna|kitni|kitne|kaun|kaunsi|konsi|should|when|will|can|shall|what|how|is|are|batao|bataiye|bata do|bataao|bolo|kaho|kahejo|tell me|karun|karoon|karu|doon|dun|boun|bou|boon|boyun|kyare|shu|su|kem|kevu|kevo|aavshe|thashe|padshe|hogi|hoga|aayegi|aaegi|aayega|padegi|rahegi|rahega',
     ['क्या', 'कब', 'कैसे', 'कैसा', 'कैसी', 'कितन', 'कौन', 'करूँ', 'करूं', 'बोऊ', 'होगी', 'होगा', 'आएगी', 'पड़ेगी', 'रहेगी', 'रहेगा', 'શું', 'ક્યારે', 'કેમ', 'કેવું', 'કેવો', 'આવશે', 'પડશે', 'કરું', 'વાવું', 'રહેશે']),
   howMuch: rule('kitni|kitna|kitne|how much|ketlo|ketla|ketli|total|kul', ['कितनी', 'कितना', 'कितने', 'કેટલો', 'કેટલા', 'કેટલી']),
-  past: rule('chalu hai|chalu che|chalu chhe|chalu thi|ho rahi hai|ho raha hai|ho rahi thi|pad rahi hai|pad raha hai|bars rahi hai|chal rahi hai|aa rahi hai|is raining|it is raining|has been raining|padi rahyo|padto hato|aavi rahyo|had|got|poured|drizzled|hui|hua|huyi|hue|padi|pada|pade|barsa|barsi|barse|aayi|aaya|gaya|gayi|gaye|gire|gira|giri|thi|tha|padyo|aavyo|thayo|hato|hati|was|were|did|fell|rained|received|recieved|baras raha|baras rahi|baras rahe|varsyo|varsi|varsya',
+  past: rule('gir rahi|gir raha|gir rahe|chalu hai|chalu che|chalu chhe|chalu thi|ho rahi hai|ho raha hai|ho rahi thi|pad rahi hai|pad raha hai|bars rahi hai|chal rahi hai|aa rahi hai|is raining|it is raining|has been raining|padi rahyo|padto hato|aavi rahyo|had|got|poured|drizzled|hui|hua|huyi|hue|padi|pada|pade|barsa|barsi|barse|aayi|aaya|gaya|gayi|gaye|gire|gira|giri|thi|tha|padyo|aavyo|thayo|hato|hati|was|were|did|fell|rained|received|recieved|giraa|girii|baras raha|baras rahi|baras rahe|varsyo|varsi|varsya',
     ['हो रही है', 'पड़ रही है', 'बरस रही है', 'चालू है', 'ચાલુ છે', 'हुई', 'हुआ', 'पड़ी', 'पड़ा', 'बरसा', 'बरसी', 'गिरा', 'गिरी', 'गिरे', 'आई', 'गया', 'गई', 'थी', 'था', 'પડી રહ્યો', 'પડે છે', 'પડ્યો', 'આવ્યો', 'થયો', 'હતો', 'હતી']),
-  future: rule('avse|aavse|padse|thase|rehse|rahese|raheshe|barsenge|barsega|barsegi|varshe|hogi|hoga|honge|aayegi|aaegi|aayega|aaega|padegi|padega|rahegi|rahega|rahenge|chalegi|girega|giregi|barsega|barsegi|niklegi|nikalegi|niklega|chhayenge|aane wala|aane wali|aane vala|aavanu che|chance|chances|any chance|possibility|sambhavna|ummeed|anumaan|asaar|aasar|will|tomorrow|parso|agle|aage|aane wale|aavshe|padshe|thashe|raheshe|forecast|expected|going to|gonna',
+  future: rule('kadkegi|kadkega|garjegi|garjega|chamkegi|avse|aavse|padse|thase|rehse|rahese|raheshe|barsenge|barsega|barsegi|varshe|hogi|hoga|honge|aayegi|aaegi|aayega|aaega|padegi|padega|rahegi|rahega|rahenge|chalegi|girega|giregi|barsega|barsegi|niklegi|nikalegi|niklega|chhayenge|aane wala|aane wali|aane vala|aavanu che|chance|chances|any chance|possibility|sambhavna|ummeed|anumaan|asaar|aasar|will|tomorrow|parso|agle|aage|aane wale|aavshe|padshe|thashe|raheshe|forecast|expected|going to|gonna',
     ['आसार', 'संभावना', 'उम्मीद', 'बरसेंगे', 'बरसेगा', 'होगी', 'होगा', 'आएगी', 'आएगा', 'पड़ेगी', 'पड़ेगा', 'गिरेगा', 'गिरेगी', 'रहेगी', 'रहेगा', 'आने वाला', 'आने वाली', 'परसों', 'अगले', 'આવવાનું', 'આવશે', 'પડશે', 'રહેશે', 'થશે']),
-  weather: rule('kohra|kohraa|dhundh|fog|foggy|jhakal|hawaman|havaman|paara|taapmaan|baras\\w*|mehulo|meh|meghraja|sookha|sukha|drought|dukal|akal|baarish|barish|barsat|barsaat|varsad|varsaad|varsha|rain|rains|rained|rainy|raining|rainfall|rimjhim|jharmar|zarmar|drizzle|drizzling|phuhaar|phuhar|bauchhar|bauchar|boond|boonde|boondein|boonda\\w*|bunda\\w*|mavthu|mavtha|mausam|mosam|weather|hawa|hava|wind|windy|pavan|garmi|thand|thandi|tapman|temperature|badal|vadal|clouds|cloudy|dhoop|dhup|dhoopi|tadko|sunny|sun|hot|cold|paani gir\\w*|pani gir\\w*',
+  weather: rule('kadak\\w*|kadk\\w*|garaj\\w*|garje\\w*|thunder\\w*|chamak\\w*|kohra|kohraa|dhundh|fog|foggy|jhakal|hawaman|havaman|paara|taapmaan|baras\\w*|mehulo|meh|meghraja|sookha|sukha|drought|dukal|akal|baarish|barish|barsat|barsaat|varsad|varsaad|varsha|rain|rains|rained|rainy|raining|rainfall|rimjhim|jharmar|zarmar|drizzle|drizzling|phuhaar|phuhar|bauchhar|bauchar|boond|boonde|boondein|boonda\\w*|bunda\\w*|mavthu|mavtha|mausam|mosam|weather|hawa|hava|wind|windy|pavan|garmi|thand|thandi|tapman|temperature|badal|vadal|clouds|cloudy|dhoop|dhup|dhoopi|tadko|sunny|sun|hot|cold|paani gir\\w*|pani gir\\w*',
     ['बूंदाबांदी', 'बूँदाबाँदी', 'बूंद', 'सूखा', 'अकाल', 'દુકાળ', 'મેહુલો', 'बारिश', 'बरसात', 'वर्षा', 'पानी गिर', 'पानी बरस', 'रिमझिम', 'मौसम', 'हवा', 'गर्मी', 'ठंड', 'तापमान', 'बादल', 'धूप', 'પાણી પડ', 'માવઠ', 'વરસાદ', 'હવામાન', 'મોસમ', 'મૌસમ', 'વાતાવરણ', 'પવન', 'ગરમી', 'ઠંડી', 'વાદળ', 'તડકો']),
   wind: rule('hawa|hava|wind|windy|pavan|aandhi', ['हवा', 'पवन', 'પવન']),
   temp: rule('garmi|thand|thandi|tapman|taapmaan|paara|para|temperature|cold|hot|garam', ['गर्मी', 'ठंड', 'तापमान', 'ગરમી', 'ઠંડી']),
@@ -69,11 +69,11 @@ const R = {
   onset: rule('monsoon|mansoon|monsun|chomasu|chaumasa|chaumasu|onset|(?:baarish|barish|barsaat|barsat|varsad)\\w* (?:\\w+ )?shuru|(?:baarish|barish|barsaat|varsad) (?:ka |ki |no |ni )?(?:season|mausam|mosam|rutu)',
     ['मानसून', 'मॉनसून', 'चौमासा', 'बारिश का मौसम', 'ચોમાસ']),
   dayAfter: rule('parso|day after', ['परसों', 'પરમ']),
-  noRain: rule('(?:baarish|barish|barsaat|barsat|varsad|rain) (?:hi |bhi |to )?(?:nahi|nahin|nathi)(?: hai| hain| che)?$|(?:baarish|barish|barsaat|barsat|varsad) (?:ka|ki|no|ni) naam(?:-o-nishan)? (?:nahi|nathi)|(?:ek |ek bhi )?boond (?:bhi )?(?:nahi|nahin|na)|(?:varsad|varsaad) (?:j |haju |hju |hju sudhi )?(?:nathi|na) ?\\w*|sookha (?:hi |to )?(?:hai|pada|pad\\w*)|sukha (?:hi |to )?(?:hai|pada)|(?:baarish|barish|barsat|barsaat|varsad|rain|paani|pani) (?:hi |bhi |to |abhi tak )?(?:nahi|nahin|na|nathi|not) (?:ho rahi|ho raha|aa rahi|hui|hua|aayi|aaya|padi|pada|gira|giri|gire|barsi|padyo|aavyo|came|pad rahi)|has not rained|have not had (?:any )?rain|not had any rain|had no rain|haven\'?t had (?:any )?rain|not rained|no rain for|no rain|(?:baarish|barish|varsad|rain) (?:abhi tak )?(?:nahi|nahin|nathi) \\w+|abhi tak (?:baarish|barish|varsad) nahi|sookha pad\\w*|sukha pad\\w*|sookha hai|sukha hai|dry spell|no rain|didn\'?t rain|hasn\'?t rained|varsad nathi|mitti sookhi|mitti sukhi|mati kori',
+  noRain: rule('abhi tak (?:\\w+ )?(?:nahi|nahin) (?:aayi|aaya|hui|padi|giri)|(?:baarish|barish|barsaat|varsad) ka intezaar|aasmaan saaf|(?:baarish|barish|barsaat|barsat|varsad|rain) (?:hi |bhi |to )?(?:nahi|nahin|nathi)(?: hai| hain| che)?$|(?:baarish|barish|barsaat|barsat|varsad) (?:ka|ki|no|ni) naam(?:-o-nishan)? (?:nahi|nathi)|(?:ek |ek bhi )?boond (?:bhi )?(?:nahi|nahin|na)|(?:varsad|varsaad) (?:j |haju |hju |hju sudhi )?(?:nathi|na) ?\\w*|sookha (?:hi |to )?(?:hai|pada|pad\\w*)|sukha (?:hi |to )?(?:hai|pada)|(?:baarish|barish|barsat|barsaat|varsad|rain|paani|pani) (?:hi |bhi |to |abhi tak )?(?:nahi|nahin|na|nathi|not) (?:ho rahi|ho raha|aa rahi|hui|hua|aayi|aaya|padi|pada|gira|giri|gire|barsi|padyo|aavyo|came|pad rahi)|has not rained|have not had (?:any )?rain|not had any rain|had no rain|haven\'?t had (?:any )?rain|not rained|no rain for|no rain|(?:baarish|barish|varsad|rain) (?:abhi tak )?(?:nahi|nahin|nathi) \\w+|abhi tak (?:baarish|barish|varsad) nahi|sookha pad\\w*|sukha pad\\w*|sookha hai|sukha hai|dry spell|no rain|didn\'?t rain|hasn\'?t rained|varsad nathi|mitti sookhi|mitti sukhi|mati kori',
     ['एक बूंद नहीं', 'एक बूँद नहीं', 'बूंद नहीं', 'बारिश नहीं', 'बारिश ही नहीं', 'बारिश भी नहीं', 'बरसात नहीं', 'पानी नहीं गिर', 'सूखा पड़', 'सूखा है', 'मिट्टी सूखी', 'વરસાદ નથી', 'વરસાદ ન', 'વરસાદ જ નથી', 'દુકાળ', 'માટી કોરી']),
   disagree: rule('not correct|not true|galat|galt|ghalat|wrong|sahi nahi|theek nahi|thik nahi|jhooth|jhoot|jhuth|bakwas|aisa nahi|not right|incorrect|khotu|khoto|khoti|barabar nathi',
     ['गलत', 'ग़लत', 'सही नहीं', 'झूठ', 'ખોટું', 'ખોટુ', 'ખોટી', 'બરાબર નથી']),
-  rainWord: rule('baras\\w*|mehulo|meh|meghraja|sookha|sukha|drought|dukal|akal|baarish|barish|barsat|barsaat|varsad|varsaad|varsha|rain|rains|rained|rainy|raining|rainfall|rimjhim|drizzle|phuhaar|phuhar|bauchhar|boond|paani gir\\w*|pani gir\\w*|boondabaandi', ['बारिश', 'बरसात', 'वर्षा', 'सूखा', 'अकाल', 'વરસાદ', 'દુકાળ']),
+  rainWord: rule('boonde|boondein|bunde|drizzl\\w*|baras\\w*|mehulo|meh|meghraja|sookha|sukha|drought|dukal|akal|baarish|barish|barsat|barsaat|varsad|varsaad|varsha|rain|rains|rained|rainy|raining|rainfall|rimjhim|drizzle|phuhaar|phuhar|bauchhar|boond|paani gir\\w*|pani gir\\w*|boondabaandi', ['बारिश', 'बरसात', 'वर्षा', 'सूखा', 'अकाल', 'વરસાદ', 'દુકાળ']),
   present: rule('hai|hain|is|are|che|chhe|abhi|right now|now', ['है', 'हैं', 'अभी', 'છે', 'હમણાં']),
   // Not about farming or weather: said at once, without waiting for the LLM.
   offTopic: rule('cricket|match ka score|score kya|ipl|film|movie|picture|gaana|gaane|song|songs|recharge|mobile|phone ka|sim card|election|chunav|neta|modi|rahul|politics|kahani|story|joke|chutkula|shaadi|byah|exam|result|naukri|job|bollywood|serial|youtube|instagram|whatsapp|facebook|game|khel',
@@ -90,12 +90,12 @@ const EVENTS = {
   storm: rule('aandhi|andhi|toofan|toofaan|tufan|toophan|storm|cyclone|vavazodu|vavajodu|chakravat|tez hawa|jordar pavan',
     ['आंधी', 'आँधी', 'तूफान', 'तूफ़ान', 'चक्रवात', 'વાવાઝોડ', 'તોફાન']),
   lightning: rule('bijli (?:\\w+ )?gir\\w*|bijli (?:\\w+ )?pad\\w*|bijli padi|lightning|thunderbolt|vijli padi|vij padi', ['बिजली गिर', 'बिजली पड़', 'વીજળી પડ', 'વીજળી']),
-  pest: rule('keeda|keede|kida|kide|keet|illi|ilii|sundi|makhi|safed makhi|maahu|mahu|tiddi|locust|locusts|insect|insects|pest|pests|prakop|makdi|makadi|mite|mites|safed lat|white grub|grub|grubs|chuha|chuhe|choohe|rats|neelgay|nilgai|rojhda|bandar|monkeys|jangli suar|wild boar|(?:fasal|kheti|paudhe|ped) (?:\\w+ )?kha (?:rahe|rahi|raha|gaye|gayi|gaya|jaate)|worm|worms|jivat|jiwat|iyal|caterpillar|aphid|aphids|whitefly|thrips|termite|deemak|udhai',
+  pest: rule('keeda|keede|kida|kide|keet|illi|ilii|sundi|makhi|safed makhi|maahu|mahu|tiddi|locust|locusts|insect|insects|pest|pests|prakop|makdi|makadi|mite|mites|safed lat|white grub|grub|grubs|chuha|chuhe|choohe|rats|neel gaay|neel gay|neelgay|nilgai|rojhda|bandar|monkeys|jangli suar|wild boar|(?:fasal|kheti|paudhe|ped) (?:\\w+ )?kha (?:rahe|rahi|raha|gaye|gayi|gaya|jaate)|worm|worms|jivat|jiwat|iyal|caterpillar|aphid|aphids|whitefly|thrips|termite|deemak|udhai',
     ['कीड़', 'कीड', 'इल्ली', 'सुंडी', 'माहू', 'टिड्डी', 'दीमक', 'मकड़ी', 'चूहे', 'नीलगाय', 'બંદર', 'ભૂંડ', 'રોઝ', 'ઉંદર', 'સૂંડી', 'જીવાત', 'ઈયળ', 'ઇયળ', 'ઉધઈ', 'મોલો']),
   disease: rule('rog|bimari|beemari|disease|fungus|phaphund|jhulsa|sadan|sad gaya|sad gayi|sad rahi|galan|peele|peeli|pila|pile|yellow|yellowing|blight|wilt|ukhera|sukaro|kala dhabba|dhabbe|spots|tikka|mud rahe|mud rahi|mud gaye|leaf curl|curling|(?:patte|patti|pan|leaves) (?:\\w+ )?(?:lal|laal|red|kale|kaale|black|sukh\\w*)|lal ho gaye|laal ho gaye',
     ['रोग', 'बीमारी', 'झुलसा', 'पीले', 'पीली', 'फफूंद', 'धब्बे', 'मुड़ रह', 'मुड रह', 'સુકારો', 'રોગ', 'ફૂગ', 'પીળા', 'પીળી', 'ડાઘ']),
   lodging: rule('fasal gir\\w*|fasal let\\w*|fasal so gayi|lodging|paudhe gir\\w*|chhod gir\\w*|paak dhali', ['फसल गिर', 'पौधे गिर', 'પાક ઢળ', 'પાક પડી']),
-  wilting: rule('fasal sookh\\w*|fasal sukh\\w*|paudhe sookh\\w*|paudhe sukh\\w*|murjha\\w*|drying up|crop is dry|paak sukay\\w*|pak sukay\\w*|pak sukai\\w*|paak sukai\\w*|chhod sukh\\w*',
+  wilting: rule('jal gaye|jal gayi|jal gaya|jhulas\\w*|scorch\\w*|burnt|fasal sookh\\w*|fasal sukh\\w*|paudhe sookh\\w*|paudhe sukh\\w*|murjha\\w*|drying up|crop is dry|paak sukay\\w*|pak sukay\\w*|pak sukai\\w*|paak sukai\\w*|chhod sukh\\w*',
     ['फसल सूख', 'पौधे सूख', 'मुरझा', 'પાક સુકાય', 'છોડ સુકાય', 'કરમાઈ']),
 };
 
@@ -110,17 +110,21 @@ const HANDOFF = {
     ['दाम', 'भाव(?=\\s|$|[?,.!])', 'मंडी', 'कर्ज', 'कर्ज़', 'लोन', 'पैसा', 'पैसे', 'रुपये', 'सब्सिडी', 'योजना', 'કિંમત', 'ભાવ(?=\\s|$|[?,.!])', 'લોન', 'સહાય', 'યોજના']),
   farm: rule('beej kahan|beej kaha|beej kaise|seed kahan|where (?:can i |to )?(?:buy|get) seeds?|soil test|mitti ki jaanch|mitti jaanch|kvk|krishi kendra|krishi vigyan',
     ['बीज कहां', 'बीज कहाँ', 'मिट्टी की जांच', 'બિયારણ ક્યાં', 'જમીન ચકાસણી']),
+  livestock: rule('(?<!neel )(?:gaay|gai|gaai|bhains|bhens|bhes|bakri|bakra|bail|pashu|maveshi|murgi|cow|cows|buffalo|goat|goats|cattle|ox|oxen|hen|chicken|bheru)',
+    ['(?<!नील )गाय', 'भैंस', 'बकरी', 'बैल', 'पशु', 'मुर्गी', 'ગાય', 'ભેંસ', 'બકરી', 'બળદ', 'પશુ', 'મરઘી']),
+  agronomy: rule('gehrai|gahrai|gehraai|depth|deep should|beej dar|seed rate|kitna beej|kitne beej|kitni beej|beej kitna|doori|duri|spacing|kaunsi kism|kaun si kism|konsi kism|variety|varieties|kism|jaati|jati|bij kitna',
+    ['गहराई', 'बीज दर', 'कितना बीज', 'दूरी', 'किस्म', 'ઊંડાઈ', 'કેટલું બિયારણ', 'અંતર', 'જાત']),
   insurance: rule('bima|beema|insurance|claim|muavza|muavja|compensation|pmfby|fasal bima|vimo', ['बीमा', 'मुआवजा', 'मुआवज़ा', 'વીમો', 'વળતર']),
 };
 
 const ACTIONS = {
   sow: rule('bo|boun|bou|boon|boyun|boyein|boye|boyen|bona|boni|bone|buvai|buwai|buai|buaai|bovni|boai|bowai|bijai|ropai|kheti shuru|(?:moongfali|mungfali|magfali|jeera|jira|jiru|gehun|ghau|beej|bij|fasal) (?:\\w+ )?laga\\w*|sow|sowing|planting|plant it|plant (?:the |my |some )?(?:groundnut|peanut|cumin|wheat|crop|seeds?)|vavvani|vavvanu|vavva|vavay|vavaay|vav|vavu|vavvu|vavi|vavvi|vavani|vavvanu|vavni|vavetar|vaavni|vaavu',
     ['बोऊ', 'बोऊँ', 'बोऊं', 'बोना', 'बोने', 'बोनी', 'बोया', 'बो दू', 'बो दूँ', 'बो दें', 'बो सकत', 'बुवाई', 'बुआई', 'વાવ(?!ાઝ)']),
-  irrigate: rule('sinchai|sinchaai|sichai|piyat|irrigat\\w*|(?:paani|pani) (?:\\w+ )?(?:doon|du|dun|dena|de du|de doon|lagaun|lagau|chhodun|chhodu|chodu|chhod du|chhodna|aapu|apu|aapvu|pilau|pilaun|pavu)|water the|water my|water it|need to water',
+  irrigate: rule('sinchai|sinchaai|sichai|piyat|irrigat\\w*|(?:paani|pani) (?:\\w+ ){0,3}(?:doon|du|dun|dene|dein|diya|dena|de du|de doon|lagaun|lagau|chhodun|chhodu|chodu|chhod du|chhodna|aapu|apu|aapvu|pilau|pilaun|pavu)|water the|water my|water it|need to water',
     ['सिंचाई', 'पानी (?:\\S+ )?(?:दूँ|दूं|दे|लगा|लगाऊ|छोड़)', 'પિયત', 'પાણી આપ', 'પાણી પાવ']),
   spray: rule('chhidkav|chidkav|chhidkaw|chhidkao|spray|spraying|chhantkav|chhatkav|chhantkaav|chhantu|chhantvu|(?:dawa|dava) (?:daal\\w*|dal\\w*|chhid\\w*|maar\\w*|chhant\\w*|nakh\\w*)',
     ['छिड़काव', 'छिडकाव', 'छिड़क', 'छिडक', 'स्प्रे', 'दवा डाल', 'દવા છાંટ', 'છંટકાવ', 'છાંટ', 'સ્પ્રે']),
-  harvest: rule('kaat|kaatun|kaatu|kaatoon|kaat lu|kaat loon|katai|kataai|kaatna|katne|kaatne|katna|harvest|harvesting|lanani|lanni|vadhni|vaadhu|kapni|nikalun|nikal lu|nikaal lu|nikalu|ukhadun',
+  harvest: rule('kaat|kaatun|kaatu|kaatoon|kaat lu|kaat loon|katai|kataai|kaatna|katne|kaatne|katna|harvest|harvesting|lanani|lanni|vadhni|vaadhu|kapni|nikalun|nikal lu|nikaal lu|nikalu|nikal du|nikaal du|nikalna|ukhadun',
     ['काटू', 'काटूँ', 'काट लूं', 'कटाई', 'काट ल', 'લણ', 'વાઢ', 'કાપણી', 'કાપી', 'કાપવ', 'કાપું']),
   frost: rule('pala|paala|pale|paale|frost|him|hima|thand se bachav\\w*|thand se bachau|thari', ['पाला', 'पाले', 'હિમ']),
 };
@@ -281,7 +285,7 @@ export function classify(text, ctx = null) {
   // An intensity word alone ("theek hai", "tez") is not a rain report unless rain is named or it is a downpour word;
   // "0 mm" (quoting MEGHNAAD back) is not a measurement.
   const rainSaid = report.durationMin != null || (report.amountSaid != null && report.rainMm > 0)
-    || (report.intensity != null && (weather || report.intensity === 'downpour'));
+    || (report.intensity != null && (hit(R.rainWord, t, raw) || report.intensity === 'downpour'));
 
   if (hit(HANDOFF.chemical, t, raw)) return { intent: 'handoff', subtype: 'chemical', sure: true };
   const action0 = Object.entries(ACTIONS).find(([, r]) => hit(r, t, raw))?.[0];
@@ -298,8 +302,11 @@ export function classify(text, ctx = null) {
     // "baarish ke saath ole bhi gire": answer the hail, then ask about the rain too.
     return { intent: 'event', subtype, alsoRain: weather && isPast, sure: true };
   }
+  // A sick buffalo or the depth to sow at: real questions, but not ones the rain council can answer.
+  // (After damage: "bijli giri, bakri mar gayi" is a lightning report.)
+  if (hit(HANDOFF.livestock, t, raw) || hit(HANDOFF.agronomy, t, raw)) return { intent: 'handoff', subtype: 'farm', sure: true };
   for (const [subtype, r] of Object.entries(HANDOFF)) {
-    if (subtype === 'chemicalWord') continue;
+    if (subtype === 'chemicalWord' || subtype === 'livestock' || subtype === 'agronomy') continue;
     if (hit(r, t, raw)) return { intent: 'handoff', subtype, sure: true };
   }
   if (hit(HANDOFF.chemicalWord, t, raw) && !hit(ACTIONS.spray, t, raw)) return { intent: 'handoff', subtype: 'chemical', sure: true };

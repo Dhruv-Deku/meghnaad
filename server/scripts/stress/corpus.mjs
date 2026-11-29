@@ -151,7 +151,8 @@ for (const [s, fam] of [['nahi', 'hi'], ['bas', 'hi'], ['dhanyavaad', 'hi'], ['t
 for (const [s, fam] of [['galat hai', 'hi'], ['yeh galat hai', 'hi'], ['ye sahi nahi hai', 'hi'], ['aapka forecast galat hai', 'hi'], ['that is wrong', 'en'], ['गलत है', 'dev'], ['ખોટું છે', 'guj']]) T.push({ fam, text: s, expect: { intent: 'disagree' }, bare: true });
 
 // Things the rules should leave to the LLM (or answer "I didn't understand").
-for (const s of ['mera beta school jata hai', 'tractor kharab ho gaya', 'gaay doodh kam de rahi hai', 'bijli ka bill bahut aaya']) T.push({ fam: 'hi', text: s, expect: { intent: 'unknown' }, bare: true });
+for (const s of ['mera beta school jata hai', 'tractor kharab ho gaya', 'bijli ka bill bahut aaya']) T.push({ fam: 'hi', text: s, expect: { intent: 'unknown' }, bare: true });
+T.push({ fam: 'hi', text: 'gaay doodh kam de rahi hai', expect: { intent: 'handoff', subtype: 'farm' }, bare: true });   // animal husbandry: Kisan Call Centre
 for (const s of ['cricket match kab hai', 'mobile recharge kaise karun', 'shaadi kab hai', 'koi gaana sunao', 'ek kahani sunao']) T.push({ fam: 'hi', text: s, expect: { intent: 'off_topic' }, bare: true });
 
 // ---------- expand ----------
