@@ -81,7 +81,9 @@ const ACT = {
 };
 for (const [q, fams] of Object.entries(ACT)) for (const [fam, forms] of Object.entries(fams)) for (const f of forms) {
   for (const [crop, names] of Object.entries(CROPS)) for (const c of names[fam] ?? []) add(fam, f.replace('{c}', c), { intent: 'decision', question: q, crop });
-  for (const c of OTHER[fam] ?? OTHER.hi.slice(0, 3)) add(fam, f.replace('{c}', c), { intent: 'handoff', subtype: 'crop' });
+  // Sowing another crop is answered from its climate needs (when to sow, or sowing now); its care goes to the helpline.
+  const other = q === 'sow' ? { intent: 'crop_info', subtype: /\b(?:kab|kyare|when)\b|कब|ક્યારે/u.test(f) ? 'when' : 'now' } : { intent: 'handoff', subtype: 'crop' };
+  for (const c of OTHER[fam] ?? OTHER.hi.slice(0, 3)) add(fam, f.replace('{c}', c), other);
 }
 for (const s of ['pala padega kya', 'pale se fasal kaise bachaun', 'kya raat ko pala padega', 'frost aayega kya']) add('hi', s, { intent: 'decision', question: 'frost' });
 for (const s of ['पाला पड़ेगा क्या', 'पाले से कैसे बचाऊँ']) add('dev', s, { intent: 'decision', question: 'frost' });

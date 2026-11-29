@@ -34,7 +34,8 @@ test('damage and pests are logged events; doses, money and other crops go to the
   assert.deepEqual(intentOf('kaunsi dawa daalun?'), ['handoff', 'chemical']);
   assert.deepEqual(intentOf('khaad kab daalun?'), ['handoff', 'fertiliser']);
   assert.deepEqual(intentOf('mandi mein bhav kya hai?'), ['handoff', 'money']);
-  assert.equal(classify('kapas bo du?').otherCrop, 'kapas');
+  assert.deepEqual(intentOf('kapas bo du?'), ['crop_info', 'now']);
+  assert.equal(classify('kapas mein paani doon?').otherCrop, 'kapas');
   assert.equal(classify('nahi bas').intent, 'done');
 });
 

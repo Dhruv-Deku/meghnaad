@@ -1,0 +1,5598 @@
+{
+ "_note": "Crop needs from FAO ECOCROP (species-level, global). They describe the climate a crop grows in, not a variety's seed rate, spacing or water use. Local names are MEGHNAAD's.",
+ "source": "FAO ECOCROP database (2,568 species), via OpenCLIM: https://github.com/OpenCLIM/ecocrop",
+ "sourceUrl": "https://www.fao.org/land-water/resources/tools/databases/ecocrop/en",
+ "model": "EcoCrop suitability (Hijmans et al. 2001, as in R dismo::ecocrop) on IMD district normals 1991-2020",
+ "crops": {
+  "rice": {
+   "names": {
+    "en": "rice",
+    "hi": "dhaan",
+    "gu": "ડાંગર"
+   },
+   "scientific": "Oryza sativa",
+   "roman": "dhaan|paddy|rice|chawal|chaval|dangar|daangar|chokha",
+   "native": [
+    "धान",
+    "चावल",
+    "ડાંગર",
+    "ચોખા"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals",
+   "tempOptC": [
+    20.0,
+    30.0
+   ],
+   "tempAbsC": [
+    10.0,
+    36.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1500.0,
+    2000.0
+   ],
+   "rainAbsMm": [
+    1000.0,
+    4000.0
+   ],
+   "phOpt": [
+    5.5,
+    7.0
+   ],
+   "soilTexture": [
+    "wide"
+   ],
+   "soilDrainage": "poorly (saturated >50% of year)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    80.0,
+    180.0
+   ]
+  },
+  "wheat": {
+   "names": {
+    "en": "wheat",
+    "hi": "gehun",
+    "gu": "ઘઉં"
+   },
+   "scientific": "Triticum aestivum",
+   "roman": "gehun|gehu|gehoon|genhu|ghau|ghaun|wheat",
+   "native": [
+    "गेहूं",
+    "गेहूँ",
+    "ઘઉં"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals, forage/pasture, medicinals & aromatic",
+   "tempOptC": [
+    15.0,
+    23.0
+   ],
+   "tempAbsC": [
+    5.0,
+    27.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    750.0,
+    900.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    1600.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    90.0,
+    250.0
+   ]
+  },
+  "maize": {
+   "names": {
+    "en": "maize",
+    "hi": "makka",
+    "gu": "મકાઈ"
+   },
+   "scientific": "Zea mays",
+   "roman": "makka|makai|makki|maize|corn|bhutta",
+   "native": [
+    "मक्का",
+    "मकई",
+    "મકાઈ"
+   ],
+   "lifespan": "annual",
+   "category": "",
+   "tempOptC": [
+    18.0,
+    33.0
+   ],
+   "tempAbsC": [
+    10.0,
+    47.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    600.0,
+    1200.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    1800.0
+   ],
+   "phOpt": [
+    5.0,
+    7.0
+   ],
+   "soilTexture": [],
+   "soilDrainage": null,
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    65.0,
+    365.0
+   ]
+  },
+  "bajra": {
+   "names": {
+    "en": "pearl millet",
+    "hi": "bajra",
+    "gu": "બાજરી"
+   },
+   "scientific": "Pennisetum glaucum",
+   "roman": "bajra|bajri|bajro|pearl millet",
+   "native": [
+    "बाजरा",
+    "બાજરી",
+    "બાજરો"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals",
+   "tempOptC": [
+    25.0,
+    35.0
+   ],
+   "tempAbsC": [
+    12.0,
+    40.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    400.0,
+    900.0
+   ],
+   "rainAbsMm": [
+    200.0,
+    1700.0
+   ],
+   "phOpt": [
+    5.0,
+    6.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    120.0
+   ]
+  },
+  "jowar": {
+   "names": {
+    "en": "sorghum",
+    "hi": "jowar",
+    "gu": "જુવાર"
+   },
+   "scientific": "Sorghum bicolor",
+   "roman": "jowar|juvar|jwar|jowari|jondhla|sorghum",
+   "native": [
+    "ज्वार",
+    "જુવાર"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals, forage/pasture, medicinals & aromatic",
+   "tempOptC": [
+    22.0,
+    35.0
+   ],
+   "tempAbsC": [
+    8.0,
+    40.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    400.0,
+    600.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    700.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    90.0,
+    300.0
+   ]
+  },
+  "ragi": {
+   "names": {
+    "en": "finger millet",
+    "hi": "ragi",
+    "gu": "નાગલી"
+   },
+   "scientific": "Eleusine coracana ssp. coracana",
+   "roman": "ragi|nachni|nachani|mandua|madua|finger millet|nagli",
+   "native": [
+    "रागी",
+    "मंडुआ",
+    "नाचनी",
+    "નાગલી",
+    "રાગી"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals, forage/pasture, environmental",
+   "tempOptC": [
+    18.0,
+    30.0
+   ],
+   "tempAbsC": [
+    8.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    500.0,
+    1100.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    4300.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    75.0,
+    180.0
+   ]
+  },
+  "barley": {
+   "names": {
+    "en": "barley",
+    "hi": "jau",
+    "gu": "જવ"
+   },
+   "scientific": "Hordeum vulgare",
+   "roman": "barley|jau ki|jau ka|jau ke|jau bo\\w*",
+   "native": [
+    "जौ",
+    "જવ"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals, medicinals & aromatic",
+   "tempOptC": [
+    15.0,
+    20.0
+   ],
+   "tempAbsC": [
+    2.0,
+    40.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    500.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    200.0,
+    2000.0
+   ],
+   "phOpt": [
+    6.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    90.0,
+    240.0
+   ]
+  },
+  "kangni": {
+   "names": {
+    "en": "foxtail millet",
+    "hi": "kangni",
+    "gu": "કાંગ"
+   },
+   "scientific": "Setaria italica",
+   "roman": "kangni|kakun|foxtail millet|foxtail",
+   "native": [
+    "कंगनी",
+    "કાંગ"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals, forage/pasture",
+   "tempOptC": [
+    16.0,
+    26.0
+   ],
+   "tempAbsC": [
+    5.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    500.0,
+    700.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    4000.0
+   ],
+   "phOpt": [
+    6.0,
+    6.8
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    120.0
+   ]
+  },
+  "kodo": {
+   "names": {
+    "en": "kodo millet",
+    "hi": "kodo",
+    "gu": "કોદરા"
+   },
+   "scientific": "Paspalum scrobiculatum",
+   "roman": "kodo|kodra|kodri|kodo millet",
+   "native": [
+    "कोदो",
+    "કોદરા"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals, forage/pasture, weed",
+   "tempOptC": [
+    25.0,
+    27.0
+   ],
+   "tempAbsC": [
+    5.0,
+    33.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1000.0,
+    1600.0
+   ],
+   "rainAbsMm": [
+    800.0,
+    4300.0
+   ],
+   "phOpt": [
+    4.8,
+    6.0
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "poorly (saturated >50% of year), well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    120.0,
+    180.0
+   ]
+  },
+  "kutki": {
+   "names": {
+    "en": "little millet",
+    "hi": "kutki",
+    "gu": "કુટકી"
+   },
+   "scientific": "Panicum sumatrense",
+   "roman": "kutki|little millet|samai",
+   "native": [
+    "कुटकी"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals, forage/pasture",
+   "tempOptC": [
+    22.0,
+    27.0
+   ],
+   "tempAbsC": [
+    15.0,
+    45.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    350.0,
+    500.0
+   ],
+   "rainAbsMm": [
+    150.0,
+    1200.0
+   ],
+   "phOpt": [
+    5.5,
+    6.2
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    75.0,
+    150.0
+   ]
+  },
+  "cheena": {
+   "names": {
+    "en": "proso millet",
+    "hi": "cheena",
+    "gu": "ચીના"
+   },
+   "scientific": "Panicum miliaceum",
+   "roman": "cheena|proso millet|proso",
+   "native": [
+    "चीना"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals",
+   "tempOptC": [
+    20.0,
+    32.0
+   ],
+   "tempAbsC": [
+    15.0,
+    45.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    500.0,
+    750.0
+   ],
+   "rainAbsMm": [
+    200.0,
+    1000.0
+   ],
+   "phOpt": [
+    6.0,
+    6.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    55.0,
+    280.0
+   ]
+  },
+  "sanwa": {
+   "names": {
+    "en": "barnyard millet",
+    "hi": "sanwa",
+    "gu": "મોરૈયો"
+   },
+   "scientific": "Echinochloa frumentacea",
+   "roman": "sanwa|sawa|jhangora|barnyard millet|moraiyo|moraiya",
+   "native": [
+    "सांवा",
+    "झंगोरा",
+    "મોરૈયો"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals, forage/pasture, environmental",
+   "tempOptC": [
+    25.0,
+    30.0
+   ],
+   "tempAbsC": [
+    10.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    500.0,
+    750.0
+   ],
+   "rainAbsMm": [
+    450.0,
+    1000.0
+   ],
+   "phOpt": [
+    5.5,
+    6.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "poorly (saturated >50% of year)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    40.0,
+    120.0
+   ]
+  },
+  "oats": {
+   "names": {
+    "en": "oats",
+    "hi": "jai (oats)",
+    "gu": "ઓટ"
+   },
+   "scientific": "Avena sativa",
+   "roman": "oats|oat",
+   "native": [
+    "ओट्स"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals, cover crop",
+   "tempOptC": [
+    16.0,
+    20.0
+   ],
+   "tempAbsC": [
+    5.0,
+    30.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    600.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    250.0,
+    1500.0
+   ],
+   "phOpt": [
+    5.0,
+    6.0
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    110.0,
+    270.0
+   ]
+  },
+  "buckwheat": {
+   "names": {
+    "en": "buckwheat",
+    "hi": "kuttu",
+    "gu": "કુટ્ટુ"
+   },
+   "scientific": "Fagopyrum esculentum",
+   "roman": "kuttu|buckwheat|ogal",
+   "native": [
+    "कुट्टू"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals, forage/pasture, vegetables, materials, cover crop",
+   "tempOptC": [
+    17.0,
+    27.0
+   ],
+   "tempAbsC": [
+    7.0,
+    40.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    700.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    1300.0
+   ],
+   "phOpt": [
+    5.0,
+    6.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    55.0,
+    85.0
+   ]
+  },
+  "rajgira": {
+   "names": {
+    "en": "grain amaranth",
+    "hi": "rajgira",
+    "gu": "રાજગરો"
+   },
+   "scientific": "Amaranthus hypochondriacus",
+   "roman": "rajgira|ramdana|grain amaranth|rajgaro",
+   "native": [
+    "राजगिरा",
+    "रामदाना",
+    "રાજગરો"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals, vegetables",
+   "tempOptC": [
+    19.0,
+    23.0
+   ],
+   "tempAbsC": [
+    10.0,
+    32.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    1000.0,
+    1600.0
+   ],
+   "rainAbsMm": [
+    500.0,
+    2500.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium",
+    "light",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    30.0,
+    300.0
+   ]
+  },
+  "quinoa": {
+   "names": {
+    "en": "quinoa",
+    "hi": "quinoa",
+    "gu": "કિનોઆ"
+   },
+   "scientific": "Chenopodium quinoa",
+   "roman": "quinoa|kinwa",
+   "native": [
+    "क्विनोआ"
+   ],
+   "lifespan": "annual",
+   "category": "cereals & pseudocereals, forage/pasture, vegetables, medicinals & aromatic",
+   "tempOptC": [
+    14.0,
+    18.0
+   ],
+   "tempAbsC": [
+    2.0,
+    35.0
+   ],
+   "killTempC": -8.0,
+   "rainOptMm": [
+    500.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    250.0,
+    2600.0
+   ],
+   "phOpt": [
+    5.5,
+    8.0
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    90.0,
+    240.0
+   ]
+  },
+  "chana": {
+   "names": {
+    "en": "chickpea",
+    "hi": "chana",
+    "gu": "ચણા"
+   },
+   "scientific": "Cicer arietinum",
+   "roman": "chana|channa|chanaa|chickpea|harbhara|kabuli chana",
+   "native": [
+    "चना",
+    "ચણા"
+   ],
+   "lifespan": "annual",
+   "category": "pulses (grain legumes)",
+   "tempOptC": [
+    15.0,
+    29.0
+   ],
+   "tempAbsC": [
+    7.0,
+    35.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    600.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    1800.0
+   ],
+   "phOpt": [
+    6.0,
+    8.5
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    90.0,
+    180.0
+   ]
+  },
+  "tur": {
+   "names": {
+    "en": "pigeon pea",
+    "hi": "arhar",
+    "gu": "તુવેર"
+   },
+   "scientific": "Cajanus cajan",
+   "roman": "arhar|tur|toor|tuar|tuver|tuvar|pigeon pea|redgram|red gram",
+   "native": [
+    "अरहर",
+    "तुअर",
+    "तूर",
+    "તુવેર"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables",
+   "tempOptC": [
+    18.0,
+    38.0
+   ],
+   "tempAbsC": [
+    10.0,
+    45.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    600.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    4000.0
+   ],
+   "phOpt": [
+    5.0,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    90.0,
+    365.0
+   ]
+  },
+  "moong": {
+   "names": {
+    "en": "green gram",
+    "hi": "moong",
+    "gu": "મગ"
+   },
+   "scientific": "Vigna radiata",
+   "roman": "moong|mung|mag|green gram|greengram",
+   "native": [
+    "मूंग",
+    "मूँग",
+    "મગ"
+   ],
+   "lifespan": "annual",
+   "category": "pulses (grain legumes), forage/pasture, cover crop, environmental",
+   "tempOptC": [
+    21.0,
+    36.0
+   ],
+   "tempAbsC": [
+    8.0,
+    40.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    650.0,
+    900.0
+   ],
+   "rainAbsMm": [
+    500.0,
+    1250.0
+   ],
+   "phOpt": [
+    5.5,
+    6.2
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    50.0,
+    120.0
+   ]
+  },
+  "urad": {
+   "names": {
+    "en": "black gram",
+    "hi": "urad",
+    "gu": "અડદ"
+   },
+   "scientific": "Vigna mungo",
+   "roman": "urad|udad|urd|black gram|blackgram",
+   "native": [
+    "उड़द",
+    "उड़द",
+    "उरद",
+    "અડદ"
+   ],
+   "lifespan": "annual",
+   "category": "pulses (grain legumes), forage/pasture, medicinals & aromatic, cover crop, environmental",
+   "tempOptC": [
+    22.0,
+    35.0
+   ],
+   "tempAbsC": [
+    8.0,
+    40.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    650.0,
+    900.0
+   ],
+   "rainAbsMm": [
+    530.0,
+    2430.0
+   ],
+   "phOpt": [
+    5.5,
+    6.5
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    130.0
+   ]
+  },
+  "masoor": {
+   "names": {
+    "en": "lentil",
+    "hi": "masoor",
+    "gu": "મસૂર"
+   },
+   "scientific": "Lens culinaris",
+   "roman": "masoor|masur|lentil|lentils",
+   "native": [
+    "मसूर",
+    "મસૂર"
+   ],
+   "lifespan": "annual",
+   "category": "pulses (grain legumes), medicinals & aromatic",
+   "tempOptC": [
+    15.0,
+    29.0
+   ],
+   "tempAbsC": [
+    5.0,
+    32.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    600.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    250.0,
+    2500.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    70.0,
+    240.0
+   ]
+  },
+  "matar": {
+   "names": {
+    "en": "pea",
+    "hi": "matar",
+    "gu": "વટાણા"
+   },
+   "scientific": "Pisum sativum",
+   "roman": "matar|mattar|peas|pea|vatana|vatana",
+   "native": [
+    "मटर",
+    "વટાણા"
+   ],
+   "lifespan": "annual",
+   "category": "pulses (grain legumes), medicinals & aromatic",
+   "tempOptC": [
+    10.0,
+    24.0
+   ],
+   "tempAbsC": [
+    4.0,
+    30.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    800.0,
+    1200.0
+   ],
+   "rainAbsMm": [
+    350.0,
+    2500.0
+   ],
+   "phOpt": [
+    5.5,
+    7.0
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    140.0
+   ]
+  },
+  "moth": {
+   "names": {
+    "en": "moth bean",
+    "hi": "moth",
+    "gu": "મઠ"
+   },
+   "scientific": "Vigna aconitifolia",
+   "roman": "matki|moth bean|moth dal|mothbean",
+   "native": [
+    "मोठ",
+    "મઠ"
+   ],
+   "lifespan": "annual",
+   "category": "pulses (grain legumes), forage/pasture, vegetables, environmental",
+   "tempOptC": [
+    24.0,
+    32.0
+   ],
+   "tempAbsC": [
+    13.0,
+    45.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    500.0,
+    900.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    2500.0
+   ],
+   "phOpt": [
+    6.5,
+    7.5
+   ],
+   "soilTexture": [
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    90.0
+   ]
+  },
+  "lobia": {
+   "names": {
+    "en": "cowpea",
+    "hi": "lobia",
+    "gu": "ચોળી"
+   },
+   "scientific": "Vigna unguiculata",
+   "roman": "lobia|lobiya|chawli|chavli|cowpea|chola|choli",
+   "native": [
+    "लोबिया",
+    "ચોળા",
+    "ચોળી"
+   ],
+   "lifespan": "annual",
+   "category": "pulses (grain legumes), forage/pasture, vegetables, environmental",
+   "tempOptC": [
+    25.0,
+    35.0
+   ],
+   "tempAbsC": [
+    15.0,
+    40.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    500.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    4100.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    30.0,
+    240.0
+   ]
+  },
+  "kulthi": {
+   "names": {
+    "en": "horse gram",
+    "hi": "kulthi",
+    "gu": "કળથી"
+   },
+   "scientific": "Macrotyloma uniflorum",
+   "roman": "kulthi|kulith|kuleeth|horse gram|horsegram",
+   "native": [
+    "कुलथी",
+    "કળથી"
+   ],
+   "lifespan": "annual",
+   "category": "pulses (grain legumes), forage/pasture, medicinals & aromatic, environmental",
+   "tempOptC": [
+    20.0,
+    28.0
+   ],
+   "tempAbsC": [
+    17.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    500.0,
+    1200.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    4300.0
+   ],
+   "phOpt": [
+    5.5,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    40.0,
+    180.0
+   ]
+  },
+  "rajma": {
+   "names": {
+    "en": "kidney / French bean",
+    "hi": "rajma",
+    "gu": "ફણસી"
+   },
+   "scientific": "Phaseolus vulgaris",
+   "roman": "rajma|rajmah|kidney bean|french bean|frenchbean|fansi|fanasi",
+   "native": [
+    "राजमा",
+    "રાજમા",
+    "ફણસી"
+   ],
+   "lifespan": "annual",
+   "category": "pulses (grain legumes), forage/pasture, vegetables, medicinals & aromatic",
+   "tempOptC": [
+    16.0,
+    25.0
+   ],
+   "tempAbsC": [
+    7.0,
+    32.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    500.0,
+    2000.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    4300.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    50.0,
+    270.0
+   ]
+  },
+  "khesari": {
+   "names": {
+    "en": "grass pea",
+    "hi": "khesari",
+    "gu": "ખેસારી"
+   },
+   "scientific": "Lathyrus sativus",
+   "roman": "khesari|lathyrus|teora|grass pea",
+   "native": [
+    "खेसारी"
+   ],
+   "lifespan": "annual",
+   "category": "pulses (grain legumes), forage/pasture, environmental",
+   "tempOptC": [
+    10.0,
+    28.0
+   ],
+   "tempAbsC": [
+    4.0,
+    32.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    500.0,
+    1300.0
+   ],
+   "rainAbsMm": [
+    320.0,
+    3000.0
+   ],
+   "phOpt": [
+    6.0,
+    7.5
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    100.0,
+    190.0
+   ]
+  },
+  "guar": {
+   "names": {
+    "en": "cluster bean",
+    "hi": "guar",
+    "gu": "ગુવાર"
+   },
+   "scientific": "Cyamopsis tetragonoloba",
+   "roman": "guar|gawar|gavar|cluster bean|clusterbean",
+   "native": [
+    "ग्वार",
+    "ગુવાર"
+   ],
+   "lifespan": "annual",
+   "category": "forage/pasture, fruits & nuts, vegetables, materials, medicinals & aromatic",
+   "tempOptC": [
+    25.0,
+    35.0
+   ],
+   "tempAbsC": [
+    10.0,
+    45.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    500.0,
+    800.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    2700.0
+   ],
+   "phOpt": [
+    7.5,
+    8.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    90.0,
+    160.0
+   ]
+  },
+  "sem": {
+   "names": {
+    "en": "hyacinth bean",
+    "hi": "sem",
+    "gu": "વાલ"
+   },
+   "scientific": "Lablab purpureus",
+   "roman": "sem ki|sem ke|sem ka|valor|val papdi|papdi|lablab",
+   "native": [
+    "सेम",
+    "વાલ",
+    "પાપડી"
+   ],
+   "lifespan": "annual",
+   "category": "forage/pasture, vegetables, ornamentals/turf, cover crop, environmental",
+   "tempOptC": [
+    18.0,
+    32.0
+   ],
+   "tempAbsC": [
+    3.0,
+    38.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    600.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    200.0,
+    2500.0
+   ],
+   "phOpt": [
+    5.0,
+    7.5
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium",
+    "light",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    70.0,
+    300.0
+   ]
+  },
+  "ricebean": {
+   "names": {
+    "en": "rice bean",
+    "hi": "rice bean",
+    "gu": "રાઇસ બીન"
+   },
+   "scientific": "Vigna umbellata",
+   "roman": "rice bean|ricebean|naurangi",
+   "native": [],
+   "lifespan": "annual",
+   "category": "pulses (grain legumes), forage/pasture, vegetables, cover crop, environmental",
+   "tempOptC": [
+    18.0,
+    30.0
+   ],
+   "tempAbsC": [
+    10.0,
+    40.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    700.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    2000.0
+   ],
+   "phOpt": [
+    6.0,
+    7.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    40.0,
+    130.0
+   ]
+  },
+  "groundnut": {
+   "names": {
+    "en": "groundnut",
+    "hi": "moongfali",
+    "gu": "મગફળી"
+   },
+   "scientific": "Arachis hypogaea",
+   "roman": "moongfali|mungfali|moongphali|mungphali|magfali|magphali|singdana|groundnut|groundnuts|peanut|peanuts",
+   "native": [
+    "मूंगफली",
+    "मूँगफली",
+    "મગફળી"
+   ],
+   "lifespan": "annual",
+   "category": "pulses (grain legumes), vegetables, materials, medicinals & aromatic",
+   "tempOptC": [
+    22.0,
+    32.0
+   ],
+   "tempAbsC": [
+    10.0,
+    45.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    600.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    4000.0
+   ],
+   "phOpt": [
+    5.5,
+    6.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    90.0,
+    150.0
+   ]
+  },
+  "soybean": {
+   "names": {
+    "en": "soybean",
+    "hi": "soyabean",
+    "gu": "સોયાબીન"
+   },
+   "scientific": "Glycine max",
+   "roman": "soyabean|soybean|soya|soy",
+   "native": [
+    "सोयाबीन",
+    "સોયાબીન"
+   ],
+   "lifespan": "annual",
+   "category": "pulses (grain legumes)",
+   "tempOptC": [
+    20.0,
+    33.0
+   ],
+   "tempAbsC": [
+    10.0,
+    38.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    600.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    450.0,
+    1800.0
+   ],
+   "phOpt": [
+    5.5,
+    6.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    75.0,
+    180.0
+   ]
+  },
+  "mustard": {
+   "names": {
+    "en": "mustard",
+    "hi": "sarson",
+    "gu": "રાયડો"
+   },
+   "scientific": "Brassica juncea",
+   "roman": "sarson|sarso|mustard|raida|rayda|rai ki kheti",
+   "native": [
+    "सरसों",
+    "राई",
+    "રાયડો",
+    "રાયડા"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables, materials",
+   "tempOptC": [
+    15.0,
+    28.0
+   ],
+   "tempAbsC": [
+    7.0,
+    40.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    700.0,
+    2400.0
+   ],
+   "rainAbsMm": [
+    500.0,
+    4200.0
+   ],
+   "phOpt": [
+    5.5,
+    6.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    50.0,
+    100.0
+   ]
+  },
+  "toria": {
+   "names": {
+    "en": "rapeseed (toria)",
+    "hi": "toria",
+    "gu": "તોરિયા"
+   },
+   "scientific": "Brassica campestris",
+   "roman": "toria|lahi|rapeseed|canola",
+   "native": [
+    "तोरिया",
+    "लाही"
+   ],
+   "lifespan": "annual",
+   "category": "materials",
+   "tempOptC": [
+    17.0,
+    30.0
+   ],
+   "tempAbsC": [
+    5.0,
+    41.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    700.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    3500.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    340.0
+   ]
+  },
+  "til": {
+   "names": {
+    "en": "sesame",
+    "hi": "til",
+    "gu": "તલ"
+   },
+   "scientific": "Sesamum indicum",
+   "roman": "til|sesame|gingelly",
+   "native": [
+    "तिल",
+    "તલ"
+   ],
+   "lifespan": "annual",
+   "category": "forage/pasture, materials",
+   "tempOptC": [
+    20.0,
+    30.0
+   ],
+   "tempAbsC": [
+    10.0,
+    40.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    500.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    1500.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    40.0,
+    180.0
+   ]
+  },
+  "sunflower": {
+   "names": {
+    "en": "sunflower",
+    "hi": "surajmukhi",
+    "gu": "સૂર્યમુખી"
+   },
+   "scientific": "Helianthus annuus",
+   "roman": "surajmukhi|suryamukhi|sunflower",
+   "native": [
+    "सूरजमुखी",
+    "સૂર્યમુખી"
+   ],
+   "lifespan": "annual",
+   "category": "materials, ornamentals/turf",
+   "tempOptC": [
+    17.0,
+    34.0
+   ],
+   "tempAbsC": [
+    5.0,
+    45.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    600.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    1600.0
+   ],
+   "phOpt": [
+    6.0,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    70.0,
+    200.0
+   ]
+  },
+  "castor": {
+   "names": {
+    "en": "castor",
+    "hi": "arandi",
+    "gu": "દિવેલા"
+   },
+   "scientific": "Ricinus communis",
+   "roman": "arandi|arand|erandi|eranda|divela|diveli|castor",
+   "native": [
+    "अरंडी",
+    "अरण्डी",
+    "એરંડા",
+    "દિવેલા",
+    "દિવેલી"
+   ],
+   "lifespan": "annual",
+   "category": "medicinals & aromatic",
+   "tempOptC": [
+    20.0,
+    30.0
+   ],
+   "tempAbsC": [
+    15.0,
+    39.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    600.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    2000.0
+   ],
+   "phOpt": [
+    5.0,
+    6.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    140.0,
+    210.0
+   ]
+  },
+  "alsi": {
+   "names": {
+    "en": "linseed",
+    "hi": "alsi",
+    "gu": "અળસી"
+   },
+   "scientific": "Linum usitatissimum",
+   "roman": "alsi|alasi|tisi|linseed|flax|flaxseed",
+   "native": [
+    "अलसी",
+    "અળસી"
+   ],
+   "lifespan": "annual",
+   "category": "materials, medicinals & aromatic",
+   "tempOptC": [
+    16.0,
+    24.0
+   ],
+   "tempAbsC": [
+    5.0,
+    30.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    500.0,
+    800.0
+   ],
+   "rainAbsMm": [
+    250.0,
+    1300.0
+   ],
+   "phOpt": [
+    6.0,
+    6.5
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    80.0,
+    180.0
+   ]
+  },
+  "safflower": {
+   "names": {
+    "en": "safflower",
+    "hi": "kusum (safflower)",
+    "gu": "કસુંબી"
+   },
+   "scientific": "Carthamus tinctorius",
+   "roman": "safflower|kardi",
+   "native": [
+    "કસુંબી"
+   ],
+   "lifespan": "annual",
+   "category": "materials, medicinals & aromatic",
+   "tempOptC": [
+    20.0,
+    32.0
+   ],
+   "tempAbsC": [
+    5.0,
+    45.0
+   ],
+   "killTempC": -2.0,
+   "rainOptMm": [
+    600.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    1400.0
+   ],
+   "phOpt": [
+    6.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    120.0,
+    245.0
+   ]
+  },
+  "ramtil": {
+   "names": {
+    "en": "niger seed",
+    "hi": "ramtil",
+    "gu": "રામતલ"
+   },
+   "scientific": "Guizotia abyssinica",
+   "roman": "ramtil|jagni|niger seed|nigerseed",
+   "native": [
+    "रामतिल"
+   ],
+   "lifespan": "annual",
+   "category": "forage/pasture, materials, medicinals & aromatic",
+   "tempOptC": [
+    18.0,
+    26.0
+   ],
+   "tempAbsC": [
+    11.0,
+    34.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1000.0,
+    1300.0
+   ],
+   "rainAbsMm": [
+    500.0,
+    3000.0
+   ],
+   "phOpt": [
+    5.5,
+    6.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    90.0,
+    150.0
+   ]
+  },
+  "cotton": {
+   "names": {
+    "en": "cotton",
+    "hi": "kapas",
+    "gu": "કપાસ"
+   },
+   "scientific": "Gossypium hirsutum",
+   "roman": "kapas|kapaas|cotton|narma",
+   "native": [
+    "कपास",
+    "કપાસ"
+   ],
+   "lifespan": "annual",
+   "category": "forage/pasture, materials",
+   "tempOptC": [
+    22.0,
+    36.0
+   ],
+   "tempAbsC": [
+    15.0,
+    42.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    750.0,
+    1200.0
+   ],
+   "rainAbsMm": [
+    450.0,
+    1500.0
+   ],
+   "phOpt": [
+    6.0,
+    7.5
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    150.0,
+    200.0
+   ]
+  },
+  "jute": {
+   "names": {
+    "en": "jute",
+    "hi": "patsan",
+    "gu": "શણ"
+   },
+   "scientific": "Corchorus capsularis",
+   "roman": "jute|patsan|pat san",
+   "native": [
+    "जूट",
+    "पटसन"
+   ],
+   "lifespan": "annual",
+   "category": "materials",
+   "tempOptC": [
+    20.0,
+    37.0
+   ],
+   "tempAbsC": [
+    13.0,
+    45.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1500.0,
+    3000.0
+   ],
+   "rainAbsMm": [
+    900.0,
+    3600.0
+   ],
+   "phOpt": [
+    6.5,
+    7.0
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    80.0,
+    150.0
+   ]
+  },
+  "sugarcane": {
+   "names": {
+    "en": "sugarcane",
+    "hi": "ganna",
+    "gu": "શેરડી"
+   },
+   "scientific": "Saccharum officinarum",
+   "roman": "ganna|ganne|sugarcane|ikh|sherdi|serdi",
+   "native": [
+    "गन्ना",
+    "ईख",
+    "શેરડી"
+   ],
+   "lifespan": "annual",
+   "category": "",
+   "tempOptC": [
+    24.0,
+    37.0
+   ],
+   "tempAbsC": [
+    15.0,
+    41.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    1500.0,
+    2000.0
+   ],
+   "rainAbsMm": [
+    1000.0,
+    5000.0
+   ],
+   "phOpt": [
+    5.0,
+    8.0
+   ],
+   "soilTexture": [],
+   "soilDrainage": null,
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    210.0,
+    365.0
+   ]
+  },
+  "tobacco": {
+   "names": {
+    "en": "tobacco",
+    "hi": "tambaku",
+    "gu": "તમાકુ"
+   },
+   "scientific": "Nicotiana tabacum",
+   "roman": "tambaku|tambakoo|tamaku|tobacco",
+   "native": [
+    "तंबाकू",
+    "तम्बाकू",
+    "તમાકુ"
+   ],
+   "lifespan": "annual",
+   "category": "materials",
+   "tempOptC": [
+    15.0,
+    30.0
+   ],
+   "tempAbsC": [
+    7.0,
+    35.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    500.0,
+    750.0
+   ],
+   "rainAbsMm": [
+    350.0,
+    3000.0
+   ],
+   "phOpt": [
+    5.0,
+    6.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    70.0,
+    150.0
+   ]
+  },
+  "mesta": {
+   "names": {
+    "en": "mesta (kenaf)",
+    "hi": "mesta",
+    "gu": "મેસ્ટા"
+   },
+   "scientific": "Hibiscus cannabinus",
+   "roman": "mesta|kenaf|ambadi|patwa",
+   "native": [
+    "मेस्टा"
+   ],
+   "lifespan": "annual",
+   "category": "materials",
+   "tempOptC": [
+    15.0,
+    28.0
+   ],
+   "tempAbsC": [
+    10.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    600.0,
+    2000.0
+   ],
+   "rainAbsMm": [
+    450.0,
+    3000.0
+   ],
+   "phOpt": [
+    6.0,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    100.0,
+    240.0
+   ]
+  },
+  "sunhemp": {
+   "names": {
+    "en": "sunn hemp",
+    "hi": "sanai",
+    "gu": "શણ"
+   },
+   "scientific": "Crotalaria juncea",
+   "roman": "sanai|sunhemp|sunn hemp",
+   "native": [
+    "सनई"
+   ],
+   "lifespan": "annual",
+   "category": "forage/pasture, materials, medicinals & aromatic, cover crop, environmental",
+   "tempOptC": [
+    20.0,
+    30.0
+   ],
+   "tempAbsC": [
+    4.0,
+    40.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    500.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    200.0,
+    4300.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    160.0
+   ]
+  },
+  "dhaincha": {
+   "names": {
+    "en": "dhaincha",
+    "hi": "dhaincha",
+    "gu": "ઢેંચા"
+   },
+   "scientific": "Sesbania bispinosa",
+   "roman": "dhaincha|dhencha|dhaicha|sesbania",
+   "native": [
+    "ढैंचा"
+   ],
+   "lifespan": "annual",
+   "category": "forage/pasture, materials, forest/wood, environmental, weed",
+   "tempOptC": [
+    18.0,
+    30.0
+   ],
+   "tempAbsC": [
+    10.0,
+    34.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    700.0,
+    1200.0
+   ],
+   "rainAbsMm": [
+    500.0,
+    2900.0
+   ],
+   "phOpt": [
+    5.5,
+    7.0
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium"
+   ],
+   "soilDrainage": "poorly (saturated >50% of year), well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    170.0
+   ]
+  },
+  "jeera": {
+   "names": {
+    "en": "cumin",
+    "hi": "jeera",
+    "gu": "જીરું"
+   },
+   "scientific": "Cuminum cyminum",
+   "roman": "jeera|jira|jiru|jeeru|cumin",
+   "native": [
+    "जीरा",
+    "જીરું",
+    "જીરુ"
+   ],
+   "lifespan": "annual",
+   "category": "materials, medicinals & aromatic",
+   "tempOptC": [
+    17.0,
+    26.0
+   ],
+   "tempAbsC": [
+    9.0,
+    30.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1200.0,
+    1800.0
+   ],
+   "rainAbsMm": [
+    800.0,
+    2700.0
+   ],
+   "phOpt": [
+    5.0,
+    6.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    110.0
+   ]
+  },
+  "dhaniya": {
+   "names": {
+    "en": "coriander",
+    "hi": "dhaniya",
+    "gu": "ધાણા"
+   },
+   "scientific": "Coriandrum sativum",
+   "roman": "dhaniya|dhania|dhana|coriander|kothmir|kothimbir",
+   "native": [
+    "धनिया",
+    "ધાણા",
+    "કોથમીર"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables, materials, medicinals & aromatic",
+   "tempOptC": [
+    15.0,
+    25.0
+   ],
+   "tempAbsC": [
+    4.0,
+    32.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    500.0,
+    1400.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    2600.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    35.0,
+    140.0
+   ]
+  },
+  "saunf": {
+   "names": {
+    "en": "fennel",
+    "hi": "saunf",
+    "gu": "વરિયાળી"
+   },
+   "scientific": "Foeniculum vulgare",
+   "roman": "saunf|sonf|variyali|variali|fennel",
+   "native": [
+    "सौंफ",
+    "વરિયાળી"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables, materials, medicinals & aromatic",
+   "tempOptC": [
+    15.0,
+    25.0
+   ],
+   "tempAbsC": [
+    6.0,
+    32.0
+   ],
+   "killTempC": -2.0,
+   "rainOptMm": [
+    700.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    2600.0
+   ],
+   "phOpt": [
+    6.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    30.0,
+    110.0
+   ]
+  },
+  "methi": {
+   "names": {
+    "en": "fenugreek",
+    "hi": "methi",
+    "gu": "મેથી"
+   },
+   "scientific": "Trigonella foenum-graecum",
+   "roman": "methi|fenugreek",
+   "native": [
+    "मेथी",
+    "મેથી"
+   ],
+   "lifespan": "annual",
+   "category": "medicinals & aromatic",
+   "tempOptC": [
+    13.0,
+    27.0
+   ],
+   "tempAbsC": [
+    5.0,
+    32.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    600.0,
+    800.0
+   ],
+   "rainAbsMm": [
+    380.0,
+    1550.0
+   ],
+   "phOpt": [
+    7.0,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    120.0
+   ]
+  },
+  "ajwain": {
+   "names": {
+    "en": "ajwain",
+    "hi": "ajwain",
+    "gu": "અજમો"
+   },
+   "scientific": "Trachyspermum ammi",
+   "roman": "ajwain|ajwan|ajmo|ajma|carom",
+   "native": [
+    "अजवाइन",
+    "अजवायन",
+    "અજમો"
+   ],
+   "lifespan": "annual",
+   "category": "materials, medicinals & aromatic",
+   "tempOptC": [
+    16.0,
+    24.0
+   ],
+   "tempAbsC": [
+    10.0,
+    30.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    800.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    700.0,
+    1100.0
+   ],
+   "phOpt": [
+    6.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    150.0,
+    180.0
+   ]
+  },
+  "suva": {
+   "names": {
+    "en": "dill",
+    "hi": "suva",
+    "gu": "સુવા"
+   },
+   "scientific": "Anethum graveolens",
+   "roman": "suva|dill|shepu",
+   "native": [
+    "सोआ",
+    "સુવા"
+   ],
+   "lifespan": "annual",
+   "category": "medicinals & aromatic",
+   "tempOptC": [
+    15.0,
+    18.0
+   ],
+   "tempAbsC": [
+    6.0,
+    26.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    800.0,
+    1200.0
+   ],
+   "rainAbsMm": [
+    500.0,
+    1700.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    100.0,
+    180.0
+   ]
+  },
+  "chilli": {
+   "names": {
+    "en": "chilli / capsicum",
+    "hi": "mirch",
+    "gu": "મરચાં"
+   },
+   "scientific": "Capsicum annuum",
+   "roman": "mirch|mirchi|chilli|chili|chillies|marcha|marchu|capsicum|shimla mirch",
+   "native": [
+    "मिर्च",
+    "मिर्ची",
+    "મરચાં",
+    "મરચા",
+    "મરચી",
+    "મરચું"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables, medicinals & aromatic",
+   "tempOptC": [
+    17.0,
+    30.0
+   ],
+   "tempAbsC": [
+    8.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    600.0,
+    1250.0
+   ],
+   "rainAbsMm": [
+    500.0,
+    1700.0
+   ],
+   "phOpt": [
+    5.5,
+    6.8
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    180.0
+   ]
+  },
+  "pepper": {
+   "names": {
+    "en": "black pepper",
+    "hi": "kali mirch",
+    "gu": "મરી"
+   },
+   "scientific": "Piper nigrum",
+   "roman": "kali mirch|kaali mirch|black pepper",
+   "native": [
+    "काली मिर्च",
+    "મરી"
+   ],
+   "lifespan": "perennial",
+   "category": "medicinals & aromatic",
+   "tempOptC": [
+    22.0,
+    35.0
+   ],
+   "tempAbsC": [
+    10.0,
+    40.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    2500.0,
+    4000.0
+   ],
+   "rainAbsMm": [
+    2000.0,
+    5500.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    180.0,
+    270.0
+   ]
+  },
+  "haldi": {
+   "names": {
+    "en": "turmeric",
+    "hi": "haldi",
+    "gu": "હળદર"
+   },
+   "scientific": "Curcuma longa",
+   "roman": "haldi|turmeric|halad|hardar",
+   "native": [
+    "हल्दी",
+    "હળદર"
+   ],
+   "lifespan": "annual",
+   "category": "roots/tubers, medicinals & aromatic",
+   "tempOptC": [
+    20.0,
+    28.0
+   ],
+   "tempAbsC": [
+    18.0,
+    32.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1000.0,
+    2000.0
+   ],
+   "rainAbsMm": [
+    800.0,
+    3000.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    270.0,
+    300.0
+   ]
+  },
+  "adrak": {
+   "names": {
+    "en": "ginger",
+    "hi": "adrak",
+    "gu": "આદુ"
+   },
+   "scientific": "Zingiber officinale",
+   "roman": "adrak|adarak|ginger|aadu|sonth",
+   "native": [
+    "अदरक",
+    "આદુ"
+   ],
+   "lifespan": "annual",
+   "category": "medicinals & aromatic",
+   "tempOptC": [
+    19.0,
+    29.0
+   ],
+   "tempAbsC": [
+    13.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1400.0,
+    3000.0
+   ],
+   "rainAbsMm": [
+    700.0,
+    4000.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    270.0,
+    365.0
+   ]
+  },
+  "lahsun": {
+   "names": {
+    "en": "garlic",
+    "hi": "lahsun",
+    "gu": "લસણ"
+   },
+   "scientific": "Allium sativum",
+   "roman": "lahsun|lehsun|lasun|lasan|garlic",
+   "native": [
+    "लहसुन",
+    "લસણ"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables, medicinals & aromatic",
+   "tempOptC": [
+    18.0,
+    30.0
+   ],
+   "tempAbsC": [
+    7.0,
+    35.0
+   ],
+   "killTempC": -5.0,
+   "rainOptMm": [
+    750.0,
+    1600.0
+   ],
+   "rainAbsMm": [
+    500.0,
+    2700.0
+   ],
+   "phOpt": [
+    6.0,
+    6.6
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    90.0,
+    120.0
+   ]
+  },
+  "elaichi": {
+   "names": {
+    "en": "cardamom",
+    "hi": "elaichi",
+    "gu": "એલચી"
+   },
+   "scientific": "Elettaria cardamomum",
+   "roman": "elaichi|ilaichi|elchi|cardamom",
+   "native": [
+    "इलायची",
+    "એલચી"
+   ],
+   "lifespan": "perennial",
+   "category": "materials, medicinals & aromatic",
+   "tempOptC": [
+    22.0,
+    30.0
+   ],
+   "tempAbsC": [
+    10.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    3000.0,
+    6000.0
+   ],
+   "rainAbsMm": [
+    1500.0,
+    7000.0
+   ],
+   "phOpt": [
+    5.5,
+    6.0
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    240.0,
+    365.0
+   ]
+  },
+  "aloo": {
+   "names": {
+    "en": "potato",
+    "hi": "aloo",
+    "gu": "બટાકા"
+   },
+   "scientific": "Solanum tuberosum",
+   "roman": "aloo|alu|potato|potatoes|batata|bateta",
+   "native": [
+    "आलू",
+    "બટાકા",
+    "બટાટા"
+   ],
+   "lifespan": "annual",
+   "category": "roots/tubers, medicinals & aromatic",
+   "tempOptC": [
+    15.0,
+    25.0
+   ],
+   "tempAbsC": [
+    7.0,
+    30.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    500.0,
+    800.0
+   ],
+   "rainAbsMm": [
+    250.0,
+    2000.0
+   ],
+   "phOpt": [
+    5.0,
+    6.2
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    90.0,
+    160.0
+   ]
+  },
+  "pyaz": {
+   "names": {
+    "en": "onion",
+    "hi": "pyaz",
+    "gu": "ડુંગળી"
+   },
+   "scientific": "Allium cepa",
+   "roman": "pyaz|pyaaz|piyaz|kanda|onion|onions|dungli|dungri",
+   "native": [
+    "प्याज",
+    "प्याज़",
+    "ડુંગળી"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables, medicinals & aromatic",
+   "tempOptC": [
+    12.0,
+    25.0
+   ],
+   "tempAbsC": [
+    4.0,
+    30.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    350.0,
+    600.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    2800.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    85.0,
+    175.0
+   ]
+  },
+  "tamatar": {
+   "names": {
+    "en": "tomato",
+    "hi": "tamatar",
+    "gu": "ટામેટા"
+   },
+   "scientific": "Lycopersicon esculentum",
+   "roman": "tamatar|tamater|tomato|tomatoes|tameta",
+   "native": [
+    "टमाटर",
+    "ટામેટા",
+    "ટમેટા",
+    "ટામેટાં"
+   ],
+   "lifespan": "annual",
+   "category": "forage/pasture, vegetables, medicinals & aromatic",
+   "tempOptC": [
+    20.0,
+    27.0
+   ],
+   "tempAbsC": [
+    7.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    600.0,
+    1300.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    1800.0
+   ],
+   "phOpt": [
+    5.5,
+    6.8
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    70.0,
+    150.0
+   ]
+  },
+  "baingan": {
+   "names": {
+    "en": "brinjal",
+    "hi": "baingan",
+    "gu": "રીંગણ"
+   },
+   "scientific": "Solanum melongena",
+   "roman": "baingan|bengan|baigan|brinjal|eggplant|ringan|ringna|vangi",
+   "native": [
+    "बैंगन",
+    "રીંગણ",
+    "રીંગણાં",
+    "રીંગણા"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables, medicinals & aromatic",
+   "tempOptC": [
+    20.0,
+    35.0
+   ],
+   "tempAbsC": [
+    9.0,
+    40.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1200.0,
+    1600.0
+   ],
+   "rainAbsMm": [
+    800.0,
+    4000.0
+   ],
+   "phOpt": [
+    5.5,
+    6.8
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    70.0,
+    120.0
+   ]
+  },
+  "bhindi": {
+   "names": {
+    "en": "okra",
+    "hi": "bhindi",
+    "gu": "ભીંડા"
+   },
+   "scientific": "Abelmoschus esculentus",
+   "roman": "bhindi|bhinda|okra|ladyfinger|lady finger",
+   "native": [
+    "भिंडी",
+    "ભીંડા",
+    "ભીંડો"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables",
+   "tempOptC": [
+    20.0,
+    30.0
+   ],
+   "tempAbsC": [
+    12.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    600.0,
+    1200.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    2500.0
+   ],
+   "phOpt": [
+    5.5,
+    7.0
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium",
+    "light",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    50.0,
+    180.0
+   ]
+  },
+  "pattagobhi": {
+   "names": {
+    "en": "cabbage",
+    "hi": "patta gobhi",
+    "gu": "કોબીજ"
+   },
+   "scientific": "Brassica oleracea var. capitata",
+   "roman": "patta gobhi|pattagobhi|band gobhi|bandh gobhi|cabbage|kobi|kobij",
+   "native": [
+    "पत्ता गोभी",
+    "पत्तागोभी",
+    "बंद गोभी",
+    "કોબી",
+    "કોબીજ"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables",
+   "tempOptC": [
+    15.0,
+    24.0
+   ],
+   "tempAbsC": [
+    7.0,
+    32.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    500.0,
+    1000.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    2500.0
+   ],
+   "phOpt": [
+    6.0,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    200.0
+   ]
+  },
+  "phoolgobhi": {
+   "names": {
+    "en": "cauliflower",
+    "hi": "phool gobhi",
+    "gu": "ફ્લાવર"
+   },
+   "scientific": "Brassica oleracea var. botrytis",
+   "roman": "phool gobhi|phoolgobhi|phulgobhi|phul gobhi|gobhi|gobi|cauliflower",
+   "native": [
+    "फूलगोभी",
+    "फूल गोभी",
+    "गोभी",
+    "ફ્લાવર",
+    "ફુલાવર"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables",
+   "tempOptC": [
+    10.0,
+    25.0
+   ],
+   "tempAbsC": [
+    5.0,
+    30.0
+   ],
+   "killTempC": -5.0,
+   "rainOptMm": [
+    600.0,
+    1100.0
+   ],
+   "rainAbsMm": [
+    450.0,
+    1900.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    120.0
+   ]
+  },
+  "ganthgobhi": {
+   "names": {
+    "en": "knol-khol",
+    "hi": "ganth gobhi",
+    "gu": "નોલકોલ"
+   },
+   "scientific": "Brassica oleracea var. gongyloides",
+   "roman": "ganth gobhi|gaanth gobhi|kohlrabi|knol khol|knolkhol",
+   "native": [
+    "गांठ गोभी"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables",
+   "tempOptC": [
+    12.0,
+    18.0
+   ],
+   "tempAbsC": [
+    5.0,
+    25.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    900.0,
+    1300.0
+   ],
+   "rainAbsMm": [
+    700.0,
+    1700.0
+   ],
+   "phOpt": [
+    6.0,
+    6.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    50.0,
+    70.0
+   ]
+  },
+  "broccoli": {
+   "names": {
+    "en": "broccoli",
+    "hi": "broccoli",
+    "gu": "બ્રોકોલી"
+   },
+   "scientific": "Brassica oleracea var. italica",
+   "roman": "broccoli|brocoli",
+   "native": [
+    "ब्रोकली",
+    "બ્રોકોલી"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables",
+   "tempOptC": [
+    15.0,
+    24.0
+   ],
+   "tempAbsC": [
+    3.0,
+    35.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    900.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    350.0,
+    2000.0
+   ],
+   "phOpt": [
+    6.0,
+    6.8
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    80.0,
+    120.0
+   ]
+  },
+  "gajar": {
+   "names": {
+    "en": "carrot",
+    "hi": "gajar",
+    "gu": "ગાજર"
+   },
+   "scientific": "Daucus carota",
+   "roman": "gajar|gajjar|carrot|carrots",
+   "native": [
+    "गाजर",
+    "ગાજર"
+   ],
+   "lifespan": "annual",
+   "category": "roots/tubers, forage/pasture, vegetables, materials, medicinals & aromatic",
+   "tempOptC": [
+    15.0,
+    24.0
+   ],
+   "tempAbsC": [
+    3.0,
+    30.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    600.0,
+    1200.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    4000.0
+   ],
+   "phOpt": [
+    5.8,
+    6.8
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    40.0,
+    150.0
+   ]
+  },
+  "mooli": {
+   "names": {
+    "en": "radish",
+    "hi": "mooli",
+    "gu": "મૂળા"
+   },
+   "scientific": "Raphanus sativus",
+   "roman": "mooli|muli|radish|mula",
+   "native": [
+    "मूली",
+    "મૂળા",
+    "મૂળો"
+   ],
+   "lifespan": "annual",
+   "category": "roots/tubers, vegetables",
+   "tempOptC": [
+    12.0,
+    26.0
+   ],
+   "tempAbsC": [
+    10.0,
+    37.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1000.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    800.0,
+    2800.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    50.0,
+    80.0
+   ]
+  },
+  "shalgam": {
+   "names": {
+    "en": "turnip",
+    "hi": "shalgam",
+    "gu": "સલગમ"
+   },
+   "scientific": "Brassica rapa var. rapifera",
+   "roman": "shalgam|shaljam|turnip",
+   "native": [
+    "शलगम"
+   ],
+   "lifespan": "annual",
+   "category": "roots/tubers, vegetables",
+   "tempOptC": [
+    10.0,
+    17.0
+   ],
+   "tempAbsC": [
+    7.0,
+    30.0
+   ],
+   "killTempC": -4.0,
+   "rainOptMm": [
+    900.0,
+    1400.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    2000.0
+   ],
+   "phOpt": [
+    6.0,
+    6.8
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    40.0,
+    80.0
+   ]
+  },
+  "chukandar": {
+   "names": {
+    "en": "beetroot",
+    "hi": "chukandar",
+    "gu": "બીટ"
+   },
+   "scientific": "Beta vulgaris",
+   "roman": "chukandar|chukander|beetroot|beet",
+   "native": [
+    "चुकंदर",
+    "બીટ"
+   ],
+   "lifespan": "annual",
+   "category": "roots/tubers, vegetables",
+   "tempOptC": [
+    15.0,
+    25.0
+   ],
+   "tempAbsC": [
+    4.0,
+    35.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    600.0,
+    800.0
+   ],
+   "rainAbsMm": [
+    500.0,
+    1000.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    160.0,
+    240.0
+   ]
+  },
+  "palak": {
+   "names": {
+    "en": "spinach",
+    "hi": "palak",
+    "gu": "પાલક"
+   },
+   "scientific": "Spinacia oleracea",
+   "roman": "palak|palakh|spinach",
+   "native": [
+    "पालक",
+    "પાલક"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables",
+   "tempOptC": [
+    13.0,
+    20.0
+   ],
+   "tempAbsC": [
+    2.0,
+    27.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    800.0,
+    1200.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    1700.0
+   ],
+   "phOpt": [
+    6.0,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    40.0,
+    120.0
+   ]
+  },
+  "chaulai": {
+   "names": {
+    "en": "amaranth (leafy)",
+    "hi": "chaulai",
+    "gu": "તાંદળજો"
+   },
+   "scientific": "Amaranthus tricolor",
+   "roman": "chaulai|amaranth|marsa|tandalja|tandaljo",
+   "native": [
+    "चौलाई",
+    "તાંદળજો"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables, ornamentals/turf",
+   "tempOptC": [
+    22.0,
+    30.0
+   ],
+   "tempAbsC": [
+    8.0,
+    45.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    1200.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    2700.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium",
+    "light",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    30.0,
+    300.0
+   ]
+  },
+  "lettuce": {
+   "names": {
+    "en": "lettuce",
+    "hi": "lettuce",
+    "gu": "લેટ્યુસ"
+   },
+   "scientific": "Lactuca sativa var. capitata",
+   "roman": "lettuce|salad patta",
+   "native": [],
+   "lifespan": "annual",
+   "category": "vegetables",
+   "tempOptC": [
+    12.0,
+    21.0
+   ],
+   "tempAbsC": [
+    5.0,
+    30.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    1100.0,
+    1400.0
+   ],
+   "rainAbsMm": [
+    900.0,
+    4100.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    35.0,
+    85.0
+   ]
+  },
+  "lauki": {
+   "names": {
+    "en": "bottle gourd",
+    "hi": "lauki",
+    "gu": "દૂધી"
+   },
+   "scientific": "Lagenaria siceraria",
+   "roman": "lauki|loki|ghiya|dudhi|doodhi|bottle gourd",
+   "native": [
+    "लौकी",
+    "घीया",
+    "દૂધી"
+   ],
+   "lifespan": "annual",
+   "category": "fruits & nuts, vegetables, materials, medicinals & aromatic",
+   "tempOptC": [
+    19.0,
+    27.0
+   ],
+   "tempAbsC": [
+    12.0,
+    38.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1200.0,
+    1800.0
+   ],
+   "rainAbsMm": [
+    700.0,
+    2800.0
+   ],
+   "phOpt": [
+    5.5,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    120.0
+   ]
+  },
+  "karela": {
+   "names": {
+    "en": "bitter gourd",
+    "hi": "karela",
+    "gu": "કારેલા"
+   },
+   "scientific": "Momordica charantia",
+   "roman": "karela|karele|karla|bitter gourd",
+   "native": [
+    "करेला",
+    "કારેલા",
+    "કારેલાં"
+   ],
+   "lifespan": "annual",
+   "category": "fruits & nuts, vegetables, ornamentals/turf, environmental",
+   "tempOptC": [
+    22.0,
+    30.0
+   ],
+   "tempAbsC": [
+    15.0,
+    38.0
+   ],
+   "killTempC": 3.0,
+   "rainOptMm": [
+    2000.0,
+    2500.0
+   ],
+   "rainAbsMm": [
+    1000.0,
+    4000.0
+   ],
+   "phOpt": [
+    6.0,
+    6.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    50.0,
+    70.0
+   ]
+  },
+  "kheera": {
+   "names": {
+    "en": "cucumber",
+    "hi": "kheera",
+    "gu": "કાકડી"
+   },
+   "scientific": "Cucumis sativus",
+   "roman": "kheera|khira|cucumber|kakdi|kakadi",
+   "native": [
+    "खीरा",
+    "ककड़ी",
+    "કાકડી"
+   ],
+   "lifespan": "annual",
+   "category": "fruits & nuts, vegetables, materials, medicinals & aromatic",
+   "tempOptC": [
+    18.0,
+    32.0
+   ],
+   "tempAbsC": [
+    6.0,
+    38.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1000.0,
+    1200.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    4300.0
+   ],
+   "phOpt": [
+    6.0,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    40.0,
+    180.0
+   ]
+  },
+  "kaddu": {
+   "names": {
+    "en": "pumpkin",
+    "hi": "kaddu",
+    "gu": "કોળું"
+   },
+   "scientific": "Cucurbita moschata",
+   "roman": "kaddu|kaddoo|pumpkin|kohla|kolu",
+   "native": [
+    "कद्दू",
+    "કોળું",
+    "કોળુ"
+   ],
+   "lifespan": "annual",
+   "category": "forage/pasture, fruits & nuts, vegetables",
+   "tempOptC": [
+    20.0,
+    30.0
+   ],
+   "tempAbsC": [
+    10.0,
+    40.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    600.0,
+    1600.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    2800.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    80.0,
+    140.0
+   ]
+  },
+  "kharbooja": {
+   "names": {
+    "en": "muskmelon",
+    "hi": "kharbooja",
+    "gu": "શક્કરટેટી"
+   },
+   "scientific": "Cucumis melo",
+   "roman": "kharbooja|kharbuja|kharbuza|muskmelon|sakkarteti|teti",
+   "native": [
+    "खरबूजा",
+    "શક્કરટેટી",
+    "ટેટી"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables, materials, environmental",
+   "tempOptC": [
+    18.0,
+    30.0
+   ],
+   "tempAbsC": [
+    9.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1000.0,
+    1300.0
+   ],
+   "rainAbsMm": [
+    900.0,
+    2500.0
+   ],
+   "phOpt": [
+    6.0,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    50.0,
+    120.0
+   ]
+  },
+  "turai": {
+   "names": {
+    "en": "ridge gourd",
+    "hi": "turai",
+    "gu": "તુરિયા"
+   },
+   "scientific": "Luffa acutangula",
+   "roman": "turai|torai|ridge gourd|turiya|turia",
+   "native": [
+    "तुरई",
+    "तोरई",
+    "તુરિયા"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables, materials, medicinals & aromatic",
+   "tempOptC": [
+    20.0,
+    32.0
+   ],
+   "tempAbsC": [
+    15.0,
+    38.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1200.0,
+    2000.0
+   ],
+   "rainAbsMm": [
+    700.0,
+    3000.0
+   ],
+   "phOpt": [
+    5.5,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    40.0,
+    150.0
+   ]
+  },
+  "gilki": {
+   "names": {
+    "en": "sponge gourd",
+    "hi": "gilki",
+    "gu": "ગલકા"
+   },
+   "scientific": "Luffa cylindrica",
+   "roman": "gilki|nenua|sponge gourd|galka",
+   "native": [
+    "गिल्की",
+    "नेनुआ",
+    "ગલકા"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables, materials",
+   "tempOptC": [
+    23.0,
+    27.0
+   ],
+   "tempAbsC": [
+    10.0,
+    38.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1200.0,
+    2000.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    3000.0
+   ],
+   "phOpt": [
+    5.5,
+    6.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    70.0,
+    120.0
+   ]
+  },
+  "chichinda": {
+   "names": {
+    "en": "snake gourd",
+    "hi": "chichinda",
+    "gu": "પંડોળા"
+   },
+   "scientific": "Trichosanthes cucumerina",
+   "roman": "chichinda|chachinda|snake gourd|pandola",
+   "native": [
+    "चिचिंडा",
+    "પંડોળા"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables, medicinals & aromatic",
+   "tempOptC": [
+    22.0,
+    35.0
+   ],
+   "tempAbsC": [
+    14.0,
+    38.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    2000.0,
+    2500.0
+   ],
+   "rainAbsMm": [
+    700.0,
+    4200.0
+   ],
+   "phOpt": [
+    6.5,
+    7.0
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    50.0,
+    130.0
+   ]
+  },
+  "petha": {
+   "names": {
+    "en": "ash gourd",
+    "hi": "petha",
+    "gu": "પેઠા"
+   },
+   "scientific": "Benincasa hispida",
+   "roman": "petha|ash gourd|kumhda",
+   "native": [
+    "पेठा"
+   ],
+   "lifespan": "annual",
+   "category": "fruits & nuts",
+   "tempOptC": [
+    24.0,
+    30.0
+   ],
+   "tempAbsC": [
+    12.0,
+    37.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    400.0,
+    800.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    2800.0
+   ],
+   "phOpt": [
+    5.6,
+    6.8
+   ],
+   "soilTexture": [
+    "light",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    80.0,
+    160.0
+   ]
+  },
+  "shakarkand": {
+   "names": {
+    "en": "sweet potato",
+    "hi": "shakarkand",
+    "gu": "શક્કરિયાં"
+   },
+   "scientific": "Ipomoea batatas",
+   "roman": "shakarkand|shakarkandi|sakarkand|sweet potato|ratalu",
+   "native": [
+    "शकरकंद",
+    "શક્કરિયાં",
+    "શક્કરિયા"
+   ],
+   "lifespan": "annual",
+   "category": "",
+   "tempOptC": [
+    18.0,
+    28.0
+   ],
+   "tempAbsC": [
+    10.0,
+    38.0
+   ],
+   "killTempC": 5.0,
+   "rainOptMm": [
+    750.0,
+    2000.0
+   ],
+   "rainAbsMm": [
+    350.0,
+    5000.0
+   ],
+   "phOpt": [
+    5.0,
+    7.0
+   ],
+   "soilTexture": [],
+   "soilDrainage": null,
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    80.0,
+    170.0
+   ]
+  },
+  "arbi": {
+   "names": {
+    "en": "taro",
+    "hi": "arbi",
+    "gu": "અળવી"
+   },
+   "scientific": "Colocasia esculenta",
+   "roman": "arbi|arvi|arabi|alvi|colocasia|taro",
+   "native": [
+    "अरबी",
+    "અળવી"
+   ],
+   "lifespan": "annual",
+   "category": "roots/tubers, vegetables, ornamentals/turf",
+   "tempOptC": [
+    21.0,
+    28.0
+   ],
+   "tempAbsC": [
+    10.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1800.0,
+    2700.0
+   ],
+   "rainAbsMm": [
+    1000.0,
+    4100.0
+   ],
+   "phOpt": [
+    5.5,
+    6.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "poorly (saturated >50% of year), well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    180.0,
+    300.0
+   ]
+  },
+  "suran": {
+   "names": {
+    "en": "elephant foot yam",
+    "hi": "suran",
+    "gu": "સૂરણ"
+   },
+   "scientific": "Amorphophallus paeoniifolius",
+   "roman": "suran|jimikand|zimikand|elephant foot yam",
+   "native": [
+    "सूरन",
+    "जिमीकंद",
+    "સૂરણ"
+   ],
+   "lifespan": "annual",
+   "category": "vegetables",
+   "tempOptC": [
+    28.0,
+    35.0
+   ],
+   "tempAbsC": [
+    25.0,
+    40.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    1000.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    900.0,
+    1800.0
+   ],
+   "phOpt": [
+    5.5,
+    6.2
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    220.0,
+    350.0
+   ]
+  },
+  "tapioca": {
+   "names": {
+    "en": "cassava",
+    "hi": "tapioca",
+    "gu": "ટેપીઓકા"
+   },
+   "scientific": "Manihot esculenta",
+   "roman": "tapioca|cassava|kappa|simla aloo",
+   "native": [
+    "कसावा"
+   ],
+   "lifespan": "annual",
+   "category": "roots/tubers",
+   "tempOptC": [
+    20.0,
+    29.0
+   ],
+   "tempAbsC": [
+    10.0,
+    35.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    1000.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    500.0,
+    5000.0
+   ],
+   "phOpt": [
+    5.5,
+    8.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    180.0,
+    365.0
+   ]
+  },
+  "kela": {
+   "names": {
+    "en": "banana",
+    "hi": "kela",
+    "gu": "કેળ"
+   },
+   "scientific": "Musa acuminata",
+   "roman": "kela|kele|banana|keda",
+   "native": [
+    "केला",
+    "કેળ",
+    "કેળા"
+   ],
+   "lifespan": "perennial",
+   "category": "forage/pasture, fruits & nuts",
+   "tempOptC": [
+    23.0,
+    33.0
+   ],
+   "tempAbsC": [
+    12.0,
+    42.0
+   ],
+   "killTempC": 1.0,
+   "rainOptMm": [
+    1200.0,
+    3600.0
+   ],
+   "rainAbsMm": [
+    650.0,
+    5000.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    180.0,
+    365.0
+   ]
+  },
+  "mango": {
+   "names": {
+    "en": "mango",
+    "hi": "aam",
+    "gu": "આંબો"
+   },
+   "scientific": "Mangifera indica",
+   "roman": "mango|keri|kairi|aam ke ped|aam ka ped|aam ka bagicha|aam ka bag|aam ki kheti|aam ke paudhe|aam ka paudha",
+   "native": [
+    "आम के पेड़",
+    "आम का पेड़",
+    "आम का बाग",
+    "आम की खेती",
+    "आम के पौधे",
+    "કેરી",
+    "આંબો",
+    "આંબા"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts, medicinals & aromatic, forest/wood",
+   "tempOptC": [
+    24.0,
+    30.0
+   ],
+   "tempAbsC": [
+    8.0,
+    48.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    600.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    2600.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    150.0,
+    365.0
+   ]
+  },
+  "papita": {
+   "names": {
+    "en": "papaya",
+    "hi": "papita",
+    "gu": "પપૈયા"
+   },
+   "scientific": "Carica papaya",
+   "roman": "papita|papeeta|papaya|papayu",
+   "native": [
+    "पपीता",
+    "પપૈયા",
+    "પપૈયું"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts, medicinals & aromatic",
+   "tempOptC": [
+    21.0,
+    30.0
+   ],
+   "tempAbsC": [
+    12.0,
+    44.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    1500.0,
+    2500.0
+   ],
+   "rainAbsMm": [
+    1000.0,
+    3000.0
+   ],
+   "phOpt": [
+    5.5,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    330.0,
+    365.0
+   ]
+  },
+  "amrud": {
+   "names": {
+    "en": "guava",
+    "hi": "amrud",
+    "gu": "જામફળ"
+   },
+   "scientific": "Psidium guajava",
+   "roman": "amrud|amrood|guava|jamfal|jamphal",
+   "native": [
+    "अमरूद",
+    "જામફળ"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts, forest/wood, environmental, weed",
+   "tempOptC": [
+    20.0,
+    33.0
+   ],
+   "tempAbsC": [
+    10.0,
+    45.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    1000.0,
+    3000.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    5000.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    150.0,
+    365.0
+   ]
+  },
+  "anar": {
+   "names": {
+    "en": "pomegranate",
+    "hi": "anar",
+    "gu": "દાડમ"
+   },
+   "scientific": "Punica granatum",
+   "roman": "anar|anaar|pomegranate|dadam",
+   "native": [
+    "अनार",
+    "દાડમ"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts, medicinals & aromatic",
+   "tempOptC": [
+    23.0,
+    32.0
+   ],
+   "tempAbsC": [
+    8.0,
+    40.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    900.0,
+    1200.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    4200.0
+   ],
+   "phOpt": [
+    6.5,
+    7.5
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    180.0,
+    365.0
+   ]
+  },
+  "nimbu": {
+   "names": {
+    "en": "lemon",
+    "hi": "nimbu",
+    "gu": "લીંબુ"
+   },
+   "scientific": "Citrus limon",
+   "roman": "nimbu|neembu|limbu|lemon|kagzi",
+   "native": [
+    "नींबू",
+    "निम्बू",
+    "લીંબુ"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts, materials, medicinals & aromatic",
+   "tempOptC": [
+    15.0,
+    28.0
+   ],
+   "tempAbsC": [
+    12.0,
+    36.0
+   ],
+   "killTempC": -2.0,
+   "rainOptMm": [
+    1000.0,
+    2300.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    4000.0
+   ],
+   "phOpt": [
+    6.5,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    210.0,
+    365.0
+   ]
+  },
+  "santra": {
+   "names": {
+    "en": "mandarin orange",
+    "hi": "santra",
+    "gu": "સંતરા"
+   },
+   "scientific": "Citrus reticulata",
+   "roman": "santra|santara|orange|narangi|kinnow",
+   "native": [
+    "संतरा",
+    "સંતરા"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts",
+   "tempOptC": [
+    23.0,
+    34.0
+   ],
+   "tempAbsC": [
+    12.0,
+    38.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1200.0,
+    1800.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    4000.0
+   ],
+   "phOpt": [
+    6.0,
+    6.8
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    60.0,
+    365.0
+   ]
+  },
+  "angoor": {
+   "names": {
+    "en": "grapes",
+    "hi": "angoor",
+    "gu": "દ્રાક્ષ"
+   },
+   "scientific": "Vitis vinifera",
+   "roman": "angoor|angur|grapes|grape|draksh",
+   "native": [
+    "अंगूर",
+    "દ્રાક્ષ"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts, medicinals & aromatic",
+   "tempOptC": [
+    18.0,
+    30.0
+   ],
+   "tempAbsC": [
+    10.0,
+    38.0
+   ],
+   "killTempC": -3.0,
+   "rainOptMm": [
+    700.0,
+    850.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    1200.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    160.0,
+    270.0
+   ]
+  },
+  "nariyal": {
+   "names": {
+    "en": "coconut",
+    "hi": "nariyal",
+    "gu": "નાળિયેર"
+   },
+   "scientific": "Cocos nucifera",
+   "roman": "nariyal|naariyal|coconut|naliyer|nariyel",
+   "native": [
+    "नारियल",
+    "નાળિયેર"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts, materials, forest/wood",
+   "tempOptC": [
+    22.0,
+    34.0
+   ],
+   "tempAbsC": [
+    14.0,
+    38.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    1200.0,
+    2400.0
+   ],
+   "rainAbsMm": [
+    650.0,
+    4000.0
+   ],
+   "phOpt": [
+    5.0,
+    8.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    270.0,
+    365.0
+   ]
+  },
+  "chikoo": {
+   "names": {
+    "en": "sapota",
+    "hi": "chikoo",
+    "gu": "ચીકુ"
+   },
+   "scientific": "Manilkara zapota",
+   "roman": "chikoo|chiku|chikku|sapota",
+   "native": [
+    "चीकू",
+    "ચીકુ"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts, medicinals & aromatic, forest/wood",
+   "tempOptC": [
+    20.0,
+    34.0
+   ],
+   "tempAbsC": [
+    11.0,
+    42.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    1000.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    2000.0
+   ],
+   "phOpt": [
+    6.0,
+    7.0
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    180.0,
+    365.0
+   ]
+  },
+  "ber": {
+   "names": {
+    "en": "ber (Indian jujube)",
+    "hi": "ber",
+    "gu": "બોરડી"
+   },
+   "scientific": "Ziziphus mauritiana",
+   "roman": "jujube|bordi|ber ka ped|ber ke ped|ber ki kheti",
+   "native": [
+    "बेर",
+    "બોરડી"
+   ],
+   "lifespan": "perennial",
+   "category": "forage/pasture, fruits & nuts, medicinals & aromatic, forest/wood",
+   "tempOptC": [
+    25.0,
+    42.0
+   ],
+   "tempAbsC": [
+    7.0,
+    50.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    300.0,
+    1500.0
+   ],
+   "rainAbsMm": [
+    130.0,
+    4000.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": null
+  },
+  "amla": {
+   "names": {
+    "en": "Indian gooseberry",
+    "hi": "amla",
+    "gu": "આમળા"
+   },
+   "scientific": "Emblica officinalis",
+   "roman": "amla|aonla|awla|gooseberry|amdla",
+   "native": [
+    "आंवला",
+    "आँवला",
+    "આમળા"
+   ],
+   "lifespan": "perennial",
+   "category": "forage/pasture, fruits & nuts, ornamentals/turf, medicinals & aromatic, environmental",
+   "tempOptC": [
+    20.0,
+    29.0
+   ],
+   "tempAbsC": [
+    14.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1500.0,
+    2500.0
+   ],
+   "rainAbsMm": [
+    700.0,
+    4200.0
+   ],
+   "phOpt": [
+    6.0,
+    8.0
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    180.0,
+    365.0
+   ]
+  },
+  "sitaphal": {
+   "names": {
+    "en": "custard apple",
+    "hi": "sitaphal",
+    "gu": "સીતાફળ"
+   },
+   "scientific": "Annona squamosa",
+   "roman": "sitaphal|seetaphal|sharifa|custard apple",
+   "native": [
+    "सीताफल",
+    "शरीफा",
+    "સીતાફળ"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts",
+   "tempOptC": [
+    23.0,
+    30.0
+   ],
+   "tempAbsC": [
+    11.0,
+    41.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    800.0,
+    1200.0
+   ],
+   "rainAbsMm": [
+    570.0,
+    4000.0
+   ],
+   "phOpt": [
+    7.0,
+    8.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    210.0,
+    270.0
+   ]
+  },
+  "khajoor": {
+   "names": {
+    "en": "date palm",
+    "hi": "khajoor",
+    "gu": "ખજૂર"
+   },
+   "scientific": "Phoenix dactylifera",
+   "roman": "khajoor|khajur|date palm|kharek",
+   "native": [
+    "खजूर",
+    "ખજૂર",
+    "ખારેક"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts",
+   "tempOptC": [
+    26.0,
+    45.0
+   ],
+   "tempAbsC": [
+    10.0,
+    52.0
+   ],
+   "killTempC": -4.0,
+   "rainOptMm": [
+    200.0,
+    300.0
+   ],
+   "rainAbsMm": [
+    100.0,
+    400.0
+   ],
+   "phOpt": [
+    6.5,
+    8.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    365.0,
+    365.0
+   ]
+  },
+  "kaju": {
+   "names": {
+    "en": "cashew",
+    "hi": "kaju",
+    "gu": "કાજુ"
+   },
+   "scientific": "Anacardium occidentale",
+   "roman": "kaju|cashew",
+   "native": [
+    "काजू",
+    "કાજુ"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts, medicinals & aromatic",
+   "tempOptC": [
+    15.0,
+    35.0
+   ],
+   "tempAbsC": [
+    5.0,
+    46.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    750.0,
+    1600.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    4000.0
+   ],
+   "phOpt": [
+    4.5,
+    6.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    190.0,
+    260.0
+   ]
+  },
+  "kathal": {
+   "names": {
+    "en": "jackfruit",
+    "hi": "kathal",
+    "gu": "ફણસ"
+   },
+   "scientific": "Artocarpus heterophyllus",
+   "roman": "kathal|jackfruit|fanas|phanas",
+   "native": [
+    "कटहल",
+    "ફણસ"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts, medicinals & aromatic, forest/wood",
+   "tempOptC": [
+    20.0,
+    30.0
+   ],
+   "tempAbsC": [
+    16.0,
+    34.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1500.0,
+    3000.0
+   ],
+   "rainAbsMm": [
+    700.0,
+    4200.0
+   ],
+   "phOpt": [
+    5.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    210.0,
+    365.0
+   ]
+  },
+  "ananas": {
+   "names": {
+    "en": "pineapple",
+    "hi": "ananas",
+    "gu": "અનાનસ"
+   },
+   "scientific": "Ananas comosus",
+   "roman": "ananas|pineapple",
+   "native": [
+    "अनानास",
+    "અનાનસ"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts",
+   "tempOptC": [
+    21.0,
+    30.0
+   ],
+   "tempAbsC": [
+    10.0,
+    36.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    800.0,
+    2500.0
+   ],
+   "rainAbsMm": [
+    550.0,
+    3500.0
+   ],
+   "phOpt": [
+    4.5,
+    8.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    330.0,
+    365.0
+   ]
+  },
+  "imli": {
+   "names": {
+    "en": "tamarind",
+    "hi": "imli",
+    "gu": "આમલી"
+   },
+   "scientific": "Tamarindus indica",
+   "roman": "imli|tamarind|aambli",
+   "native": [
+    "इमली",
+    "આમલી"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts, materials, ornamentals/turf, medicinals & aromatic, forest/wood",
+   "tempOptC": [
+    20.0,
+    35.0
+   ],
+   "tempAbsC": [
+    12.0,
+    45.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    800.0,
+    3000.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    4500.0
+   ],
+   "phOpt": [
+    5.5,
+    6.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    70.0,
+    210.0
+   ]
+  },
+  "sahjan": {
+   "names": {
+    "en": "drumstick (moringa)",
+    "hi": "sahjan",
+    "gu": "સરગવો"
+   },
+   "scientific": "Moringa oleifera",
+   "roman": "sahjan|sahijan|moringa|drumstick|saragva|saragvo|shevga",
+   "native": [
+    "सहजन",
+    "सहिजन",
+    "સરગવો",
+    "સરગવા"
+   ],
+   "lifespan": "perennial",
+   "category": "forage/pasture, fruits & nuts, vegetables, materials, ornamentals/turf, medicinals & aromatic, forest/wood, environmental",
+   "tempOptC": [
+    20.0,
+    35.0
+   ],
+   "tempAbsC": [
+    7.0,
+    48.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    700.0,
+    2200.0
+   ],
+   "rainAbsMm": [
+    400.0,
+    2600.0
+   ],
+   "phOpt": [
+    5.5,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    210.0,
+    330.0
+   ]
+  },
+  "tea": {
+   "names": {
+    "en": "tea",
+    "hi": "chai (bagan)",
+    "gu": "ચા"
+   },
+   "scientific": "Camellia sinensis",
+   "roman": "tea garden|tea plantation|tea bush|chai bagan|chai ki kheti|chai ke paudhe|chai ka bagan",
+   "native": [
+    "चाय बागान",
+    "चाय की खेती",
+    "चाय के पौधे"
+   ],
+   "lifespan": "perennial",
+   "category": "materials, medicinals & aromatic",
+   "tempOptC": [
+    20.0,
+    30.0
+   ],
+   "tempAbsC": [
+    8.0,
+    35.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    1400.0,
+    2000.0
+   ],
+   "rainAbsMm": [
+    1000.0,
+    5000.0
+   ],
+   "phOpt": [
+    4.5,
+    5.5
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    240.0,
+    365.0
+   ]
+  },
+  "coffee": {
+   "names": {
+    "en": "coffee",
+    "hi": "coffee",
+    "gu": "કોફી"
+   },
+   "scientific": "Coffea arabica",
+   "roman": "coffee",
+   "native": [
+    "कॉफी",
+    "कॉफ़ी",
+    "કોફી"
+   ],
+   "lifespan": "perennial",
+   "category": "materials, medicinals & aromatic",
+   "tempOptC": [
+    14.0,
+    28.0
+   ],
+   "tempAbsC": [
+    10.0,
+    34.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1400.0,
+    2300.0
+   ],
+   "rainAbsMm": [
+    750.0,
+    4200.0
+   ],
+   "phOpt": [
+    5.5,
+    7.0
+   ],
+   "soilTexture": [
+    "medium",
+    "organic"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    210.0,
+    330.0
+   ]
+  },
+  "rubber": {
+   "names": {
+    "en": "rubber",
+    "hi": "rubber",
+    "gu": "રબર"
+   },
+   "scientific": "Hevea brasiliensis",
+   "roman": "rubber",
+   "native": [
+    "रबर"
+   ],
+   "lifespan": "perennial",
+   "category": "forage/pasture, fruits & nuts, materials, forest/wood, environmental",
+   "tempOptC": [
+    24.0,
+    33.0
+   ],
+   "tempAbsC": [
+    10.0,
+    45.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    2000.0,
+    4000.0
+   ],
+   "rainAbsMm": [
+    1200.0,
+    6000.0
+   ],
+   "phOpt": [
+    4.5,
+    6.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    365.0,
+    365.0
+   ]
+  },
+  "supari": {
+   "names": {
+    "en": "arecanut",
+    "hi": "supari",
+    "gu": "સોપારી"
+   },
+   "scientific": "Areca catechu",
+   "roman": "supari|areca|arecanut|areca nut",
+   "native": [
+    "सुपारी",
+    "સોપારી"
+   ],
+   "lifespan": "perennial",
+   "category": "fruits & nuts, ornamentals/turf, medicinals & aromatic",
+   "tempOptC": [
+    16.0,
+    33.0
+   ],
+   "tempAbsC": [
+    7.0,
+    39.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1500.0,
+    3000.0
+   ],
+   "rainAbsMm": [
+    750.0,
+    5000.0
+   ],
+   "phOpt": [
+    5.5,
+    6.0
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    240.0,
+    365.0
+   ]
+  },
+  "pudina": {
+   "names": {
+    "en": "mint",
+    "hi": "pudina",
+    "gu": "ફુદીનો"
+   },
+   "scientific": "Mentha arvensis var. piperascens",
+   "roman": "pudina|podina|phudina|mint|mentha",
+   "native": [
+    "पुदीना",
+    "ફુદીનો"
+   ],
+   "lifespan": "annual",
+   "category": "materials",
+   "tempOptC": [
+    10.0,
+    25.0
+   ],
+   "tempAbsC": [
+    3.0,
+    30.0
+   ],
+   "killTempC": -1.0,
+   "rainOptMm": [
+    800.0,
+    1100.0
+   ],
+   "rainAbsMm": [
+    500.0,
+    4300.0
+   ],
+   "phOpt": [
+    5.5,
+    6.4
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    120.0,
+    365.0
+   ]
+  },
+  "aloevera": {
+   "names": {
+    "en": "aloe vera",
+    "hi": "aloe vera",
+    "gu": "કુંવારપાઠું"
+   },
+   "scientific": "Aloe barbadensis",
+   "roman": "aloe vera|aloevera|aloe|ghritkumari|gwarpatha|gwar patha",
+   "native": [
+    "एलोवेरा",
+    "ग्वारपाठा",
+    "કુંવારપાઠું"
+   ],
+   "lifespan": "perennial",
+   "category": "ornamentals/turf, medicinals & aromatic",
+   "tempOptC": [
+    19.0,
+    27.0
+   ],
+   "tempAbsC": [
+    10.0,
+    35.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    1900.0,
+    3000.0
+   ],
+   "rainAbsMm": [
+    700.0,
+    4000.0
+   ],
+   "phOpt": [
+    6.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    180.0,
+    365.0
+   ]
+  },
+  "ashwagandha": {
+   "names": {
+    "en": "ashwagandha",
+    "hi": "ashwagandha",
+    "gu": "અશ્વગંધા"
+   },
+   "scientific": "Withania somnifera",
+   "roman": "ashwagandha|asgandh",
+   "native": [
+    "अश्वगंधा",
+    "અશ્વગંધા"
+   ],
+   "lifespan": "annual",
+   "category": "medicinals & aromatic",
+   "tempOptC": [
+    18.0,
+    32.0
+   ],
+   "tempAbsC": [
+    12.0,
+    40.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    650.0,
+    750.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    800.0
+   ],
+   "phOpt": [
+    7.5,
+    8.0
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    150.0,
+    190.0
+   ]
+  },
+  "stevia": {
+   "names": {
+    "en": "stevia",
+    "hi": "stevia",
+    "gu": "સ્ટીવિયા"
+   },
+   "scientific": "Stevia rebaudiana",
+   "roman": "stevia",
+   "native": [
+    "स्टीविया"
+   ],
+   "lifespan": "annual",
+   "category": "materials, medicinals & aromatic",
+   "tempOptC": [
+    18.0,
+    30.0
+   ],
+   "tempAbsC": [
+    15.0,
+    43.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    1000.0,
+    1400.0
+   ],
+   "rainAbsMm": [
+    500.0,
+    1800.0
+   ],
+   "phOpt": [
+    5.0,
+    6.5
+   ],
+   "soilTexture": [
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    55.0,
+    270.0
+   ]
+  },
+  "lemongrass": {
+   "names": {
+    "en": "lemongrass",
+    "hi": "lemongrass",
+    "gu": "લેમનગ્રાસ"
+   },
+   "scientific": "Cymbopogon flexuosus",
+   "roman": "lemongrass|lemon grass|nimbu ghas",
+   "native": [
+    "लेमनग्रास"
+   ],
+   "lifespan": "perennial",
+   "category": "materials",
+   "tempOptC": [
+    22.0,
+    30.0
+   ],
+   "tempAbsC": [
+    13.0,
+    34.0
+   ],
+   "killTempC": 5.0,
+   "rainOptMm": [
+    1500.0,
+    3000.0
+   ],
+   "rainAbsMm": [
+    700.0,
+    4100.0
+   ],
+   "phOpt": [
+    5.0,
+    5.5
+   ],
+   "soilTexture": [
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    90.0,
+    270.0
+   ]
+  },
+  "vetiver": {
+   "names": {
+    "en": "vetiver",
+    "hi": "khus",
+    "gu": "વાળો"
+   },
+   "scientific": "Vetiveria zizanioides",
+   "roman": "vetiver|khus ghas|khas ghas",
+   "native": [],
+   "lifespan": "perennial",
+   "category": "medicinals & aromatic, cover crop",
+   "tempOptC": [
+    22.0,
+    35.0
+   ],
+   "tempAbsC": [
+    12.0,
+    45.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    500.0,
+    2500.0
+   ],
+   "rainAbsMm": [
+    200.0,
+    5000.0
+   ],
+   "phOpt": [
+    4.5,
+    8.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "poorly (saturated >50% of year), well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    150.0,
+    365.0
+   ]
+  },
+  "rijka": {
+   "names": {
+    "en": "lucerne (alfalfa)",
+    "hi": "rijka",
+    "gu": "રજકો"
+   },
+   "scientific": "Medicago sativa",
+   "roman": "rijka|rajka|lucerne|alfalfa",
+   "native": [
+    "रिजका",
+    "लूसर्न",
+    "રજકો",
+    "રજકા"
+   ],
+   "lifespan": "perennial",
+   "category": "forage/pasture, cover crop",
+   "tempOptC": [
+    21.0,
+    27.0
+   ],
+   "tempAbsC": [
+    5.0,
+    45.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    600.0,
+    1200.0
+   ],
+   "rainAbsMm": [
+    350.0,
+    2700.0
+   ],
+   "phOpt": [
+    6.5,
+    7.5
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    100.0,
+    210.0
+   ]
+  },
+  "berseem": {
+   "names": {
+    "en": "berseem",
+    "hi": "berseem",
+    "gu": "બરસીમ"
+   },
+   "scientific": "Trifolium alexandrinum",
+   "roman": "berseem|barseem|egyptian clover",
+   "native": [
+    "बरसीम",
+    "બરસીમ"
+   ],
+   "lifespan": "annual",
+   "category": "forage/pasture",
+   "tempOptC": [
+    16.0,
+    27.0
+   ],
+   "tempAbsC": [
+    3.0,
+    35.0
+   ],
+   "killTempC": -2.0,
+   "rainOptMm": [
+    450.0,
+    900.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    1700.0
+   ],
+   "phOpt": [
+    6.5,
+    7.0
+   ],
+   "soilTexture": [
+    "heavy",
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    90.0,
+    270.0
+   ]
+  },
+  "napier": {
+   "names": {
+    "en": "napier grass",
+    "hi": "napier",
+    "gu": "નેપિયર"
+   },
+   "scientific": "Pennisetum purpureum",
+   "roman": "napier|hathi ghas|elephant grass",
+   "native": [
+    "नेपियर",
+    "हाथी घास",
+    "નેપિયર"
+   ],
+   "lifespan": "perennial",
+   "category": "forage/pasture, environmental",
+   "tempOptC": [
+    21.0,
+    40.0
+   ],
+   "tempAbsC": [
+    15.0,
+    45.0
+   ],
+   "killTempC": 0.0,
+   "rainOptMm": [
+    1500.0,
+    2500.0
+   ],
+   "rainAbsMm": [
+    850.0,
+    4000.0
+   ],
+   "phOpt": [
+    5.0,
+    6.5
+   ],
+   "soilTexture": [
+    "medium"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    120.0,
+    210.0
+   ]
+  },
+  "taramira": {
+   "names": {
+    "en": "taramira (rocket)",
+    "hi": "taramira",
+    "gu": "તારામીરા"
+   },
+   "scientific": "Eruca sativa",
+   "roman": "taramira|tara mira|rocket salad",
+   "native": [
+    "तारामीरा"
+   ],
+   "lifespan": "annual",
+   "category": "medicinals & aromatic",
+   "tempOptC": [
+    15.0,
+    25.0
+   ],
+   "tempAbsC": [
+    8.0,
+    29.0
+   ],
+   "killTempC": null,
+   "rainOptMm": [
+    500.0,
+    900.0
+   ],
+   "rainAbsMm": [
+    300.0,
+    1100.0
+   ],
+   "phOpt": [
+    7.0,
+    8.0
+   ],
+   "soilTexture": [
+    "medium",
+    "light"
+   ],
+   "soilDrainage": "well (dry spells)",
+   "salinity": "low (<4 dS/m)",
+   "cycleDays": [
+    70.0,
+    150.0
+   ]
+  }
+ }
+}

@@ -48,7 +48,9 @@ add({ intent: 'event' }, 'hi-IN',
 // helplines
 add({ intent: 'handoff' }, 'hi-IN',
   'keetnashak kaun sa daalu', 'kaun si dawai daalu', 'urea kab dalna hai', 'mandi mein moongfali ka bhav', 'pm kisan ka paisa kab aayega', 'fasal beema ka claim',
-  'which spray is best for whitefly', 'कौन सा कीटनाशक डालें', 'यूरिया कितना डालें', 'પાક વીમો કેવી રીતે મળે', 'ખાતર કેટલું નાખું', 'kapas kab boun', 'soyabean ki buvai kab karu');
+  'which spray is best for whitefly', 'कौन सा कीटनाशक डालें', 'यूरिया कितना डालें', 'પાક વીમો કેવી રીતે મળે', 'ખાતર કેટલું નાખું');
+// Sowing another crop: answered from its climate needs (FAO ECOCROP + IMD district normals).
+add({ intent: 'crop_info' }, 'hi-IN', 'kapas kab boun', 'soyabean ki buvai kab karu');
 // small talk
 add({ intent: 'greet' }, 'hi-IN', 'namaste ji', 'ram ram bhai', 'hello hello', 'जय राम जी की');
 add({ intent: 'about' }, 'hi-IN', 'aap kaun bol rahe ho', 'ye megh sabha kya cheez hai', 'what is meghnaad', 'आप क्या करते हो', 'તમે શું કરો છો?');

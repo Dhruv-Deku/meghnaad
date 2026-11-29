@@ -32,6 +32,8 @@ import { imdAt } from './reports.js';
 import { findVillageInText } from './villages.js';
 import { searchAll } from './villages-india.js';
 import { CROPS, soilAt, era5 } from '../agents/context.js';
+import { SEEDS, seedIn } from './seeds.js';
+import { seedAnswer, seedName, seedSuggest } from './seedsay.js';
 import { usualOnset } from '../agents/physics.js';
 import { readsNatively, canTranslate, toEnglish, fromEnglish } from './lang.js';
 
@@ -55,7 +57,7 @@ const R = {
   greet: rule('namaste|namaskar|namaskaar|hello|hii|hey|ram ram|jai ram ji ki|jai shri krishna|jai shree krishna|jai shri ram|kem cho|salaam|salam|sat sri akal|pranam|good morning|good evening|jai mataji',
     ['हेलो', 'हैलो', 'नमस्ते', 'नमस्कार', 'राम राम', 'जय राम', 'प्रणाम', 'जय श्री कृष्ण', 'नमस्ते', 'નમસ્તે', 'કેમ છો', 'જય શ્રી કૃષ્ણ', 'રામ રામ', 'જય માતાજી']),
   yes: rule('haan|han|haa|ha|hanji|haanji|haan ji|ji|ji haan|bilkul|yes|ek sawaal|ek aur sawaal|sawaal hai|kuch poochna|poochna hai|ek baat|ek vaat|ek prashn',
-    ['हाँ', 'हां', 'जी', 'बिल्कुल', 'सवाल है', 'पूछना है', 'હા', 'હાં', 'સવાલ છે', 'પૂછવું છે']),
+    ['हाँ', 'हां', 'जी(?=\\s|$|[?,.!])', 'बिल्कुल', 'सवाल है', 'पूछना है', 'હા', 'હાં', 'સવાલ છે', 'પૂછવું છે']),
   question: rule('kya|kyaa|kab|kaise|kaisa|kaisi|kitna|kitni|kitne|kaun|kaunsi|konsi|should|when|will|can|shall|what|how|is|are|batao|bataiye|bata do|bataao|bolo|kaho|kahejo|tell me|karun|karoon|karu|doon|dun|boun|bou|boon|boyun|kyare|shu|su|kem|kevu|kevo|aavshe|thashe|padshe|hogi|hoga|aayegi|aaegi|aayega|padegi|rahegi|rahega',
     ['क्या', 'कब', 'कैसे', 'कैसा', 'कैसी', 'कितन', 'कौन', 'करूँ', 'करूं', 'बोऊ', 'होगी', 'होगा', 'आएगी', 'पड़ेगी', 'रहेगी', 'रहेगा', 'શું', 'ક્યારે', 'કેમ', 'કેવું', 'કેવો', 'આવશે', 'પડશે', 'કરું', 'વાવું', 'રહેશે']),
   howMuch: rule('kitni|kitna|kitne|how much|ketlo|ketla|ketli|total|kul', ['कितनी', 'कितना', 'कितने', 'કેટલો', 'કેટલા', 'કેટલી']),
@@ -125,7 +127,7 @@ const HANDOFF = {
 
 const ACTIONS = {
   sow: rule('bo|boun|bou|boon|boyun|boyein|boye|boyen|bona|boni|bone|buvai|buwai|buai|buaai|bovni|boai|bowai|bijai|ropai|kheti shuru|(?:moongfali|mungfali|magfali|jeera|jira|jiru|gehun|ghau|beej|bij|fasal) (?:\\w+ )?laga\\w*|sow|sowing|planting|plant it|plant (?:the |my |some )?(?:groundnut|peanut|cumin|wheat|crop|seeds?)|vavvani|vavvanu|vavva|vavay|vavaay|vav|vavu|vavvu|vavi|vavvi|vavani|vavvanu|vavni|vavetar|vaavni|vaavu',
-    ['बोऊ', 'बोऊँ', 'बोऊं', 'बोना', 'बोने', 'बोनी', 'बोया', 'बो दू', 'बो दूँ', 'बो दें', 'बो सकत', 'बुवाई', 'बुआई', 'વાવ(?!ાઝ)']),
+    ['बोऊ', 'बोऊँ', 'बोऊं', 'बोएं', 'बोएँ', 'बोयें', 'बोये', 'बोना', 'बोने', 'बोनी', 'बोया', 'बो दू', 'बो दूँ', 'बो दें', 'बो सकत', 'बुवाई', 'बुआई', 'વાવ(?!ાઝ)']),
   irrigate: rule('sinchai|sinchaai|sichai|piyat|irrigat\\w*|(?:paani|pani) (?:\\w+ ){0,3}(?:doon|du|dun|dene|dein|diya|dena|de du|de doon|lagaun|lagau|chhodun|chhodu|chodu|chhod du|chhodna|aapu|apu|aapvu|pilau|pilaun|pavu)|water the|water my|water it|need to water',
     ['सिंचाई', 'पानी (?:\\S+ )?(?:दूँ|दूं|दे|लगा|लगाऊ|छोड़)', 'પિયત', 'પાણી આપ', 'પાણી પાવ']),
   spray: rule('chhidkav|chidkav|chhidkaw|chhidkao|spray|spraying|chhantkav|chhatkav|chhantkaav|chhantu|chhantvu|(?:dawa|dava) (?:daal\\w*|dal\\w*|chhid\\w*|maar\\w*|chhant\\w*|nakh\\w*)',
@@ -147,6 +149,44 @@ const OTHER_CROP_NAME = (t, raw) => {
   const m = t.match(OTHER_CROPS.roman) ?? raw.match(OTHER_CROPS.native);
   return m ? m[0].trim().replace(/^[\s,.;:!?।"'(]+/u, '') : null;
 };
+// What a crop question asks: days to harvest, water, temperature, soil, when to sow, or just "tell me about it".
+const SEED_Q = {
+  duration: rule('kitne din|kitne mahine|kitna samay|kitne samay|kitna time|kab tak tayyar|kab tak taiyar|tayyar hone|taiyar hone|tayyar hoti|taiyar hoti|tayyar hota|taiyar hota|tayyar hogi|taiyar hogi|pakne|pakegi|pakti|pakta|how long|how many days|days to|ketla divas|ketla mahina|duration',
+    ['कितने दिन', 'कितने महीने', 'कितना समय', 'तैयार हो', 'पकने', 'पकती', 'કેટલા દિવસ', 'કેટલા મહિના', 'તૈયાર થ']),
+  water: rule('kitna paani|kitna pani|kitni baarish|kitni barish|kitni sinchai|kitne paani|paani kitna|pani kitna|paani chahiye|pani chahiye|how much water|water need\\w*|how much rain|ketlu pani|ketlo varsad',
+    ['कितना पानी', 'कितनी बारिश', 'कितनी सिंचाई', 'पानी चाहिए', 'કેટલું પાણી', 'કેટલો વરસાદ']),
+  temperature: rule('kitni garmi|kitni thand|kitni sardi|kitna tapman|taapmaan|tapmaan|tapman|temperature|garmi sah\\w*|thand sah\\w*|sardi sah\\w*|garmi mein|thand mein|sardi mein|how hot|how cold|ketli garmi|ketli thandi',
+    ['कितनी गर्मी', 'कितनी ठंड', 'तापमान', 'गर्मी सह', 'ठंड सह', 'કેટલી ગરમી', 'કેટલી ઠંડી', 'તાપમાન']),
+  soil: rule('kaunsi mitti|konsi mitti|kaun si mitti|kon si mitti|kis mitti|kaisi mitti|mitti kaisi|which soil|what soil|soil type|type of soil|kevi jamin|kai jamin|kevi mati|kayi jamin',
+    ['कौनसी मिट्टी', 'कौन सी मिट्टी', 'किस मिट्टी', 'कैसी मिट्टी', 'કેવી જમીન', 'કઈ જમીન']),
+  when: rule('kab|kis mahine|kaunse mahine|konse mahine|kaun se mahine|which month|when|kyare|kis season|kis mausam|kaunsa mausam|sahi samay|sahi time|best time|right time|ka samay|ka time|samay kya|time kya',
+    ['कब', 'किस महीने', 'कौनसे महीने', 'सही समय', 'का समय', 'ક્યારે', 'કયા મહિને', 'સાચો સમય', 'નો સમય']),
+  general: rule('jankari|jaankari|batao|bataiye|bataye|bata do|info|information|about|ke baare|ke bare|vishe|mahiti|maahiti|guide|kaise ugaye|kaise ugaen|kheti kaise|ki kheti',
+    ['जानकारी', 'बताओ', 'बताइए', 'के बारे', 'की खेती', 'માહિતી', 'વિશે', 'ની ખેતી']),
+};
+const SEEDS_HAS = (key) => Boolean(SEEDS[key]);
+// "Kaunsi fasal lagaun?", "garmi mein kaunsi sabzi?", "which crop in December?": crops that suit the month here.
+const SUGGEST = rule('kaunsi fasal|kaun si fasal|konsi fasal|kon si fasal|kaunsa fasal|kaunsi kheti|konsi kheti|kaunsi sabzi|kaun si sabzi|konsi sabzi|kon si sabzi|kaunsi sabji|konsi sabji|kaunsa phal|kaun sa phal|kaunse beej|kaun se beej|which crops?|what crops?|which vegetables?|what vegetables?|which fruits?|what to (?:sow|grow|plant)|what (?:should|can) i (?:sow|grow|plant)|kayo pak|kai fasal|kayu shaak|kai shakbhaji',
+  ['कौन सी फसल', 'कौनसी फसल', 'कौन सी सब्जी', 'कौनसी सब्जी', 'कौन सा फल', 'कौन से बीज', 'કયો પાક', 'કઈ ફસલ', 'કયું શાક', 'કઈ શાકભાજી']);
+const MONTH_WORDS = [
+  ['january|jan|janvari|janwari', 'जनवरी|જાન્યુઆરી'], ['february|feb|farvari|farwari', 'फरवरी|ફેબ્રુઆરી'], ['march|march mahine', 'मार्च|માર્ચ'],
+  ['april|aprail', 'अप्रैल|એપ્રિલ'], ['mai mahine|may mahine|in may', 'मई|મે મહિન'], ['june|joon', 'जून|જૂન'], ['july|julai', 'जुलाई|જુલાઈ'],
+  ['august|agast', 'अगस्त|ઓગસ્ટ'], ['september|sitambar', 'सितंबर|सितम्बर|સપ્ટેમ્બર'], ['october|oct|aktubar', 'अक्टूबर|ઓક્ટોબર'],
+  ['november|nov|navambar', 'नवंबर|नवम्बर|નવેમ્બર'], ['december|dec|disambar', 'दिसंबर|दिसम्बर|ડિસેમ્બર'],
+].map(([r, n]) => rule(r, n.split('|')));
+// A season word picks its first sowing month: summer March, monsoon June, winter October.
+const SEASON_WORDS = [[2, rule('garmi|summer|unala|unalo|zaid|jayad', ['गर्मी', 'जायद', 'ઉનાળ'])], [5, rule('monsoon|baarish ke mausam|barsaat|kharif|chomasu|chomasa', ['मानसून', 'खरीफ', 'બરસાત', 'ચોમાસ', 'ખરીફ'])],
+  [9, rule('sardi|thand ke mausam|winter|rabi|shiyala|shiyalo', ['सर्दी', 'रबी', 'શિયાળ', 'રવી'])]];
+const monthAsked = (t, raw) => {
+  const m = MONTH_WORDS.findIndex((r) => hit(r, t, raw));
+  return m >= 0 ? m : SEASON_WORDS.find(([, r]) => hit(r, t, raw))?.[0] ?? null;
+};
+const groupAsked = (t, raw) => (/\b(sabzi|sabji|sabziyan|vegetables?|shaak|shak|shakbhaji)\b/.test(t) || /सब्ज|શાક/u.test(raw) ? 'veg'
+  : /\b(phal|fal|fruits?|bagicha|bageecha|orchard)\b/.test(t) || /(?:^|\s)फल|ફળ|બગીચ/u.test(raw) ? 'fruit' : 'field');
+const seedQuestion = (t, raw) => Object.entries(SEED_Q).find(([, r]) => hit(r, t, raw))?.[0] ?? null;
+// Actions we don't advise on for crops beyond the three (sowing is answered from the crop's climate).
+const careAction = (t, raw) => ['irrigate', 'spray', 'harvest'].some((k) => hit(ACTIONS[k], t, raw));
+
 // A sentence that says something did not happen ("ole to nahi gire", "koi keeda nahi laga").
 const NEGATED = /\b(nahi|nahin|nai|not|no|nathi|koi nahi|never)\b/;
 const NEGATED_NATIVE = /(?:^|\s)(नहीं|नही|ना|નથી|ના|ન)(?=\s|$|[?,.!])/u;
@@ -274,6 +314,8 @@ export function salvage(text) {
   const t = spellFix(normalise(raw));
   const crop = cropIn(t, raw);
   if (crop) return { intent: 'decision', crop, question: null, salvaged: true };
+  const seed = seedIn(t, raw);
+  if (seed) return { intent: 'crop_info', subtype: seedQuestion(t, raw) ?? 'general', crop: seed, salvaged: true };
   if (hit(R.rainWord, t, raw)) return { intent: 'forecast', subtype: 'rain', when: 'week', salvaged: true };
   if (hit(R.weather, t, raw)) return { intent: 'forecast', subtype: 'general', when: 'today', salvaged: true };
   if (/\b(khet|kheti|fasal|mitti|beej|bij|paudh\w*|crop|farm|field|seed|khetar|pak)\b/.test(t)) return { intent: 'handoff', subtype: 'farm', salvaged: true };
@@ -366,11 +408,30 @@ function classifyText(text, raw, ctx) {
     if (hit(r, t, raw)) return { intent: 'handoff', subtype, sure: true };
   }
   if (hit(HANDOFF.chemicalWord, t, raw) && !hit(ACTIONS.spray, t, raw)) return { intent: 'handoff', subtype: 'chemical', sure: true };
+  // A crop question ("bhindi kab boyen?", "tamatar kitne din mein tayyar?", "kapas ke liye kaunsi mitti?"): answered
+  // from the crop's needs and the district's climate. Sowing groundnut, cumin or wheat stays with the Megh Sabha.
+  if (hit(SUGGEST, t, raw) && !(rainSaid && isPast) && !careAction(t, raw)) {
+    return { intent: 'crop_info', subtype: 'suggest', group: groupAsked(t, raw), month: monthAsked(t, raw), sure: true };
+  }
+  const seed = rainSaid && isPast ? null : seedIn(t, raw);
+  if (seed) {
+    const q = seedQuestion(t, raw);
+    const sowAsk = hit(ACTIONS.sow, t, raw) || /\b(lagau|lagaun|lagaoon|lagaye|lagayen|lagaen|laga du|laga doon|lagana|ugaun|ugau|ugana|ugaye|ropun|ropu)\b/.test(t);
+    const aboutWeather = weather && (isFuture || isQuestion) && !['duration', 'temperature', 'water', 'soil'].includes(q);
+    // "kal bhindi bo du, baarish to nahi hogi?": what they need is tomorrow's rain.
+    if (aboutWeather && !CROPS[seed]) return { intent: 'forecast', subtype: 'rain', when: whenIn(t, raw, false) ?? 'tomorrow', sure: true };
+    if (CROPS[seed]) {
+      if (q && q !== 'when' && !action0 && !aboutWeather) return { intent: 'crop_info', subtype: q, crop: seed, sure: true };
+    } else if (!careAction(t, raw) && !aboutWeather) {
+      if (q && !(q === 'general' && sowAsk)) return { intent: 'crop_info', subtype: q, crop: seed, sure: true };
+      if (sowAsk) return { intent: 'crop_info', subtype: 'now', crop: seed, sure: true };
+    }
+  }
   const action = Object.entries(ACTIONS).find(([, r]) => hit(r, t, raw))?.[0];
   if (action) {
     const crop = cropIn(t, raw);
-    const other = crop ? null : OTHER_CROP_NAME(t, raw);
-    if (other) return { intent: 'handoff', subtype: 'crop', otherCrop: other, question: action, sure: true };
+    const other = crop ? null : OTHER_CROP_NAME(t, raw) ?? (seed && !CROPS[seed] ? seed : null);
+    if (other) return { intent: 'handoff', subtype: 'crop', otherCrop: other, question: action, ...(seed && !CROPS[seed] ? { seed } : {}), sure: true };
     // "do ghante baarish hui, ab moongfali boun?": take the rain report first, then the Sabha answers this.
     if (rainSaid && isPast) return { intent: 'rain_report', crop, question: action, sure: true };
     return { intent: 'decision', crop, question: action, sure: true };
@@ -424,6 +485,12 @@ function classifyText(text, raw, ctx) {
       return { intent, subtype: sub ?? (ctx.subtype === 'onset' ? 'rain' : ctx.subtype) ?? 'rain', when: when ?? ctx.when ?? (past ? 'yesterday' : 'tomorrow'), followUp: true, sure: true };
     }
     if (ctx.intent === 'decision' && crop) return { intent: 'decision', crop, question: ctx.question ?? null, sure: true };
+    // "aur tamatar?" after a crop answer; "kitne din?" about the crop just discussed.
+    const seed = seedIn(t, raw), q = seedQuestion(t, raw);
+    if (ctx.intent === 'crop_info' && seed && !q) return { intent: 'crop_info', subtype: ctx.subtype ?? 'general', crop: seed, followUp: true, sure: true };
+    if ((ctx.intent === 'crop_info' || ctx.intent === 'decision') && ctx.crop && !seed && q && q !== 'when' && SEEDS_HAS(ctx.crop)) {
+      return { intent: 'crop_info', subtype: q, crop: ctx.crop, followUp: true, sure: true };
+    }
   }
 
   if (hit(R.about, t, raw)) return { intent: 'about', sure: true };
@@ -433,6 +500,9 @@ function classifyText(text, raw, ctx) {
   if (words.length <= 8 && /\b(baad mein baat|phir baat kar\w*|phir milte|phir milenge|alvida|bye|talk later|aavjo|aavajo)\b/.test(t)) return { intent: 'done', sure: true };
   if (words.length <= 5 && hit(R.greet, t, raw)) return { intent: 'greet', sure: true };
   if (words.length <= 5 && hit(R.yes, t, raw)) return { intent: 'prompt', sure: true };
+  // Just a crop's name ("bhindi?", "tamatar ki kheti"): a short overview of it.
+  const named = seedIn(t, raw);
+  if (named && !CROPS[named]) return { intent: 'crop_info', subtype: 'general', crop: named, sure: false };
   if (OTHER_CROP_NAME(t, raw)) return { intent: 'handoff', subtype: 'crop', otherCrop: OTHER_CROP_NAME(t, raw), sure: false };
   if (hit(R.offTopic, t, raw)) return { intent: 'off_topic', sure: true };
   return { intent: 'unknown', sure: false };
@@ -465,6 +535,7 @@ const SAY = {
     money: (n) => `${n}, bhav, paise aur yojana ki jaankari mere paas nahi hai. Kisan Call Centre ${KCC} par poochiye.`,
     insurance: (n) => `${n}, fasal bima ke liye ${PMFBY} par call kijiye. Ole ya baadh se nuksaan ho to suchna 72 ghante ke andar deni hoti hai.`,
     crop: (n, c) => `${n}, abhi main moongfali, jeera aur gehun ki salah deta hoon, ${c} ki nahi. ${cap(c)} ke liye Kisan Call Centre ${KCC} par poochiye. Baarish aur mausam ka haal main bata sakta hoon.`,
+    cropKnown: (n, c) => `${n}, ${c} mein sinchai, dawa ya katai ki salah main abhi nahi deta; uske liye Kisan Call Centre ${KCC} par poochiye. ${cap(c)} kab boyen, kitne din mein tayyar hoti hai aur kaisi mitti chahiye, yeh main bata sakta hoon.`,
     unknown: (n) => `${n}, yeh main theek se samajh nahi paaya. Main baarish, mausam aur buvai mein madad karta hoon, jaise: kal baarish hogi? ya moongfali boun? Kheti ke doosre sawaal ke liye Kisan Call Centre ${KCC} par muft poochiye.`,
     farm: (n) => `${n}, iska pakka jawab mere paas nahi hai. Kisan Call Centre ${KCC} par muft poochiye, subah 6 se raat 10 baje tak. Aapka sawaal maine likh liya hai.`,
     about: (n) => `${n}, main MEGHNAAD hoon, baarish aur buvai ka saathi. Aap baarish ki khabar dijiye, ya poochiye: kab boun, sinchai karun, kal baarish hogi? Megh Sabha mere chaar salahkaar hain: satellite, mausam ka hisaab, aas-paas ke kisan aur purani kahavatein. Chaaron ki baat sunkar main batata hoon: abhi bo do, ya ruko.`,
@@ -515,6 +586,7 @@ const SAY = {
     money: (n) => `${n}, I don't have prices, loans or scheme details. Ask the Kisan Call Centre on ${KCC}.`,
     insurance: (n) => `${n}, for crop insurance call ${PMFBY}. Losses from hail or flooding must be reported within 72 hours.`,
     crop: (n, c) => `${n}, I advise on groundnut, cumin and wheat for now, not ${c}. For ${c}, ask the Kisan Call Centre on ${KCC}. I can still tell you about rain and weather.`,
+    cropKnown: (n, c) => `${n}, I don't advise on watering, spraying or harvesting ${c} yet; for that, ask the Kisan Call Centre on ${KCC}. I can tell you when to sow ${c}, how long it takes and what soil it needs.`,
     unknown: (n) => `${n}, I didn't quite understand that. I help with rain, weather and sowing, for example: will it rain tomorrow? or should I sow groundnut? For other farming questions, call the Kisan Call Centre on ${KCC}, free.`,
     farm: (n) => `${n}, I don't have a sure answer to that. Ask the Kisan Call Centre on ${KCC}, free, 6 am to 10 pm. I have written down your question.`,
     about: (n) => `${n}, I am MEGHNAAD, your rain and sowing helper. Tell me about the rain, or ask: when should I sow, should I irrigate, will it rain tomorrow? The Megh Sabha is my council of four advisers: the satellite, the weather maths, the farmers nearby and the old sayings. I listen to all four and tell you: sow now, or wait.`,
@@ -565,6 +637,7 @@ const SAY = {
     money: (n) => `${n}, ભાવ, પૈસા કે યોજનાની માહિતી મારી પાસે નથી. કિસાન કૉલ સેન્ટર ${KCC} પર પૂછો.`,
     insurance: (n) => `${n}, પાક વીમા માટે ${PMFBY} પર ફોન કરો. કરા કે પૂરથી નુકસાન થાય તો 72 કલાકમાં જાણ કરવી પડે.`,
     crop: (n, c) => `${n}, હમણાં હું મગફળી, જીરું અને ઘઉંની સલાહ આપું છું, ${c}ની નહીં. ${c} માટે કિસાન કૉલ સેન્ટર ${KCC} પર પૂછો. વરસાદ અને હવામાનની વાત હું કહી શકું.`,
+    cropKnown: (n, c) => `${n}, ${c}ના પિયત, દવા કે કાપણીની સલાહ હું હમણાં નથી આપતો; એ માટે કિસાન કૉલ સેન્ટર ${KCC} પર પૂછો. ${c} ક્યારે વાવવું, કેટલા દિવસમાં તૈયાર થાય અને કેવી જમીન જોઈએ, એ હું કહી શકું.`,
     unknown: (n) => `${n}, એ હું બરાબર સમજ્યો નહીં. હું વરસાદ, હવામાન અને વાવણીમાં મદદ કરું છું, જેમ કે: કાલે વરસાદ આવશે? કે મગફળી વાવું? ખેતીના બીજા સવાલ માટે કિસાન કૉલ સેન્ટર ${KCC} પર મફત પૂછો.`,
     farm: (n) => `${n}, એનો પાક્કો જવાબ મારી પાસે નથી. કિસાન કૉલ સેન્ટર ${KCC} પર મફત પૂછો, સવારે 6 થી રાત્રે 10 સુધી. તમારો સવાલ મેં લખી લીધો છે.`,
     about: (n) => `${n}, હું મેઘનાદ છું, વરસાદ અને વાવણીનો સાથી. વરસાદની વાત કહો, કે પૂછો: ક્યારે વાવું, પિયત કરું, કાલે વરસાદ આવશે? મેઘ સભા મારા ચાર સલાહકાર છે: ઉપગ્રહ, હવામાનનો હિસાબ, આજુબાજુના ખેડૂતો અને જૂની કહેવતો. ચારેયની વાત સાંભળીને હું કહું છું: હમણાં વાવો, કે રાહ જુઓ.`,
@@ -838,9 +911,15 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
         : ['Kisan Call Centre, Ministry of Agriculture (mkisan.gov.in)'];
     } else if (cls.intent === 'handoff' || cls.intent === 'unknown') {
       const sub = cls.subtype ?? 'unknown';
-      speech = sub === 'crop' ? L.crop(n, cls.otherCrop) : (L[sub] ?? L.unknown)(n);
+      speech = sub === 'crop' ? (cls.seed ? L.cropKnown(n, seedName(cls.seed, langOf(tl))) : L.crop(n, cls.otherCrop)) : (L[sub] ?? L.unknown)(n);
       sources = ['Kisan Call Centre, Ministry of Agriculture (mkisan.gov.in)'];
       cls = { ...cls, intent: 'handoff', subtype: sub };
+    } else if (cls.intent === 'crop_info') {
+      const where = atHome ? { ...home, district: f.district } : place;
+      const a = cls.subtype === 'suggest' ? seedSuggest({ place: where, date: day, month: cls.month, group: cls.group, lang: langOf(tl), n })
+        : seedAnswer({ key: cls.crop, subtype: cls.subtype, place: where, date: day, lang: langOf(tl), n });
+      if (a) ({ text: speech, sources } = a);
+      else speech = L.farm(n);
     } else if (cls.intent === 'forecast') {
       ({ text: speech, sources } = await weather({ cls, place, date: day, live, L, n, district: f.district }));
     } else if (cls.intent === 'past_rain') {
@@ -857,6 +936,7 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
   if (speech && foreign) speech = await fromEnglish(speech, callLang);
   const out = { intent: cls.intent, ...(cls.subtype ? { subtype: cls.subtype } : {}),
     ...(cls.intent === 'decision' || cls.question !== undefined ? { crop: cls.crop ?? null, question: cls.question ?? null } : {}),
+    ...(cls.intent === 'crop_info' ? { crop: cls.crop } : {}),
     ...(atHome ? {} : { place: place.village }),
     ...(foreign ? { understood: text } : {}),
     speech: speech ? { text: speech, lang: callLang } : null, sources, via, context: next };

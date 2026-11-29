@@ -1,6 +1,38 @@
 // How well each part of MEGHNAAD works, measured, for an "Is it accurate?" screen and the deck.
 // Every number comes from a script you can re-run: benchmark-stt.py, check-satellite.py, backtest.py, backtest-soil.py.
 import { cache } from './data.js';
+import { SEEDS, climateFor, suitability } from './seeds.js';
+
+// The 15 crops India's Arthapedia names as kharif or rabi, in 20 farm districts across the country: does the
+// EcoCrop temperature model rate their official sowing months (June-July; October-November) suitable?
+let seedMemo;
+function seedCheck() {
+  if (seedMemo) return seedMemo;
+  const KHARIF = ['rice', 'maize', 'jowar', 'bajra', 'ragi', 'tur', 'soybean', 'groundnut', 'cotton'];
+  const RABI = ['wheat', 'barley', 'oats', 'chana', 'alsi', 'mustard'];
+  const D = ['Ludhiana', 'Karnal', 'Meerut', 'Varanasi', 'Patna', 'Indore', 'Jaipur', 'Amreli', 'Nashik', 'Guntur', 'Raichur', 'Thanjavur',
+    'Cuttack', 'Akola', 'Bikaner', 'Hisar', 'Kota', 'Sangli', 'Belagavi', 'Nadia'];
+  let ok = 0, all = 0, offFlagged = 0;
+  const misses = [];
+  for (const key of [...KHARIF, ...RABI]) for (const d of D) {
+    const clim = climateFor({ district: d });
+    if (clim?.district !== d) continue;
+    const s = suitability(key, clim);
+    const kharif = KHARIF.includes(key);
+    all += 1;
+    if (Math.max(...(kharif ? [5, 6] : [9, 10]).map((m) => s.irrigated[m])) >= 0.4) ok += 1;
+    else misses.push(`${key} in ${d}`);
+    if (s.irrigated[kharif ? 11 : 4] < 0.4) offFlagged += 1;   // kharif sown in December, rabi in May
+  }
+  seedMemo = {
+    source: 'FAO ECOCROP crop needs + IMD district normals 1991-2020; seasons from Arthapedia (Indian Economic Service)',
+    crops: Object.keys(SEEDS).length,
+    officialMonthSuitablePct: Math.round((ok / all) * 1000) / 10, pairs: all, misses,
+    wrongSeasonFlaggedPct: Math.round((offFlagged / all) * 1000) / 10,
+    note: 'Temperature alone often allows the wrong season in warm districts, so answers also say a crop\'s official kharif or rabi season. Seed rate, spacing and varieties are not in the pack: those questions go to the Kisan Call Centre.',
+  };
+  return seedMemo;
+}
 
 export function accuracy() {
   const stt = cache('stt-benchmark.json');
@@ -8,6 +40,7 @@ export function accuracy() {
   const bt = cache('backtest.json');
   const soil = cache('backtest-soil.json');
   return {
+    crops: seedCheck(),
     speech: stt && {
       source: stt.source, model: stt.model, date: stt.date, audioMinutes: stt.audioMinutes,
       note: 'Clean read-aloud sentences; a noisy phone call from a field will do worse.',

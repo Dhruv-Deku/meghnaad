@@ -248,3 +248,15 @@ We backtested the advice against IMD rain-gauge data (scripts in `server/scripts
   2015 groundnut answer. The Sabha now has 25 s and the report 15 s. Bundled answers only stand in for the
   question and day they were recorded for.
 - **Known glitch:** "Type the answer instead" sometimes needs two clicks.
+
+## v3.5: crop knowledge for 121 crops (29 Nov)
+
+- **New `/api/ask` intent `crop_info`** with `speech` (spoken like any answer; no frontend change needed) and `crop`
+  (a key of `server/data/seeds.json`). `subtype` is `when`, `now`, `duration`, `temperature`, `water`, `soil`,
+  `general` or `suggest` ("kaunsi fasal / sabzi / phal?": the crops that suit the month in the farmer's district).
+  Examples: "bhindi kab boyen?", "tamatar kitne din mein tayyar?", "kapas ke liye kaunsi mitti?", "garmi mein kaunsi
+  sabzi lagayen?".
+- Sowing groundnut, cumin or wheat still runs the Megh Sabha (`decision`). Watering, spraying or harvesting another
+  crop, seed rate, spacing, varieties and doses go to the Kisan Call Centre (`handoff`).
+- **`GET /api/accuracy`** has a new `crops` block: the model rates India's official sowing month suitable for 95.4% of
+  285 crop-district pairs.

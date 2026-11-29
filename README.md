@@ -79,6 +79,15 @@ The frontend lives in `web/` (React + Vite). Data scripts in `server/scripts/` r
 file from the original public sources; `backtest.py`, `backtest-soil.py`, `check-satellite.py` and
 `benchmark-stt.py` reproduce the accuracy numbers.
 
+**Crop knowledge (121 crops).** Ask about any common Indian crop in Hindi, Gujarati, English or any of the 23
+languages: when to sow it, whether to sow it now, days to harvest, temperature, rain and soil, or "which crop /
+vegetable / fruit suits this month here?". Crop needs come from FAO ECOCROP (`server/data/seeds.json`, rebuilt by
+`server/scripts/build-seeds.py`); the EcoCrop model sets them against the farmer's district's IMD 1991-2020 rain and
+temperature normals (`server/lib/seeds.js`). Kharif and rabi seasons are India's official ones (Arthapedia). The
+model rates the official sowing month suitable for 272 of 285 crop-district pairs (95.4%); temperature alone flags
+the wrong season in only 41.8%, which is why answers also name the season. Seed rate, spacing and varieties differ
+by state and variety and are not in the pack: those still go to the Kisan Call Centre.
+
 `server/scripts/stress/` tests the understanding at scale: 54,954 generated farmer sentences (Hinglish, Hindi
 and Gujarati script, Roman Gujarati, English; openers, endings, spellings), three hand-written held-out sets
 (324 sentences; the last scored 79.8% before any fix, 100% after), 110,000 full answers, 30,922 rain reports,
