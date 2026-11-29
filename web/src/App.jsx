@@ -92,9 +92,8 @@ const DOCK = [
   },
 ];
 
-// Room the floating panels take over the map, so a flyTo centres in what stays visible.
-// Room the overlays take over the map, so a flyTo centres in what stays visible.
-const padFor = (phone, sabha) => ({ left: phone ? 520 : 80, right: sabha ? 420 : 80, top: 110, bottom: 140 });
+// The map has its own column; a little room keeps a flyTo clear of the legend and the report strip.
+const MAP_PADDING = { left: 40, right: 40, top: 96, bottom: 80 };
 
 /** A boolean kept in localStorage, so the console remembers what you chose to hide. */
 function usePersistentFlag(key, initial) {
@@ -419,7 +418,6 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [showPhone, setShowPhone] = usePersistentFlag('meghnaad-show-phone', true);
   const [showSabha, setShowSabha] = usePersistentFlag('meghnaad-show-sabha', true);
-  const mapPadding = padFor(showPhone, showSabha);
 
   // Golden path B: "Kal jeera boun?" on the live scenario. No call: Ramesh asks, the Sabha answers.
   const startJeeraDemo = () => {
@@ -541,10 +539,8 @@ export default function App() {
       <header className="topbar" ref={headerRef}>
         <span className="read-progress" ref={progressRef} aria-hidden="true" />
         <a className="brand" href="#/" aria-label="MEGHNAAD, story page">
-          <svg className="brand-mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
-            <path d="M16 3c5.5 7.2 9 12.3 9 16.5a9 9 0 0 1-18 0C7 15.3 10.5 10.2 16 3Z" fill="currentColor" />
-          </svg>
           <span className="wordmark">MEGHNAAD</span>
+          <span className="wordmark-hi" lang="hi">मेघनाद</span>
         </a>
         <nav className="nav" aria-label="Pages">
           {ROUTES.map((r) => (
@@ -592,16 +588,36 @@ export default function App() {
         {shown === '/evidence' && <Evidence onDemo={startDemo} />}
         {shown === '/proof' && <Proof />}
         {shown === '/console' && (
-          <section className={`c4${showPhone ? '' : ' phone-off'}${showSabha ? '' : ' sabha-off'}`} aria-labelledby="app-title">
+          <section className={`desk${showPhone ? '' : ' phone-off'}${showSabha ? '' : ' sabha-off'}`} aria-labelledby="app-title">
             <h1 id="app-title" className="sr-only">Live console</h1>
-            <div className="c4-map">
-              <Suspense fallback={<div className="rainmap"><div className="rainmap-frame"><p className="rainmap-loading" role="status">Loading map…</p></div></div>}>
-                <RainMap
-                  reports={reports} current={current} farmer={FARMER} dark={dark} padding={wide ? mapPadding : null}
-                  layer={mapLayer === 'none' ? null : mapLayer} year={Number(scenario.date.slice(0, 4))}
-                  onLayerChange={setMapLayer} focus={mapFocus} onDistrictPick={(name) => openDistrict(name)}
-                />
-              </Suspense>
+
+            <div className="desk-bar" role="toolbar" aria-label="Console tools">
+              <ol className="pipeline" aria-label="Where the call is">
+                {STAGES.map((label, i) => (
+                  <li key={label} className={i < stage ? 'is-done' : i === stage ? 'is-now' : ''} aria-current={i === stage ? 'step' : undefined}>
+                    <span className="pipeline-n">{i + 1}</span> <span className="pipeline-name">{label}</span>
+                  </li>
+                ))}
+              </ol>
+              {usingMock && <span className="mock-tag" title="The server didn't answer, so the console is using bundled demo data.">Mock data</span>}
+              <div className="desk-tools">
+                <button type="button" className={`tool-btn${!showPhone && callPhase === 'ringing' ? ' is-alert' : ''}`} aria-pressed={showPhone} onClick={() => setShowPhone((v) => !v)} title={showPhone ? 'Hide the phone (P)' : 'Show the phone (P)'}>
+                  {!showPhone && callPhase === 'ringing' ? 'Phone ringing' : 'Phone'}
+                </button>
+                <button type="button" className={`tool-btn${!showSabha && adviceDone ? ' is-alert' : ''}`} aria-pressed={showSabha} onClick={() => setShowSabha((v) => !v)} title={showSabha ? 'Hide the Megh Sabha (M)' : 'Show the Megh Sabha (M)'}>
+                  {!showSabha && adviceDone ? 'Verdict ready' : 'Megh Sabha'}
+                </button>
+                <span className="tool-sep" role="separator" />
+                <button type="button" className="tool-btn" aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>Find a village</button>
+                {DOCK.map((d) => (
+                  <button key={d.id} type="button" className="tool-btn" aria-pressed={tab === d.id} onClick={() => setTab(tab === d.id ? 'map' : d.id)} title={`${d.label} (${d.id === 'tm' ? 'T' : 'H'})`}>
+                    {d.label}
+                  </button>
+                ))}
+                <button type="button" className="tool-btn tool-help" aria-expanded={helpOpen} onClick={() => setHelpOpen((o) => !o)} title="Help and status (?)" aria-label="Help and status">
+                  <kbd>?</kbd>
+                </button>
+              </div>
             </div>
 
             {createPortal(
@@ -611,74 +627,60 @@ export default function App() {
             {(() => {
               const call = <HostSlot host={phoneHost} />;
               return wide && webgl ? (
-                <div className={`c4-phone${showPhone ? '' : ' is-hidden'}`} aria-label="Phone call" aria-hidden={!showPhone}>
-                  <span className="c4-phone-shadow" aria-hidden="true" />
+                <div className="desk-phone" aria-label="Phone call" aria-hidden={!showPhone}>
                   <Suspense fallback={<div className="ph-frame">{call}</div>}>
-                    <PhoneCanvas className="c4-phone-canvas" dark={dark} ringing={callPhase === 'ringing'}>{call}</PhoneCanvas>
+                    <PhoneCanvas className="desk-phone-canvas" dark={dark} ringing={callPhase === 'ringing'}>{call}</PhoneCanvas>
                   </Suspense>
                 </div>
               ) : (
-                <div className={`c4-phone is-flat${showPhone ? '' : ' is-hidden'}`} aria-label="Phone call"><div className="ph-frame">{call}</div></div>
+                <div className="desk-phone is-flat" aria-label="Phone call" aria-hidden={!showPhone}><div className="ph-frame">{call}</div></div>
               );
             })()}
-            {!showPhone && (
-              <button type="button" className={`edge-tab edge-left${callPhase === 'ringing' ? ' is-alert' : ''}`} onClick={() => setShowPhone(true)}>
-                {callPhase === 'ringing' ? 'Phone ringing' : 'Phone'}
-              </button>
-            )}
 
-            <div className="glass c4-top">
-              {usingMock && <span className="mock-tag" title="The server didn't answer, so the console is using bundled demo data.">MOCK</span>}
-              <ol className="pipeline" aria-label="Where the call is">
-                {STAGES.map((label, i) => (
-                  <li key={label} className={i < stage ? 'is-done' : i === stage ? 'is-now' : ''} aria-current={i === stage ? 'step' : undefined}>
-                    <span>{i + 1}</span> {label}
-                  </li>
-                ))}
-              </ol>
+            <div className="desk-centre">
+              <div className="desk-map">
+                <Suspense fallback={<div className="rainmap"><div className="rainmap-frame"><p className="rainmap-loading" role="status">Loading map…</p></div></div>}>
+                  <RainMap
+                    reports={reports} current={current} farmer={FARMER} dark={dark} padding={wide ? MAP_PADDING : null}
+                    layer={mapLayer === 'none' ? null : mapLayer} year={Number(scenario.date.slice(0, 4))}
+                    onLayerChange={setMapLayer} focus={mapFocus} onDistrictPick={(name) => openDistrict(name)}
+                  />
+                </Suspense>
+              </div>
+              {current && <div className="desk-report"><ReportCard current={current} farmer={FARMER} collapsible /></div>}
+              {tab !== 'map' && (
+                <section className={`desk-sheet sheet-${tab}`} aria-label={tab === 'tm' ? 'Time Machine' : tab === 'village' ? 'Village' : tab === 'district' ? 'District report card' : 'Thunder distance'}>
+                  <button type="button" className="sheet-close" onClick={() => setTab('map')} aria-label="Close and show the map">
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+                  </button>
+                  {tab === 'tm' ? (
+                    <>
+                      <h2 className="panel-title">Time Machine, {scenario.date.startsWith('2025') ? 'May 2025' : 'June 2015'}</h2>
+                      <TimeMachine active jumpToken={tmJump} year={scenario.date.startsWith('2025') ? 2025 : 2015} />
+                    </>
+                  ) : tab === 'village' ? <VillageCard village={village} /> : tab === 'district' ? <DistrictCard name={district} /> : <Thunder />}
+                </section>
+              )}
+              {searchOpen && (
+                <VillageSearch
+                  onClose={() => setSearchOpen(false)}
+                  onPickDistrict={(d) => { setSearchOpen(false); openDistrict(d.district, d.temperature?.cell); }}
+                  onPick={(v) => {
+                    setSearchOpen(false);
+                    setVillage(v);
+                    setMapFocus({ lat: v.lat, lon: v.lon, zoom: 12, key: Date.now() });
+                    setTab('village');
+                  }}
+                />
+              )}
+              {helpOpen && (
+                <ShortcutCard onClose={() => setHelpOpen(false)}>
+                  <Status config={config} usingMock={usingMock} hindiVoice={hindiVoice} />
+                </ShortcutCard>
+              )}
             </div>
-            <div className="glass c4-rail" role="toolbar" aria-label="Console tools" aria-orientation="vertical">
-              <button type="button" className="tool-btn" aria-pressed={showPhone} onClick={() => setShowPhone((v) => !v)} title={showPhone ? 'Hide the phone (P)' : 'Show the phone (P)'} aria-label="Phone">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M10.5 18.5h3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-              </button>
-              <button type="button" className="tool-btn" aria-pressed={showSabha} onClick={() => setShowSabha((v) => !v)} title={showSabha ? 'Hide the Megh Sabha (M)' : 'Show the Megh Sabha (M)'} aria-label="Megh Sabha">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M14 4v16" stroke="currentColor" strokeWidth="1.8" /></svg>
-              </button>
-              <span className="tool-sep" role="separator" />
-              <button type="button" className="tool-btn" aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)} title="Find a village" aria-label="Find a village">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M15 15l5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-              </button>
-              {DOCK.map((d) => (
-                <button key={d.id} type="button" className="tool-btn" aria-pressed={tab === d.id} onClick={() => setTab(tab === d.id ? 'map' : d.id)} title={`${d.label} (${d.id === 'tm' ? 'T' : 'H'})`} aria-label={d.label}>
-                  {d.icon}
-                </button>
-              ))}
-              <button type="button" className="tool-btn" aria-expanded={helpOpen} onClick={() => setHelpOpen((o) => !o)} title="Help and status (?)" aria-label="Help and status">
-                <kbd>?</kbd>
-              </button>
-            </div>
-            {searchOpen && (
-              <VillageSearch
-                onClose={() => setSearchOpen(false)}
-                onPickDistrict={(d) => { setSearchOpen(false); openDistrict(d.district, d.temperature?.cell); }}
-                onPick={(v) => {
-                  setSearchOpen(false);
-                  setVillage(v);
-                  setMapFocus({ lat: v.lat, lon: v.lon, zoom: 12, key: Date.now() });
-                  setTab('village');
-                }}
-              />
-            )}
-            {helpOpen && (
-              <ShortcutCard onClose={() => setHelpOpen(false)}>
-                <Status config={config} usingMock={usingMock} hindiVoice={hindiVoice} />
-              </ShortcutCard>
-            )}
 
-            <aside className={`glass c4-sabha${showSabha ? '' : ' is-hidden'}`} aria-label="Megh Sabha" aria-hidden={!showSabha}>
-              <button type="button" className="panel-hide" onClick={() => setShowSabha(false)} aria-label="Hide the Megh Sabha" title="Hide (M)">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </button>
+            <aside className="desk-sabha" aria-label="Megh Sabha" aria-hidden={!showSabha}>
               <MeghSabha
                 report={confirmed}
                 farmerId={FARMER.id}
@@ -695,27 +697,6 @@ export default function App() {
                 onJeeraDemo={startJeeraDemo}
               />
             </aside>
-            {!showSabha && (
-              <button type="button" className={`edge-tab edge-right${adviceDone ? ' is-alert' : ''}`} onClick={() => setShowSabha(true)}>
-                {adviceDone ? 'Verdict ready' : 'Megh Sabha'}
-              </button>
-            )}
-
-            {tab === 'map' ? (
-              current && <div className="glass c4-report"><ReportCard current={current} farmer={FARMER} collapsible /></div>
-            ) : (
-              <section className={`glass c4-sheet sheet-${tab}`} aria-label={tab === 'tm' ? 'Time Machine' : tab === 'village' ? 'Village' : tab === 'district' ? 'District report card' : 'Thunder distance'}>
-                <button type="button" className="sheet-close" onClick={() => setTab('map')} aria-label="Close and show the report">
-                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
-                </button>
-                {tab === 'tm' ? (
-                  <>
-                    <h2 className="panel-title">Time Machine, {scenario.date.startsWith('2025') ? 'May 2025' : 'June 2015'}</h2>
-                    <TimeMachine active jumpToken={tmJump} year={scenario.date.startsWith('2025') ? 2025 : 2015} />
-                  </>
-                ) : tab === 'village' ? <VillageCard village={village} /> : tab === 'district' ? <DistrictCard name={district} /> : <Thunder />}
-              </section>
-            )}
           </section>
         )}
       </main>
