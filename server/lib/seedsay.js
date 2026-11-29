@@ -26,6 +26,7 @@ const SAY = {
     tempSome: (d, r, lo, hi) => `${d} zile mein ${r} ka taapmaan iske liye sabse achha rehta hai (${lo}-${hi}°C).`,
     nowShort: (m, v) => `Abhi ${m} mein bone par ${v}.`,
     irrig: ', par sinchai chahiye',
+    offNow: (m) => `${m} iske bone ka season nahi hai.`,
     now: (n, d, m, c, v) => `${n}, ${d} zile ke 30 saal ke mausam ke hisaab se ${m} mein ${c} bone par ${v}.`,
     v: ['poori fasal ke dauran taapmaan theek rahega', 'taapmaan thoda pratikool rahega, paidavar kam ho sakti hai', 'taapmaan sahi nahi rahega'],
     cold: (m, t, c, lo) => `${m} mein ausat ${t}°C rehta hai, jabki ${c} ko ${lo}°C se upar pasand hai.`,
@@ -66,6 +67,7 @@ const SAY = {
     tempSome: (d, r, lo, hi) => `In ${d} district, ${r} has the best temperature for it (${lo}-${hi}°C).`,
     nowShort: (m, v) => `Sown now in ${m}: ${v}.`,
     irrig: ', but it will need irrigation',
+    offNow: (m) => `${m} is not its sowing season.`,
     now: (n, d, m, c, v) => `${n}, going by 30 years of ${d} district's weather, if you sow ${c} in ${m}: ${v}.`,
     v: ['the temperature stays right through the crop', 'the temperature is somewhat unfavourable, so the yield may be lower', 'the temperature will not suit it'],
     cold: (m, t, c, lo) => `${m} averages ${t}°C, while ${c} likes above ${lo}°C.`,
@@ -106,6 +108,7 @@ const SAY = {
     tempSome: (d, r, lo, hi) => `${d} જિલ્લામાં ${r}નું તાપમાન એના માટે સૌથી સારું રહે છે (${lo}-${hi}°C).`,
     nowShort: (m, v) => `હમણાં ${m}માં વાવો તો ${v}.`,
     irrig: ', પણ પિયત જોઈશે',
+    offNow: (m) => `${m} એની વાવણીની ઋતુ નથી.`,
     now: (n, d, m, c, v) => `${n}, ${d} જિલ્લાના 30 વર્ષના હવામાન પ્રમાણે ${m}માં ${c} વાવો તો ${v}.`,
     v: ['આખા પાક દરમિયાન તાપમાન બરાબર રહેશે', 'તાપમાન થોડું પ્રતિકૂળ રહેશે, ઉત્પાદન ઓછું આવી શકે', 'તાપમાન માફક નહીં આવે'],
     cold: (m, t, c, lo) => `${m}માં સરેરાશ ${t}°C રહે છે, જ્યારે ${c}ને ${lo}°C થી વધુ ગમે છે.`,
@@ -185,7 +188,7 @@ export function seedAnswer({ key, subtype = 'general', place, date, lang = 'hi',
     // rabi crop asked about outside its sowing months hears its season as well.
     const season = SEASON[key];
     const offSeason = season && !SOW_MONTHS[season].includes(month);
-    parts = [S.now(n, d, M[month], crop, S.v[b]), ...reason(s.why[month], b > 0), ...(offSeason ? [S[season](crop)] : []),
+    parts = [S.now(n, d, M[month], crop, S.v[b]), ...reason(s.why[month], b > 0), ...(offSeason ? [S[season](crop), S.offNow(M[month])] : []),
       ...(b > 0 ? [better.length ? S.better(ranges(better)) : S.hard] : [])];
     if (offSeason) sources.push(SEASON_SOURCE);
   } else if (subtype === 'duration') {
@@ -211,7 +214,8 @@ export function seedAnswer({ key, subtype = 'general', place, date, lang = 'hi',
     const b = band(s.irrigated[month]);
     const w = s.why[month].rain;
     const irrigate = w?.kind === 'dry' && c.rainAbsMm[0] != null && w.mm < c.rainAbsMm[0];
-    parts = [season ? `${n}, ${S[season](crop)}` : `${n},`, tempLine, S.nowShort(M[month], S.v[b] + (irrigate ? S.irrig : ''))];
+    const off = season && !SOW_MONTHS[season].includes(month);
+    parts = [season ? `${n}, ${S[season](crop)}` : `${n},`, tempLine, off ? S.offNow(M[month]) : S.nowShort(M[month], S.v[b] + (irrigate ? S.irrig : ''))];
     if (subtype === 'general' && c.cycleDays && !NO_CYCLE.has(key)) parts.push(S.daysShort(...c.cycleDays));
     if (season) sources.push(SEASON_SOURCE);
   }
