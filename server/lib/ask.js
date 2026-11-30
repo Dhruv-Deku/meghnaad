@@ -279,6 +279,12 @@ export function cleanPlace(p) {
 }
 
 /** Places for the location search: towns and cities (geocoder) first, then villages we hold. */
+// Village tables carry two-letter state codes ("rj", "mh"); the location picker shows the state's name.
+const STATE_NAMES = { an: 'Andaman and Nicobar Islands', ap: 'Andhra Pradesh', ar: 'Arunachal Pradesh', as: 'Assam', br: 'Bihar', ch: 'Chandigarh',
+  cg: 'Chhattisgarh', ct: 'Chhattisgarh', dd: 'Daman and Diu', dl: 'Delhi', dn: 'Dadra and Nagar Haveli', ga: 'Goa', gj: 'Gujarat', hp: 'Himachal Pradesh',
+  hr: 'Haryana', jh: 'Jharkhand', jk: 'Jammu and Kashmir', ka: 'Karnataka', kl: 'Kerala', la: 'Ladakh', ld: 'Lakshadweep', mh: 'Maharashtra', ml: 'Meghalaya',
+  mn: 'Manipur', mp: 'Madhya Pradesh', mz: 'Mizoram', nl: 'Nagaland', od: 'Odisha', or: 'Odisha', pb: 'Punjab', py: 'Puducherry', rj: 'Rajasthan',
+  sk: 'Sikkim', tg: 'Telangana', ts: 'Telangana', tn: 'Tamil Nadu', tr: 'Tripura', uk: 'Uttarakhand', ut: 'Uttarakhand', up: 'Uttar Pradesh', wb: 'West Bengal' };
 export async function searchPlaces(q) {
   const term = String(q ?? '').trim().slice(0, 60);
   if (term.length < 2) return [];
@@ -289,7 +295,7 @@ export async function searchPlaces(q) {
     for (const g of j.results ?? []) if (g.country_code === 'IN') towns.push({ name: g.name, district: g.admin2 ?? null, state: g.admin1 ?? null, lat: g.latitude, lon: g.longitude, kind: 'town' });
   } catch { /* offline: villages only */ }
   const villages = searchAll(term, { limit: 8 }).filter((v) => v.lat != null)
-    .map((v) => ({ name: v.name, district: v.district ?? null, state: v.state ?? null, lat: v.lat, lon: v.lon, kind: 'village' }));
+    .map((v) => ({ name: v.name, district: v.district ?? null, state: STATE_NAMES[v.state] ?? v.state ?? null, lat: v.lat, lon: v.lon, kind: 'village' }));
   const seen = new Set();
   return [...towns, ...villages].filter((x) => { const k = `${flat(x.name)}|${x.lat.toFixed(2)}|${x.lon.toFixed(2)}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10);
 }
