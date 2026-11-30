@@ -297,7 +297,13 @@ export async function searchPlaces(q) {
   const villages = searchAll(term, { limit: 8 }).filter((v) => v.lat != null)
     .map((v) => ({ name: v.name, district: v.district ?? null, state: STATE_NAMES[v.state] ?? v.state ?? null, lat: v.lat, lon: v.lon, kind: 'village' }));
   const seen = new Set();
-  return [...towns, ...villages].filter((x) => { const k = `${flat(x.name)}|${x.lat.toFixed(2)}|${x.lon.toFixed(2)}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 10);
+  // The same place from the geocoder and the village table: same spot, or same name in the same district and state.
+  return [...towns, ...villages].filter((x) => {
+    const keys = [`${flat(x.name)}|${x.lat.toFixed(2)}|${x.lon.toFixed(2)}`, `${flat(x.name)}|${flat(x.district)}|${flat(x.state)}`];
+    if (keys.some((k) => seen.has(k))) return false;
+    keys.forEach((k) => seen.add(k));
+    return true;
+  }).slice(0, 10);
 }
 
 /**
