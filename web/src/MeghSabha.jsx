@@ -225,7 +225,7 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
     if (!data || !llm || alwaysFallback) return undefined;
     let alive = true;
     postPhrase(data)
-      .then((p) => { if (alive && p?.phrasing === 'llm' && p.agents?.length === data.agents?.length) setPhrased({ for: data, agents: p.agents }); })
+      .then((p) => { if (alive && p?.phrasing === 'llm' && p.agents?.length === data.agents?.length) setPhrased({ for: data, agents: p.agents, next: p.next ?? null, by: p.phrasedBy ?? 'Meta AI' }); })
       .catch(() => {});   // the template lines are already on screen
     return () => { alive = false; };
   }, [data, llm, alwaysFallback]);
@@ -291,6 +291,12 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
         ))}
         {refereeShown && <div ref={verdictRef} className="verdict-dock"><RefereeCard referee={data.referee} /></div>}
       </div>
+      {refereeShown && phrased?.for === data && (
+        <div className="sabha-meta">
+          {phrased.next && <p className="sabha-next"><span className="sabha-meta-tag">Next steps · {phrased.by}</span>{phrased.next}</p>}
+          <p className="sabha-meta-note">Agent lines worded by {phrased.by}; every number checked against the agents&rsquo; own. The decision is the Referee&rsquo;s, not the AI&rsquo;s.</p>
+        </div>
+      )}
       {refereeShown && data.speech?.text && (
         <>
           <blockquote className="sabha-speech" lang={data.speech.lang}>“{data.speech.text}”</blockquote>

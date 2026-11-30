@@ -124,3 +124,12 @@ test('the Data desk gets every crop\'s month-by-month fit for any district', asy
   assert.deepEqual(am.crops.find((x) => x.key === 'wheat').localWindow.months, [10, 11]);   // 1 Nov - 10 Dec
   assert.equal(c.crops.find((x) => x.key === 'wheat').localWindow, undefined);              // Amreli only
 });
+
+test('the Megh Sabha keeps the Meta AI next steps only when every number is already in the Sabha', async () => {
+  const { checkNext } = await import('../agents/phrase.js');
+  const src = JSON.stringify({ lines: ['Satellite: about 127 mm', 'Physics: 67% of the last 30 monsoons'] });
+  assert.equal(checkNext('Sow now while the soil holds the 127 mm of rain.', src), 'Sow now while the soil holds the 127 mm of rain.');
+  assert.equal(checkNext('Wait 5 days before sowing.', src), null);              // 5 is not in the Sabha
+  assert.equal(checkNext('Treat seed with mancozeb before sowing.', src), null);  // a chemical name
+  assert.equal(checkNext('', src), null);
+});

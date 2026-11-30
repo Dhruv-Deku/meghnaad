@@ -823,6 +823,10 @@ button.scroll-cue:hover { color: var(--ink); }
 .referee-risk-14 { font-size: 0.9em; }
 .referee-forecast { margin: 4px 0 0; font-size: 14px; }
 .referee-reason { margin: 8px 0 0; font-size: 14px; line-height: 1.45; }
+.sabha-meta { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); animation: fade-up 0.22s var(--ease-out) both; }
+.sabha-next { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink); }
+.sabha-meta-tag { display: block; margin-bottom: 4px; font: 500 11px var(--mono); color: var(--sat); }
+.sabha-meta-note { margin: 6px 0 0; font: 400 10px var(--mono); color: var(--muted); }
 .referee-couplet { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent); font-size: 15px; }
 .referee-why { margin-top: 12px; }
 .why-btn {
