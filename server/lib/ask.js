@@ -512,7 +512,8 @@ function classifyText(text, raw, ctx) {
   if (words.length <= 5 && hit(R.yes, t, raw)) return { intent: 'prompt', sure: true };
   // Just a crop's name ("bhindi?", "tamatar ki kheti"): a short overview of it.
   const named = seedIn(t, raw);
-  if (named && !CROPS[named]) return { intent: 'crop_info', subtype: 'general', crop: named, sure: false };
+  // A longer sentence about a crop ("tamatar mein phool gir rahe hain") is a problem to advise on, not a request for its calendar.
+  if (named && !CROPS[named]) return words.length <= 4 ? { intent: 'crop_info', subtype: 'general', crop: named, sure: false } : { intent: 'handoff', subtype: 'farm', seed: named, sure: false };
   if (OTHER_CROP_NAME(t, raw)) return { intent: 'handoff', subtype: 'crop', otherCrop: OTHER_CROP_NAME(t, raw), sure: false };
   if (hit(R.offTopic, t, raw)) return { intent: 'off_topic', sure: true };
   return { intent: 'unknown', sure: false };
@@ -546,6 +547,7 @@ const SAY = {
     insurance: (n) => `${n}, fasal bima ke liye ${PMFBY} par call kijiye. Ole ya baadh se nuksaan ho to suchna 72 ghante ke andar deni hoti hai.`,
     crop: (n, c) => `${n}, abhi main moongfali, jeera aur gehun ki salah deta hoon, ${c} ki nahi. ${cap(c)} ke liye Kisan Call Centre ${KCC} par poochiye. Baarish aur mausam ka haal main bata sakta hoon.`,
     cropKnown: (n, c) => `${n}, ${c} mein sinchai, dawa ya katai ki salah main abhi nahi deta; uske liye Kisan Call Centre ${KCC} par poochiye. ${cap(c)} kab boyen, kitne din mein tayyar hoti hai aur kaisi mitti chahiye, yeh main bata sakta hoon.`,
+    farmNote: 'Pakka karne ke liye apne KVK ya Kisan Call Centre 1800-180-1551 se poochiye.',
     unknown: (n) => `${n}, yeh main theek se samajh nahi paaya. Main baarish, mausam aur buvai mein madad karta hoon, jaise: kal baarish hogi? ya moongfali boun? Kheti ke doosre sawaal ke liye Kisan Call Centre ${KCC} par muft poochiye.`,
     farm: (n) => `${n}, iska pakka jawab mere paas nahi hai. Kisan Call Centre ${KCC} par muft poochiye, subah 6 se raat 10 baje tak. Aapka sawaal maine likh liya hai.`,
     about: (n) => `${n}, main MEGHNAAD hoon, baarish aur buvai ka saathi. Aap baarish ki khabar dijiye, ya poochiye: kab boun, sinchai karun, kal baarish hogi? Megh Sabha mere chaar salahkaar hain: satellite, mausam ka hisaab, aas-paas ke kisan aur purani kahavatein. Chaaron ki baat sunkar main batata hoon: abhi bo do, ya ruko.`,
@@ -600,6 +602,7 @@ const SAY = {
     insurance: (n) => `${n}, for crop insurance call ${PMFBY}. Losses from hail or flooding must be reported within 72 hours.`,
     crop: (n, c) => `${n}, I advise on groundnut, cumin and wheat for now, not ${c}. For ${c}, ask the Kisan Call Centre on ${KCC}. I can still tell you about rain and weather.`,
     cropKnown: (n, c) => `${n}, I don't advise on watering, spraying or harvesting ${c} yet; for that, ask the Kisan Call Centre on ${KCC}. I can tell you when to sow ${c}, how long it takes and what soil it needs.`,
+    farmNote: 'To be sure, check with your KVK or the Kisan Call Centre on 1800-180-1551.',
     unknown: (n) => `${n}, I didn't quite understand that. I help with rain, weather and sowing, for example: will it rain tomorrow? or should I sow groundnut? For other farming questions, call the Kisan Call Centre on ${KCC}, free.`,
     farm: (n) => `${n}, I don't have a sure answer to that. Ask the Kisan Call Centre on ${KCC}, free, 6 am to 10 pm. I have written down your question.`,
     about: (n) => `${n}, I am MEGHNAAD, your rain and sowing helper. Tell me about the rain, or ask: when should I sow, should I irrigate, will it rain tomorrow? The Megh Sabha is my council of four advisers: the satellite, the weather maths, the farmers nearby and the old sayings. I listen to all four and tell you: sow now, or wait.`,
@@ -654,6 +657,7 @@ const SAY = {
     insurance: (n) => `${n}, પાક વીમા માટે ${PMFBY} પર ફોન કરો. કરા કે પૂરથી નુકસાન થાય તો 72 કલાકમાં જાણ કરવી પડે.`,
     crop: (n, c) => `${n}, હમણાં હું મગફળી, જીરું અને ઘઉંની સલાહ આપું છું, ${c}ની નહીં. ${c} માટે કિસાન કૉલ સેન્ટર ${KCC} પર પૂછો. વરસાદ અને હવામાનની વાત હું કહી શકું.`,
     cropKnown: (n, c) => `${n}, ${c}ના પિયત, દવા કે કાપણીની સલાહ હું હમણાં નથી આપતો; એ માટે કિસાન કૉલ સેન્ટર ${KCC} પર પૂછો. ${c} ક્યારે વાવવું, કેટલા દિવસમાં તૈયાર થાય અને કેવી જમીન જોઈએ, એ હું કહી શકું.`,
+    farmNote: 'પાકું કરવા તમારા KVK કે કિસાન કૉલ સેન્ટર 1800-180-1551 પર પૂછો.',
     unknown: (n) => `${n}, એ હું બરાબર સમજ્યો નહીં. હું વરસાદ, હવામાન અને વાવણીમાં મદદ કરું છું, જેમ કે: કાલે વરસાદ આવશે? કે મગફળી વાવું? ખેતીના બીજા સવાલ માટે કિસાન કૉલ સેન્ટર ${KCC} પર મફત પૂછો.`,
     farm: (n) => `${n}, એનો પાક્કો જવાબ મારી પાસે નથી. કિસાન કૉલ સેન્ટર ${KCC} પર મફત પૂછો, સવારે 6 થી રાત્રે 10 સુધી. તમારો સવાલ મેં લખી લીધો છે.`,
     about: (n) => `${n}, હું મેઘનાદ છું, વરસાદ અને વાવણીનો સાથી. વરસાદની વાત કહો, કે પૂછો: ક્યારે વાવું, પિયત કરું, કાલે વરસાદ આવશે? મેઘ સભા મારા ચાર સલાહકાર છે: ઉપગ્રહ, હવામાનનો હિસાબ, આજુબાજુના ખેડૂતો અને જૂની કહેવતો. ચારેયની વાત સાંભળીને હું કહું છું: હમણાં વાવો, કે રાહ જુઓ.`,
@@ -858,6 +862,29 @@ function log(entry) {
 
 const LLM_INTENTS = { about: 'about', off_topic: 'off_topic', greet: 'greet', rain_report: 'rain_report' };
 
+// ---------- the farm advisor: farming questions MEGHNAAD's data can't answer ----------
+// Seed rate, spacing, varieties, fertiliser timing, crop care, animals: answered by the LLM as general guidance,
+// labelled as such and ending with "confirm with your KVK". Pesticide and medicine names and doses, prices and
+// insurance never come from it (they still go to the helplines), and an answer that names one is thrown out.
+export const LLM_FARM_PROMPT = `You are MEGHNAAD's farm advisor for small farmers in India, speaking on a phone call.
+Answer the farmer's question in LANGUAGE, in at most 3 short sentences they can act on.
+Base it on common Indian practice (ICAR and state agricultural university package of practices) for the farmer's state and crop.
+If you give a number (seed rate, spacing, days, fertiliser), give a typical range and say it depends on the variety and the soil.
+Never name a pesticide, fungicide, herbicide, weedicide or any brand, and never give a chemical or medicine dose:
+for pests or disease give non-chemical steps and say to show the plant at the KVK; for a sick animal say to call the vet.
+No prices, loans, subsidies or insurance amounts.
+If the question is not about farming, animals, soil, water, seeds or village work, set answer to null.
+Reply with JSON only: {"answer": "..."}`;
+export const FARM_BANNED = /\b(ml|millilit\w*|mg|injection|tablet|syrup|dose|dosage|rupees?|rupaye|rs\.?|price|bhav|loan|subsidy|[a-z]*(?:cloprid|pyrifos|cozeb|dazim|methrin|conazole|mectin|thoxam|phosate|quat)|monocrotophos|mancozeb|carbendazim|acephate|dimethoate|quinalphos|profenofos|phorate|carbofuran|metalaxyl|oxychloride|paraquat|glyphosate|atrazine|pendimethalin)\b|₹/i;
+async function farmAnswer({ text, lang, f, place, crop, date }) {
+  if (!llmEnabled()) return null;
+  const reply = extractJson(await askLLM({ system: LLM_FARM_PROMPT, timeoutMs: 10_000,
+    user: JSON.stringify({ LANGUAGE: { en: 'English', gu: 'Gujarati (Gujarati script)', hi: 'Hinglish (Hindi in Roman letters)' }[lang],
+      FARMER: { village: place.village, district: f.district ?? null, state: f.state ?? null, crop: CROPS[crop]?.names?.en ?? crop ?? null, date }, question: text }) }));
+  const a = typeof reply?.answer === 'string' ? reply.answer.trim() : '';
+  return a && a.length <= 420 && !FARM_BANNED.test(a) ? a : null;
+}
+
 /**
  * Sort one sentence and answer it. Returns { intent, subtype?, crop?, question?, place?, speech, sources, via, context, id }.
  * speech is null for rain_report (the chat asks what is missing) and decision (the Megh Sabha speaks).
@@ -933,9 +960,19 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
         : ['Kisan Call Centre, Ministry of Agriculture (mkisan.gov.in)'];
     } else if (cls.intent === 'handoff' || cls.intent === 'unknown') {
       const sub = cls.subtype ?? 'unknown';
-      speech = sub === 'crop' ? (cls.seed ? L.cropKnown(n, seedName(cls.seed, langOf(tl))) : L.crop(n, cls.otherCrop)) : (L[sub] ?? L.unknown)(n);
-      sources = ['Kisan Call Centre, Ministry of Agriculture (mkisan.gov.in)'];
-      cls = { ...cls, intent: 'handoff', subtype: sub };
+      // Other farming questions get the farm advisor's general answer; pesticides, money and insurance stay with the helplines.
+      const advice = ['farm', 'crop', 'fertiliser', 'unknown'].includes(sub)
+        ? await farmAnswer({ text, lang: langOf(tl), f, place, crop: cls.seed ?? cls.crop ?? f.crop, date: day }) : null;
+      if (advice) {
+        speech = `${advice} ${L.farmNote}`;
+        sources = ['AI farm advisor: general farming knowledge, not MEGHNAAD data. Confirm with your KVK or the Kisan Call Centre, 1800-180-1551'];
+        cls = { ...cls, intent: 'answer', subtype: 'farm' };
+        via = 'llm';
+      } else {
+        speech = sub === 'crop' ? (cls.seed ? L.cropKnown(n, seedName(cls.seed, langOf(tl))) : L.crop(n, cls.otherCrop)) : (L[sub] ?? L.unknown)(n);
+        sources = ['Kisan Call Centre, Ministry of Agriculture (mkisan.gov.in)'];
+        cls = { ...cls, intent: 'handoff', subtype: sub };
+      }
     } else if (cls.intent === 'crop_info') {
       const where = atHome ? { ...home, district: f.district } : place;
       const a = cls.subtype === 'suggest' ? seedSuggest({ place: where, date: day, month: cls.month, group: cls.group, lang: langOf(tl), n })

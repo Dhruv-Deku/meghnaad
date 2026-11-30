@@ -29,7 +29,7 @@ function seedCheck() {
     crops: Object.keys(SEEDS).length,
     officialMonthSuitablePct: Math.round((ok / all) * 1000) / 10, pairs: all, misses,
     wrongSeasonFlaggedPct: Math.round((offFlagged / all) * 1000) / 10,
-    note: 'Temperature alone often allows the wrong season in warm districts, so answers also say a crop\'s official kharif or rabi season. Seed rate, spacing and varieties are not in the pack: those questions go to the Kisan Call Centre.',
+    note: 'Temperature alone often allows the wrong season in warm districts, so answers also say a crop\'s official kharif or rabi season. Seed rate, spacing and varieties are not in the pack: the phone gives general guidance on them (LLM farm advisor), to confirm with the KVK.',
   };
   return seedMemo;
 }

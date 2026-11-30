@@ -256,8 +256,10 @@ We backtested the advice against IMD rain-gauge data (scripts in `server/scripts
   `general` or `suggest` ("kaunsi fasal / sabzi / phal?": the crops that suit the month in the farmer's district).
   Examples: "bhindi kab boyen?", "tamatar kitne din mein tayyar?", "kapas ke liye kaunsi mitti?", "garmi mein kaunsi
   sabzi lagayen?".
-- Sowing groundnut, cumin or wheat still runs the Megh Sabha (`decision`). Watering, spraying or harvesting another
-  crop, seed rate, spacing, varieties and doses go to the Kisan Call Centre (`handoff`).
+- Sowing groundnut, cumin or wheat still runs the Megh Sabha (`decision`). Other farming questions (seed rate, spacing,
+  varieties, fertiliser timing, crop care, animals) get `intent: "answer", subtype: "farm"` from the LLM farm advisor
+  when a key is set: general guidance ending with "confirm with your KVK". Pesticide or medicine names and doses,
+  prices and insurance stay `handoff`; without a key everything stays `handoff`.
 - **`GET /api/accuracy`** has a new `crops` block: the model rates India's official sowing month suitable for 95.4% of
   285 crop-district pairs.
 - **`GET /api/crops?district=`** (or `?lat=&lon=`): every crop's sowing fit by month in that district: `irrigated[12]`

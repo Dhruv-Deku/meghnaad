@@ -86,7 +86,9 @@ vegetable / fruit suits this month here?". Crop needs come from FAO ECOCROP (`se
 temperature normals (`server/lib/seeds.js`). Kharif and rabi seasons are India's official ones (Arthapedia). The
 model rates the official sowing month suitable for 272 of 285 crop-district pairs (95.4%); temperature alone flags
 the wrong season in only 41.8%, which is why answers also name the season. Seed rate, spacing and varieties differ
-by state and variety and are not in the pack: those still go to the Kisan Call Centre.
+by state and variety and are not in the pack. With an LLM key, those and other farming questions (fertiliser timing,
+crop care, animals) get a short general answer from the farm advisor, labelled as such and ending with "confirm with your
+KVK"; pesticide and medicine names or doses, prices and insurance still go to the helplines.
 
 `server/scripts/stress/` tests the understanding at scale: 54,954 generated farmer sentences (Hinglish, Hindi
 and Gujarati script, Roman Gujarati, English; openers, endings, spellings), three hand-written held-out sets

@@ -254,7 +254,7 @@ export default function CropDesk({ district, month = new Date().getMonth() }) {
         </Figure>
       </div>
       <p className="viz-source crop-note">
-        Seed rate, spacing and varieties differ by state and variety and are not here: ask the Kisan Call Centre, 1800-180-1551.
+        Seed rate, spacing and varieties differ by state and variety and are not charted here: the phone gives general guidance, to confirm with your KVK or the Kisan Call Centre, 1800-180-1551.
         Ask the phone too: &ldquo;bhindi kab boyen?&rdquo;, &ldquo;kaunsi fasal lagaun?&rdquo;.
       </p>
     </div>
