@@ -42,8 +42,10 @@ async function call(path, init, timeoutMs) {
 /** audio: Buffer; lang: BCP-47 or 'unknown'; mode: transcribe | codemix | translit | translate | verbatim */
 export async function speechToText(audio, { lang = 'unknown', mode = 'codemix', mime = 'audio/webm' } = {}) {
   spend();
+  // Browsers record "audio/webm;codecs=opus"; Sarvam accepts the bare type only ("audio/webm").
+  const type = String(mime || 'audio/webm').split(';')[0].trim().toLowerCase() || 'audio/webm';
   const form = new FormData();
-  form.append('file', new Blob([audio], { type: mime }), `clip.${mime.split('/')[1]?.split(';')[0] || 'webm'}`);
+  form.append('file', new Blob([audio], { type }), `clip.${type.split('/')[1] || 'webm'}`);
   form.append('model', 'saaras:v4');
   form.append('language_code', lang);
   form.append('mode', mode);
