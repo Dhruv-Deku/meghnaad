@@ -12,6 +12,17 @@ KVK. Pesticide and medicine doses, prices and insurance go to the right governme
 
 Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon (Round 2) by team Deku_Developers.
 
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Story page](docs/images/story.jpg) Story page | ![Chat](docs/images/chat.jpg) The farmer just talks; MEGHNAAD asks only what is missing |
+| ![Read-back](docs/images/read-back.jpg) The rain lands on his village; read-back before saving | ![Megh Sabha](docs/images/megh-sabha.jpg) Megh Sabha: the Referee says SOW, with the dry-spell history |
+| ![Time Machine](docs/images/time-machine.jpg) Time Machine: what really happened in June 2015 | ![Languages](docs/images/languages.jpg) Gujarati and Tamil in the same chat (23 languages) |
+| ![Crops](docs/images/crops.jpg) Data desk: when to sow each of 121 crops, by month | ![Data sources](docs/images/data-sources.jpg) Every dataset and its source |
+| ![Backtest](docs/images/backtest.jpg) 30-year sowing backtest, 194 places | ![Stress test](docs/images/stress-test.jpg) 54,954 generated farmer sentences |
+
 ## Run it
 
 ```bash
