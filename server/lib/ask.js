@@ -299,7 +299,7 @@ export async function searchPlaces(q) {
   const seen = new Set();
   // The same place from the geocoder and the village table: same spot, or same name in the same district and state.
   return [...towns, ...villages].filter((x) => {
-    const keys = [`${flat(x.name)}|${x.lat.toFixed(2)}|${x.lon.toFixed(2)}`, `${flat(x.name)}|${flat(x.district)}|${flat(x.state)}`];
+    const keys = [`${flat(x.name)}|${x.lat.toFixed(2)}|${x.lon.toFixed(2)}`, `${flat(x.name)}|${flat(x.district).replace(/district$/, "")}|${flat(x.state)}`];
     if (keys.some((k) => seen.has(k))) return false;
     keys.forEach((k) => seen.add(k));
     return true;
