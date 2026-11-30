@@ -3,11 +3,12 @@
 *Satellites see clouds. MEGHNAAD hears the rain.*
 
 MEGHNAAD is a voice-first monsoon assistant for small farmers. A farmer simply talks to it, by voice or
-text, in Hindi, Gujarati or English, in their own words: *"do ghante moosladhaar hui, khet bhar gaya"*,
+text, in Hindi, Gujarati, English or 20 other Indian languages, in their own words: *"do ghante moosladhaar hui, khet bhar gaya"*,
 *"kal baarish hogi?"*, *"ole gire"*, *"moongfali boun?"*. MEGHNAAD turns rain reports into millimetres
 on the exact village, a council of agents (the **Megh Sabha**) weighs satellite, forecast, neighbour and
-folk evidence, and MEGHNAAD speaks one clear answer back: **sow now** or **wait N days**. Questions it
-can't answer safely (pesticide doses, prices, crops it doesn't cover) go to the right government helpline.
+folk evidence, and MEGHNAAD speaks one clear answer back: **sow now** or **wait N days**. It also answers
+questions about 121 crops and, with an LLM key, other farming questions as general guidance to confirm with the
+KVK. Pesticide and medicine doses, prices and insurance go to the right government helpline.
 
 Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon (Round 2) by team Deku_Developers.
 
