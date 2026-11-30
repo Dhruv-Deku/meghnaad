@@ -68,8 +68,8 @@ export default function Evidence({ onDemo }) {
         <div className="split">
           <div className="sat-bars" role="img" aria-label="Amreli, 16 June 2025: IMD gauges 173.6 mm, NASA satellite estimate 193.6 mm, NASA MERRA-2 weather model 87.2 mm">
             <div className="sat-col"><span className="sat-val"><Reading value="173.6" unit="mm" /></span><span className="sat-bar"><span className="sat-fill is-gauge" style={{ height: `${(173.6 / 193.6) * 100}%` }} /></span><span className="sat-name">Gauges</span></div>
-            <div className="sat-col"><span className="sat-val"><Reading value="193.6" unit="mm" /></span><span className="sat-bar"><span className="sat-fill" style={{ height: '100%' }} /></span><span className="sat-name">Satellite</span></div>
-            <div className="sat-col"><span className="sat-val"><Reading value="87.2" unit="mm" /></span><span className="sat-bar"><span className="sat-fill is-b" style={{ height: `${(87.2 / 193.6) * 100}%` }} /></span><span className="sat-name">Model</span></div>
+            <div className="sat-col"><span className="sat-val"><Reading value="193.6" unit="mm" /></span><span className="sat-bar"><span className="sat-fill is-sat" style={{ height: '100%' }} /></span><span className="sat-name">Satellite</span></div>
+            <div className="sat-col"><span className="sat-val"><Reading value="87.2" unit="mm" /></span><span className="sat-bar"><span className="sat-fill is-model" style={{ height: `${(87.2 / 193.6) * 100}%` }} /></span><span className="sat-name">Model</span></div>
           </div>
           <div>
             <h2 id="s-title" data-reveal>One storm, three answers</h2>
