@@ -17,7 +17,7 @@ export function cache(name) {
 
 // Demo farmers. Ramesh is the golden-path farmer from docs/TEAM-GUIDE.md.
 export const FARMERS = {
-  ramesh: { id: 'ramesh', name: 'Ramesh', village: 'Chital', district: 'Amreli', lat: 21.7402, lon: 71.2268, crop: 'groundnut', lang: 'hi-IN' },
+  ramesh: { id: 'ramesh', name: 'Ramesh', village: 'Chital', district: 'Amreli', state: 'Gujarat', lat: 21.7402, lon: 71.2268, crop: 'groundnut', lang: 'hi-IN' },
 };
 
 export function farmer(id) {

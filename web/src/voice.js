@@ -77,30 +77,61 @@ export async function voiceFor(lang) {
   return voices.find((v) => norm(v.lang) === norm(lang)) || voices.find((v) => norm(v.lang).split('-')[0] === family) || null;
 }
 
-async function speakBrowser(text, lang, { pitch = 1, rate = 0.95 } = {}) {
-  const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
-  const Utterance = typeof window !== 'undefined' ? window.SpeechSynthesisUtterance : undefined;
-  if (!synth || !Utterance) return;
-  const voices = await loadVoices(synth);
+/**
+ * The n-th installed voice of this language family (en-IN first, then other Englishes), so several speakers
+ * can sound like different people; the usual voice when there is only one.
+ */
+export function pickVariant(voices, lang, variant) {
+  const family = norm(lang).split('-')[0];
+  const pool = (voices ?? []).filter((v) => norm(v.lang).split('-')[0] === family)
+    .sort((a, b) => (norm(b.lang) === norm(lang)) - (norm(a.lang) === norm(lang)));
+  return pool.length ? pool[variant % pool.length] : pickVoice(voices, lang);
+}
+
+// Chrome drops an utterance spoken right after cancel(): it "ends" at once without a sound. Remember the last
+// cancel, wait a moment after it, and say a dropped line once more.
+let cancelledAt = 0;
+const AFTER_CANCEL_MS = 250;
+
+function speakOnce(synth, Utterance, voices, text, lang, { pitch, rate, variant }) {
   return new Promise((resolve) => {
     const u = new Utterance(text);
     u.lang = lang;
-    u.voice = pickVoice(voices, lang);
+    u.voice = variant == null ? pickVoice(voices, lang) : pickVariant(voices, lang, variant);
     u.rate = rate;
     u.pitch = pitch;
+    let started = false;
+    u.onstart = () => { started = true; };
     // Chrome sometimes never fires onend for an utterance; don't let the call hang on it.
-    const guard = setTimeout(resolve, 3000 + text.length * 120);
-    u.onend = () => { clearTimeout(guard); resolve(); };
+    const guard = setTimeout(() => resolve({ started: true }), 3000 + text.length * 120);
+    u.onend = () => { clearTimeout(guard); resolve({ started }); };
     // Resolve with the reason, so the call can say MEGHNAAD's voice didn't play.
-    u.onerror = (e) => { clearTimeout(guard); resolve(e?.error && e.error !== 'interrupted' && e.error !== 'canceled' ? { error: e.error } : undefined); };
+    u.onerror = (e) => { clearTimeout(guard); resolve({ started: true, error: e?.error && e.error !== 'interrupted' && e.error !== 'canceled' ? e.error : null }); };
     const go = () => synth.speak(u);
+    const wait = Math.max(0, cancelledAt + AFTER_CANCEL_MS - Date.now());
     if (synth.speaking || synth.pending) {
       synth.cancel?.();
-      setTimeout(go, 60); // Chrome can drop an utterance spoken right after cancel()
+      cancelledAt = Date.now();
+      setTimeout(go, AFTER_CANCEL_MS);
+    } else if (wait) {
+      setTimeout(go, wait);
     } else {
       go();
     }
   });
+}
+
+async function speakBrowser(text, lang, { pitch = 1, rate = 0.95, variant = null } = {}) {
+  const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
+  const Utterance = typeof window !== 'undefined' ? window.SpeechSynthesisUtterance : undefined;
+  if (!synth || !Utterance) return;
+  const voices = await loadVoices(synth);
+  let r = await speakOnce(synth, Utterance, voices, text, lang, { pitch, rate, variant });
+  if (!r.started) {                                   // dropped, not spoken: once more, after a pause
+    await new Promise((ok) => setTimeout(ok, AFTER_CANCEL_MS));
+    r = await speakOnce(synth, Utterance, voices, text, lang, { pitch, rate, variant });
+  }
+  return r.error ? { error: r.error } : undefined;
 }
 
 async function fetchWithTimeout(url, init, ms) {
@@ -150,9 +181,11 @@ async function speakSarvam(text, lang) {
 // The languages Sarvam's voice speaks (bulbul:v3); the others it hears and translates but cannot say aloud.
 const SARVAM_VOICES = new Set(['hi-IN', 'gu-IN', 'en-IN', 'bn-IN', 'ta-IN', 'te-IN', 'kn-IN', 'ml-IN', 'mr-IN', 'pa-IN', 'od-IN']);
 
+/** opts: { pitch, rate } for the browser voice; { browser: true, variant: n } to use the n-th browser voice
+ * even when Sarvam is on (the Megh Sabha's agents each sound like someone else). */
 export async function speak(text, lang = 'hi-IN', opts = {}) {
   if (!text) return;
-  if (config.sarvam && !ttsBroken && SARVAM_VOICES.has(lang)) {
+  if (config.sarvam && !ttsBroken && !opts.browser && SARVAM_VOICES.has(lang)) {
     try {
       await speakSarvam(text, lang);
       return undefined;
@@ -164,7 +197,9 @@ export async function speak(text, lang = 'hi-IN', opts = {}) {
 }
 
 export function stopSpeaking() {
-  if (typeof window !== 'undefined') window.speechSynthesis?.cancel?.();
+  if (typeof window === 'undefined' || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel?.();
+  cancelledAt = Date.now();
 }
 
 // ---------- listen ----------

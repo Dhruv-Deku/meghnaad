@@ -98,3 +98,38 @@ test('time ranges, all day, "zyada" and "thodi"', () => {
   assert.equal(parseReport({ text: 'bahut zyada baarish hui' }).report.intensity, 'downpour');
   assert.equal(parseReport({ text: 'thodi si baarish' }).report.intensity, 'light');
 });
+
+test('a dry day is a 0 mm report in Hindi, Gujarati and English, any script', () => {
+  for (const [text, lang] of [['aaj baarish nahi hui', 'hi-IN'], ['बारिश नहीं हुई', 'hi-IN'], ['આજે વરસાદ નથી પડ્યો', 'gu-IN'],
+    ['ek boond bhi nahi giri', 'hi-IN'], ['no rain today', 'en-IN'], ['it did not rain', 'en-IN']]) {
+    const { report, readBack, clarify } = parseReport({ text, lang });
+    assert.equal(report.rainMm, 0, text);
+    assert.equal(report.noRain, true, text);
+    assert.equal(clarify, null, text);
+    assert.match(readBack, /baarish nahi hui|no rain today/, text);
+  }
+  const soil = parseReport({ text: 'aaj baarish nahi hui, mitti sukhi hai' }).report;
+  assert.equal(soil.soilClass, 'dry');
+  assert.equal(parseReport({ text: 'baarish nahi hui' }).report.soilClass, null, 'no soil invented');
+});
+
+test('rain that did not stop, or water that did not stand, is not a dry day', () => {
+  assert.equal(parseReport({ text: 'baarish ruki nahi, do ghante tez' }).report.rainMm, 60);
+  assert.notEqual(parseReport({ text: 'baarish ruki nahi' }).report.noRain, true);
+  assert.equal(parseReport({ text: 'do ghante tez baarish, paani nahi ruka' }).report.rainMm, 60);
+});
+
+test('the bottle gauge: marks are 10 mm, cm in a bottle is rain, cm in the soil is not', () => {
+  const mm = (text, lang = 'hi-IN') => parseReport({ text, lang }).report.rainMm;
+  assert.equal(mm('bottle mein 3 nishaan'), 30);
+  assert.equal(mm('paani teen nishaan tak'), 30);
+  assert.equal(mm('botal mein dhai nishaan'), 25);
+  assert.equal(mm('बोतल में 3 निशान'), 30);
+  assert.equal(mm('બોટલ માં 3 નિશાન', 'gu-IN'), 30);
+  assert.equal(mm('water up to mark 2', 'en-IN'), 20);
+  assert.equal(mm('bottle mein 2 cm paani'), 20);
+  assert.equal(mm('mitti 10 cm geeli'), null, 'soil depth is not rain');
+  const r = parseReport({ text: '3 marks in the bottle', lang: 'en-IN' });
+  assert.equal(r.readBack, 'I heard: 3 marks (30 mm) of rain. Is that right?');
+  assert.equal(parseReport({ text: 'bottle mein 3 nishaan' }).readBack, 'Maine suna: 3 nishaan (30 mm) baarish. Sahi hai?');
+});

@@ -6,7 +6,8 @@ class FakeUtterance {
   constructor(text) { this.text = text; }
 }
 
-function installSynth() {
+// Like Chrome: a spoken utterance fires start, then end. `drop` utterances only fire end (Chrome after cancel()).
+function installSynth({ drop = 0 } = {}) {
   const synth = {
     spoken: [],
     getVoices: () => [
@@ -14,7 +15,11 @@ function installSynth() {
       { name: 'Heera', lang: 'en-IN' },
       { name: 'Kalpana', lang: 'hi-IN' },
     ],
-    speak(u) { this.spoken.push(u); setTimeout(() => u.onend?.(), 0); },
+    speak(u) {
+      this.spoken.push(u);
+      const dropped = this.spoken.length <= drop;
+      setTimeout(() => { if (!dropped) u.onstart?.(); u.onend?.(); }, 0);
+    },
     cancel() {},
     addEventListener() {},
     removeEventListener() {},
@@ -55,6 +60,20 @@ describe('speak', () => {
     await speak('two', 'hi-IN');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(synth.spoken.map((u) => u.text)).toEqual(['one', 'two']);
+  });
+
+  it('says a line again when Chrome drops it (it ends without ever starting)', async () => {
+    const synth = installSynth({ drop: 1 });
+    await speak('Satellites saw rain.', 'en-IN', { browser: true, variant: 1 });
+    expect(synth.spoken.map((u) => u.text)).toEqual(['Satellites saw rain.', 'Satellites saw rain.']);
+  });
+
+  it('gives each variant a different voice of the same language family, the exact language first', async () => {
+    const synth = installSynth();
+    await speak('a', 'en-IN', { browser: true, variant: 0 });
+    await speak('b', 'en-IN', { browser: true, variant: 1 });
+    await speak('c', 'en-IN', { browser: true, variant: 2 });
+    expect(synth.spoken.map((u) => u.voice.name)).toEqual(['Heera', 'English', 'Heera']);
   });
 
   it('resolves even when speechSynthesis is missing', async () => {

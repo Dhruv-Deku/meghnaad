@@ -8,3 +8,6 @@ raw/
 docs/*.pdf
 private/
 __pycache__/
+
+# Real reports saved by the server (docker volume in production)
+server/state/

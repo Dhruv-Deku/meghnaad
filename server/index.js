@@ -15,12 +15,20 @@ const WEB_PUBLIC = join(SERVER_DIR, '..', 'web', 'public');
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '2mb' }));
+// Bodies up to 2 MB; the crop doctor's photo route reads its own, larger body.
+const smallJson = express.json({ limit: '2mb' });
+app.use((req, res, next) => (req.path === '/api/photo' ? next() : smallJson(req, res, next)));
 app.use('/api', api);
 
 if (existsSync(join(WEB_DIST, 'index.html'))) {
-  app.use(express.static(WEB_DIST));
-  app.get('/{*path}', (_req, res) => res.sendFile(join(WEB_DIST, 'index.html')));
+  // The page itself is always checked for a new build (a stage laptop must never show yesterday's app);
+  // the hashed files it loads never change, so they are cached for a year.
+  const noCache = (res) => res.set('Cache-Control', 'no-cache');
+  app.use(express.static(WEB_DIST, { setHeaders: (res, path) => {
+    if (path.endsWith('.html')) noCache(res);
+    else if (/[\\/]assets[\\/]/.test(path)) res.set('Cache-Control', 'public, max-age=31536000, immutable');
+  } }));
+  app.get('/{*path}', (_req, res) => { noCache(res); res.sendFile(join(WEB_DIST, 'index.html')); });
 } else {
   // The frontend isn't built yet: serve the shared data files and a small status page.
   app.use(express.static(existsSync(WEB_DIST) ? WEB_DIST : WEB_PUBLIC));

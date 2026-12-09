@@ -3,7 +3,7 @@
 import express, { Router } from 'express';
 import { cache, farmer } from '../lib/data.js';
 import { findVillageInText } from '../lib/villages.js';
-import { reportsFor, addReport, neighbourCheck } from '../lib/reports.js';
+import { reportsFor, addReport, neighbourCheck, realReports } from '../lib/reports.js';
 import { todayIST } from '../lib/live.js';
 import { addDays } from '../lib/calendar.js';
 import { parseReport, mergeLLMFields, LLM_PARSE_PROMPT } from '../parser/index.js';
@@ -25,6 +25,10 @@ import { imergAt } from '../lib/imerg.js';
 import { villageFacts } from '../lib/villages.js';
 import { searchVillages, searchAll, statesAvailable, osmStates } from '../lib/villages-india.js';
 import { subscribe, broadcast } from '../lib/events.js';
+import { currentVote, openVote, castVote, revealVote, closeVote } from '../lib/vote.js';
+import { rainingNow } from '../lib/rainingnow.js';
+import { seedCost } from '../lib/seedcost.js';
+import { schemeList, mandiAnswer, photoDiagnosis, PHOTO_TYPES } from '../lib/sidedesk.js';
 
 export const api = Router();
 
@@ -45,9 +49,29 @@ api.get('/config', (_req, res) => res.json({ ...keys(), today: todayIST(), scena
   // the rules read directly.
   languages: (sarvamEnabled() ? ALL_LANGS : ['hi-IN', 'gu-IN', 'en-IN']).map((code) => ({ code, voice: !sarvamEnabled() || VOICE_LANGS.includes(code) })) }));
 
+// Reports from real phones (a farmer in the field, a judge in the hall) are tagged with their source and
+// limited per phone, and overall, so a QR code on a big screen can't flood the map.
+const SOURCES = ['field', 'judge'];
+const sent = new Map();          // phone id -> times of its last reports
+let sentAll = [];
+function overLimit(device) {
+  const now = Date.now();
+  sentAll = sentAll.filter((t) => now - t < 60e3);
+  const mine = (sent.get(device) ?? []).filter((t) => now - t < 60e3);
+  if (mine.length >= 5 || sentAll.length >= 120) return true;
+  sent.set(device, [...mine, now]);
+  sentAll.push(now);
+  if (sent.size > 5000) sent.delete(sent.keys().next().value);
+  return false;
+}
+
 api.post('/report', async (req, res) => {
-  const { farmerId = 'ramesh', text = '', missedCalls = null, lang, date, place: chosen } = req.body ?? {};
+  const { farmerId = 'ramesh', text = '', missedCalls = null, lang, date, place: chosen, source = null, device = null } = req.body ?? {};
   if (typeof text !== 'string' || text.length > 1000) return res.status(400).json({ error: 'text must be a string under 1000 characters' });
+  if (source != null && !SOURCES.includes(source)) return res.status(400).json({ error: `source must be one of ${SOURCES.join(', ')}` });
+  if (source && (typeof device !== 'string' || !/^[\w-]{6,64}$/.test(device))) return res.status(400).json({ error: 'device must be an id of 6-64 letters, digits, _ or -' });
+  if (source && date != null) return res.status(400).json({ error: 'field and judge reports are always for today' });
+  if (source && overLimit(device)) return res.status(429).json({ error: 'too many reports from this phone; wait a minute' });
   if (date != null && !DATE.test(date)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
   const f = farmer(farmerId);
   const calls = missedCalls == null ? null : Number(missedCalls);
@@ -75,8 +99,8 @@ api.post('/report', async (req, res) => {
   const check = neighbourCheck(place.lat, place.lon, report.rainMm, day);
   const trust = report.flags.length ? 0.05 : check.trust;
 
-  const saved = addReport({ farmerId: f.id, date: day, village: place.village, lat: place.lat, lon: place.lon,
-    rainMm: report.rainMm, trust, provisional: report.provisional, flags: report.flags });
+  const saved = addReport({ farmerId: source ? source : f.id, date: day, village: place.village, lat: place.lat, lon: place.lon,
+    rainMm: report.rainMm, trust, provisional: report.provisional, flags: report.flags, ...(source ? { source, lang: callLang } : {}) });
   Object.assign(report, { id: saved.id, date: day, village: place.village, lat: place.lat, lon: place.lon, villageCandidates: place.candidates,
     villageFacts: villageFacts(place.village), lightning: lightningAt(place.lat, place.lon) });
   broadcast('report', saved);
@@ -113,6 +137,72 @@ api.get('/reports', (req, res) => {
   if (date != null && !DATE.test(date)) return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
   res.json(reportsFor(date ?? todayIST()));
 });
+
+// Reports real people sent this week (field or judges' phones), newest first: /api/reports/real?days=7&source=field
+api.get('/reports/real', (req, res) => {
+  const days = req.query.days == null ? 7 : Number(req.query.days);
+  if (!Number.isInteger(days) || days < 1 || days > 60) return res.status(400).json({ error: 'days must be 1-60' });
+  const source = req.query.source;
+  if (source != null && !SOURCES.includes(source)) return res.status(400).json({ error: `source must be one of ${SOURCES.join(', ')}` });
+  const reports = realReports({ days, source });
+  res.json({ days, count: reports.length, villages: new Set(reports.map((r) => r.village)).size, reports });
+});
+
+// Beat the Sabha: the stage opens a vote on a real past day, phones vote sow or wait, the stage reveals.
+api.get('/vote', (_req, res) => res.json(currentVote()));
+api.post('/vote/open', (_req, res) => {
+  const v = openVote();
+  if (!v) return res.status(503).json({ error: 'time machine data missing' });
+  broadcast('vote', v);
+  res.json(v);
+});
+api.post('/vote', (req, res) => {
+  const v = castVote(req.body ?? {});
+  if (v.error) return res.status(v.status).json({ error: v.error });
+  broadcast('vote', v);
+  res.json(v);
+});
+api.post('/vote/reveal', (_req, res) => {
+  const v = revealVote();
+  if (!v) return res.status(409).json({ error: 'no vote is open' });
+  broadcast('vote', v);
+  res.json(v);
+});
+api.post('/vote/close', (_req, res) => {
+  const v = closeVote();
+  broadcast('vote', v);
+  res.json(v);
+});
+
+// Where it is raining in India today (this month's rainy districts, wettest first).
+api.get('/raining-now', async (req, res) => {
+  const limit = req.query.limit == null ? 8 : Number(req.query.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 30) return res.status(400).json({ error: 'limit must be 1-30' });
+  res.json(await rainingNow({ limit }));
+});
+
+// Side desk: schemes (sourced lines), today's mandi price (Agmarknet, with a data.gov.in key), and the photo crop doctor.
+api.get('/schemes', (_req, res) => res.json({ schemes: schemeList() }));
+api.get('/mandi', async (req, res) => {
+  const { q = '', state, district, lang = 'en' } = req.query;
+  if (typeof q !== 'string' || q.length > 200) return res.status(400).json({ error: 'q must be a short sentence or crop name' });
+  res.json(await mandiAnswer({ text: q, lang: ['en', 'hi', 'gu'].includes(lang) ? lang : 'en', n: lang === 'en' ? 'Farmer' : 'Kisan bhai', state, district }));
+});
+// POST /api/photo { image: base64, mime, words?, crop?, lang?, place? } -> { problem, confidence, signs, steps, answer, sources }
+api.post('/photo', express.json({ limit: '8mb' }), async (req, res, next) => {
+  const { image, mime = 'image/jpeg', words = '', crop = null, lang = 'hi-IN', place = null } = req.body ?? {};
+  if (typeof image !== 'string' || image.length < 100) return res.status(400).json({ error: 'image must be a base64 photo' });
+  if (image.length > 7_000_000) return res.status(413).json({ error: 'photo too large: send it under 5 MB' });
+  if (!PHOTO_TYPES.includes(mime)) return res.status(400).json({ error: `mime must be one of ${PHOTO_TYPES.join(', ')}` });
+  try {
+    const out = await photoDiagnosis({ image, mime, words, crop, lang: String(lang).slice(0, 2), place: place?.name ?? null });
+    if (out.error) return res.status(501).json(out);
+    res.json(out);
+  } catch (e) { next(e); }
+});
+
+// What one false start burns on one acre of groundnut, with sources.
+api.get('/seed-cost', (_req, res) => res.json(seedCost()));
 
 api.post('/sabha', async (req, res, next) => {
   try {

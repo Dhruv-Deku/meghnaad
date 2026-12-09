@@ -3,7 +3,7 @@ import { createPortal, flushSync } from 'react-dom';
 import { consoleKeyAction, isTypingTarget, SHORTCUTS } from './shortcuts.js';
 import { STAGES, consoleStage } from './stages.js';
 import ReportCard from './ReportCard.jsx';
-import { getConfig, getReports, isUsingMock, subscribeMock, isMockOff, subscribeEvents } from './api.js';
+import { getConfig, getReports, isUsingMock, subscribeMock, isMockOff, subscribeEvents, postReport } from './api.js';
 import { DEFAULT_LAYER } from './mapLayers.js';
 import VillageSearch, { VillageCard } from './VillageSearch.jsx';
 import DistrictCard from './DistrictCard.jsx';
@@ -27,6 +27,10 @@ import Proof from './pages/Proof.jsx';
 import { ROUTES, useRoute, navigate } from './router.js';
 import { gsap, ScrollTrigger, useSmoothScroll, scrollToTop, reducedMotion } from './motion/motion.js';
 import { useTheme } from './theme.js';
+import StageBar from './StageBar.jsx';
+import { stageWanted } from './stage.js';
+import { SeedBag, VotePanel, RainingNow, GaugeReading } from './StageOverlays.jsx';
+import { getRealReports, revealVote, closeVote } from './stageApi.js';
 
 function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine !== false);
@@ -234,6 +238,14 @@ export default function App() {
   const [map3d, setMap3d] = useState(false);
   const [hindiVoice, setHindiVoice] = useState(undefined); // undefined = still checking
   const [tmJump, setTmJump] = useState(0);
+  // Stage mode (?stage): the presenter speaks commands through Wispr Flow. Overlays are the finale's moments.
+  const [stageMode] = useState(() => stageWanted());
+  const [overlay, setOverlay] = useState(null);     // { kind: 'seed' | 'vote' | 'rain', fresh?, key }
+  const [realMode, setRealMode] = useState(null);   // null | 'loading' | { count, villages }
+  const placesRef = useRef([]);
+  const [debateToken, setDebateToken] = useState(0);   // "let the Sabha argue": replay the council aloud
+  const realModeRef = useRef(null);
+  realModeRef.current = realMode;
   const [adviceDone, setAdviceDone] = useState(false);
   const toastId = useRef(0);
   const demoRef = useRef(null);
@@ -278,9 +290,21 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scenario.date, reportsTry]);
 
+  // Real reports from the field and the hall, last 7 days, in place of the scenario's reports.
+  useEffect(() => {
+    if (realMode !== 'loading') return undefined;
+    let alive = true;
+    getRealReports(7)
+      .then((d) => { if (!alive) return; setReports(d.reports); setRealMode({ count: d.count, villages: d.villages }); })
+      .catch((err) => { if (alive) { toast(`Real reports: ${err.message}`); setRealMode(null); } });
+    return () => { alive = false; };
+  }, [realMode, toast]);
+
   // Live: every screen hears new reports (GET /api/events). Only this scenario's day is drawn, and never
   // the report this phone just made (it is already the falling marker).
   useEffect(() => subscribeEvents((r) => {
+    // Showing real reports: a new one from a phone reloads the list, so the count stays true.
+    if (r?.source && realModeRef.current && realModeRef.current !== 'loading') { setRealMode('loading'); return; }
     if (!r || r.lat == null || (r.date && r.date !== scenario.date)) return;
     if (currentRef.current?.report?.id === r.id) return;
     setReports((rs) => (rs.some((x) => x.id === r.id) ? rs : [...rs, r]));
@@ -450,6 +474,80 @@ export default function App() {
     navigate('/console');
     runDemo();
   };
+  // Raining now -> "pick number one": ask the Megh Sabha, live, for that district.
+  const pickPlace = (p, crop) => {
+    setOverlay(null);
+    navigate('/console');
+    const live = (config?.scenarios ?? []).find((s) => s.mode === 'live');
+    if (live) chooseScenario(live.id);
+    setPlace({ name: p.place ?? p.district, lat: p.lat, lon: p.lon, district: p.district, state: p.state });
+    setShowSabha(true);
+    setTab('map');
+    setMapFocus({ lat: p.lat, lon: p.lon, zoom: 9, key: Date.now() });
+    const c = crop ?? 'groundnut';
+    setAsked({ crop: c, question: 'sow' });
+    setAdviceDone(false);
+    setConfirmed({ id: `stage-${Date.now()}`, question: `${c}: sow now?` });
+  };
+
+  // The bottle gauge on the table: the spoken reading goes in as today's rain report, the bottle fills on screen,
+  // then the drop lands on the map and the Megh Sabha decides on it.
+  const readGauge = async (text) => {
+    navigate('/console');
+    const live = (config?.scenarios ?? []).find((s) => s.mode === 'live');
+    if (live) chooseScenario(live.id);
+    setTab('map');
+    const lang = /[ऀ-૿]/.test(text) || /\b(mein|paani|tak|nishaan|nishan|botal)\b/i.test(text) ? 'hi-IN' : 'en-IN';
+    try {
+      const res = await postReport({ farmerId: FARMER.id, text, lang, place: place ?? undefined }, { allowMock: false });
+      setOverlay({ kind: 'gauge', key: Date.now(), report: res.report, readBack: res.readBack });
+    } catch (err) {
+      setOverlay({ kind: 'gauge', key: Date.now(), report: null, error: friendlyError(err) });
+    }
+  };
+  const gaugeDone = (report) => {
+    setOverlay(null);
+    if (!report || report.rainMm == null) return;
+    onReport(report, { provisional: false });
+    setShowSabha(true);
+    setTimeout(() => { setAsked(null); setAdviceDone(false); setConfirmed(report); }, 2200);
+  };
+
+  const onStage = (a) => {
+    const key = Date.now();
+    switch (a.type) {
+      case 'route': setOverlay(null); navigate(a.path); break;
+      case 'tab': setOverlay(null); navigate('/console'); setTab(a.tab); break;
+      case 'close': setOverlay(null); setTab('map'); break;
+      case 'phone': setShowPhone(a.on); break;
+      case 'sabha': setShowSabha(a.on); break;
+      case 'theme': if (a.dark !== dark) toggleTheme(); break;
+      case 'startDemo': setOverlay(null); startDemo(); break;
+      case 'stopDemo': stopDemo(); break;
+      case 'seed': setOverlay({ kind: 'seed', key }); break;
+      case 'debate': setOverlay(null); setShowSabha(true); setDebateToken((n) => n + 1); break;
+      case 'gauge': readGauge(a.text); break;
+      case 'voteOpen': setOverlay({ kind: 'vote', fresh: true, key }); break;
+      case 'voteReveal':
+        revealVote().catch((err) => toast(`Vote: ${err.message}`));
+        setOverlay((o) => (o?.kind === 'vote' ? o : { kind: 'vote', key }));
+        break;
+      case 'voteClose': closeVote().catch(() => {}); setOverlay(null); break;
+      case 'rainingNow': setOverlay({ kind: 'rain', key }); break;
+      case 'pick': {
+        const p = placesRef.current?.[a.n - 1];
+        if (p) pickPlace(p, a.crop);
+        else toast(`No place number ${a.n} is on screen`);
+        break;
+      }
+      case 'realReports':
+        setOverlay(null);
+        if (a.on) { navigate('/console'); setTab('map'); setRealMode('loading'); } else { setRealMode(null); setReportsTry((n) => n + 1); }
+        break;
+      default: break;
+    }
+  };
+
   const [phoneHost] = useState(() => document.createElement('div'));
   const [callPhase, setCallPhase] = useState('idle');
   const stage = consoleStage(callPhase, { confirmed: Boolean(confirmed), adviceDone });
@@ -603,6 +701,11 @@ export default function App() {
                 ))}
               </ol>
               {usingMock && <span className="mock-tag" title="The server didn't answer, so the console is using bundled demo data.">Mock data</span>}
+              {realMode && (
+                <span className="real-tag" role="status">
+                  {realMode === 'loading' ? 'Loading real reports…' : `Real reports, last 7 days: ${realMode.count} from ${realMode.villages} ${realMode.villages === 1 ? 'village' : 'villages'}`}
+                </span>
+              )}
               <div className="desk-tools">
                 <button type="button" className={`tool-btn${!showPhone && callPhase === 'ringing' ? ' is-alert' : ''}`} aria-pressed={showPhone} onClick={() => setShowPhone((v) => !v)} title={showPhone ? 'Hide the phone (P)' : 'Show the phone (P)'}>
                   {!showPhone && callPhase === 'ringing' ? 'Phone ringing' : 'Phone'}
@@ -710,6 +813,8 @@ export default function App() {
                 onFinished={onSabhaFinished}
                 onDemo={startDemo}
                 onJeeraDemo={startJeeraDemo}
+                debate={stageMode}
+                debateToken={debateToken}
               />
             </aside>
           </section>
@@ -743,6 +848,11 @@ export default function App() {
         </Suspense>
       )}
       {demo && <Caption line={caption} />}
+      {overlay?.kind === 'seed' && <SeedBag key={overlay.key} onClose={() => setOverlay(null)} />}
+      {overlay?.kind === 'gauge' && <GaugeReading key={overlay.key} report={overlay.report} readBack={overlay.readBack} error={overlay.error} onDone={() => gaugeDone(overlay.report)} />}
+      {overlay?.kind === 'vote' && <VotePanel key={overlay.key} fresh={Boolean(overlay.fresh)} onClose={() => setOverlay(null)} onError={toast} />}
+      {overlay?.kind === 'rain' && <RainingNow key={overlay.key} onClose={() => setOverlay(null)} onPick={(p) => pickPlace(p, null)} onError={toast} placesRef={placesRef} />}
+      {stageMode && <StageBar onCommand={onStage} />}
       <Toasts toasts={toasts} onDismiss={(id) => setToasts((ts) => ts.filter((t) => t.id !== id))} />
     </div>
     </ScenarioContext.Provider>

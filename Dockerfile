@@ -17,6 +17,8 @@ COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 COPY server/ ./
 COPY --from=web /app/web/dist /app/web/dist
+# Real reports from the field are saved here (a volume in docker-compose.yml), writable by the node user.
+RUN mkdir -p /app/server/state && chown node:node /app/server/state
 USER node
 EXPOSE 3000
 CMD ["node", "index.js"]

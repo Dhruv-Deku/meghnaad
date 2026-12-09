@@ -2,7 +2,9 @@
 // For monsoon replay dates the map starts with SIMULATED neighbour reports on real Amreli
 // villages, interpolated from IMD's gauge grid for that exact day (flagged simulated:true),
 // so the Crowd agent has realistic neighbours. New reports from /api/report are appended.
-import { cache, farmer, haversineKm } from './data.js';
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { cache, farmer, haversineKm, SERVER_DIR } from './data.js';
 import { villagesNear } from './villages.js';
 import { todayIST } from './live.js';
 
@@ -62,16 +64,44 @@ function seedFor(date) {
 const seeds = new Map();
 const live = [];
 
+// Real reports outlive a restart: one JSON line each in state/reports.jsonl (a Docker volume in
+// docker-compose.yml). Tests and MEGHNAAD_OFFLINE=1 keep them in memory only.
+const STORE = process.env.REPORTS_FILE ?? join(SERVER_DIR, 'state', 'reports.jsonl');
+const persist = process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT && process.env.MEGHNAAD_OFFLINE !== '1';
+if (persist && existsSync(STORE)) {
+  for (const line of readFileSync(STORE, 'utf8').split('\n')) {
+    try { if (line.trim()) live.push(JSON.parse(line)); } catch { /* skip a torn line */ }
+  }
+}
+
 export function reportsFor(date = todayIST()) {
   if (!seeds.has(date)) seeds.set(date, seedFor(date));
   return [...seeds.get(date), ...live.filter((r) => r.date === date)];
 }
 
+// About 1 km: a report sent from a phone's GPS shows the area, not the farmer's own field.
+const coarse = (x) => (x == null ? x : Math.round(x * 100) / 100);
+
 export function addReport(r) {
   const entry = { id: `r-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`, ts: new Date().toISOString(), simulated: false, ...r };
+  if (entry.source) Object.assign(entry, { lat: coarse(entry.lat), lon: coarse(entry.lon) });
   live.push(entry);
   if (live.length > 5000) live.shift();
+  // Only reports from real phones are kept on disk: the console's own demo calls (often on a replayed 2015 day)
+  // must not pile up on the demo map rehearsal after rehearsal.
+  if (persist && entry.source) {
+    try {
+      mkdirSync(dirname(STORE), { recursive: true });
+      appendFileSync(STORE, `${JSON.stringify(entry)}\n`);
+    } catch (e) { console.error('report not saved to disk:', e.message); }
+  }
   return entry;
+}
+
+/** Reports real people sent from the field or the judges' phones, newest first, over the last `days` days. */
+export function realReports({ days = 7, source } = {}) {
+  const from = new Date(Date.parse(todayIST()) - (days - 1) * 864e5).toISOString().slice(0, 10);
+  return live.filter((r) => r.source && (!source || r.source === source) && r.date >= from).slice().reverse();
 }
 
 export function latestReport(farmerId, date) {

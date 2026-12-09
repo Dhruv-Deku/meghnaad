@@ -11,9 +11,12 @@ const RATE = Object.fromEntries(INTENSITY.map((i) => [i.key, i.rate]));
 const NUM = `(\\d+(?:\\.\\d+)?|${Object.keys(NUMBERS).join('|')})`;
 const toNum = (w) => (/^\d/.test(w) ? parseFloat(w) : NUMBERS[w]);
 
+// Longer words first, so "नामोनिशान" is not cut into "नामो" + "निशान" by the shorter entry.
+const SCRIPT_LONGEST_FIRST = Object.entries(SCRIPT_MAP).sort((a, b) => b[0].length - a[0].length);
+
 export function normalise(text) {
   let t = String(text ?? '');
-  for (const [native, roman] of Object.entries(SCRIPT_MAP)) t = t.split(native).join(` ${roman} `);
+  for (const [native, roman] of SCRIPT_LONGEST_FIRST) t = t.split(native).join(` ${roman} `);
   // \p{M} keeps Devanagari and Gujarati vowel signs: "ठीक" stays one word, not "ठ क".
   t = t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s,;.!?']/gu, ' ');
   // Chat shorthand, token by token; punctuation stays where it was.
@@ -52,11 +55,27 @@ const AMOUNT_IN = new RegExp(`\\b(${NUM.slice(1, -1)}|${FRACTION})\\s*(?:inch|in
 const amountNum = (w) => FRACTION_HOURS[w] ?? toNum(w);           // "dhai inch" = 2.5, "aadha inch" = 0.5
 const SOIL_WORDS = /\b(mitti|mati|geeli|gili|bhini|bheegi|soil|wet|bitta|vent|damp)\b/;
 
-function amountOf(segments) {
+// The bottle gauge (web #/gauge prints its scale): a straight-sided bottle with its top turned in as a funnel holds
+// water as deep as the rain that fell, and the printed marks are 10 mm apart. "bottle mein 3 nishaan" = 30 mm;
+// "nishaan 3 tak", "3 marks", "up to mark 3" too, and "bottle mein 2 cm" = 20 mm.
+export const GAUGE_MM_PER_MARK = 10;
+const N = `(${NUM.slice(1, -1)}|${FRACTION})`;
+const MARK_WORD = '(nishaan|nishan|nishaano|nishano|nishanon|nishaanon|marks?)';
+const MARKS_N = new RegExp(`\\b${N}\\s*${MARK_WORD}\\b`);
+const N_MARK = new RegExp(`\\b${MARK_WORD}\\s*(?:number\\s*|no\\s*)?${N}\\b`);
+const BOTTLE = /\b(bottle|botal|bottal|gauge|gej)\b/;
+const AMOUNT_CM = new RegExp(`\\b${N}\\s*(?:cm|centimet(?:er|re)s?|sentimeter)\\b`);
+
+const markSaid = (n, word) => (word.startsWith('mark') ? `${n} ${n === 1 ? 'mark' : 'marks'}` : `${n} nishaan`);
+
+function amountOf(segments, bottle = false) {
   for (const seg of segments) {
     let m;
     if ((m = seg.match(AMOUNT_MM))) return { mm: round1(amountNum(m[1])), said: `${amountNum(m[1])} mm`, match: m[0] };
     if ((m = seg.match(AMOUNT_IN)) && !SOIL_WORDS.test(seg)) return { mm: round1(amountNum(m[1]) * 25.4), said: `${amountNum(m[1])} inch`, match: m[0] };
+    if ((m = seg.match(MARKS_N))) return { mm: round1(amountNum(m[1]) * GAUGE_MM_PER_MARK), said: markSaid(amountNum(m[1]), m[2]), match: m[0], gauge: true };
+    if ((m = seg.match(N_MARK))) return { mm: round1(amountNum(m[2]) * GAUGE_MM_PER_MARK), said: markSaid(amountNum(m[2]), m[1]), match: m[0], gauge: true };
+    if (bottle && (m = seg.match(AMOUNT_CM))) return { mm: round1(amountNum(m[1]) * 10), said: `${amountNum(m[1])} cm`, match: m[0], gauge: true };
   }
   return null;
 }
@@ -85,6 +104,24 @@ function depthClass(cm) {
   return { soilClass, soilDepthCm: cm };
 }
 
+// "baarish nahi hui", "varsad nathi padyo", "no rain today", "ek boond bhi nahi": a dry-day report is data too
+// (0 mm). Not "baarish ruki nahi" (it didn't stop) and not "paani nahi ruka" (no standing water).
+// Word edges by hand: \b does not see Devanagari letters ("बूंद" stays in its own script after normalise).
+const START = '(?:^|[\\s,;.!?])';
+const END = '(?=$|[\\s,;.!?])';
+const RAIN_WORD = '(?:baarish|barish|barsaat|barsat|varsad|varsaad|rain|boond|bund|बूंद|बूँद)';
+const NO_RAIN = [
+  new RegExp(`${START}(?:no|koi|zara|bilkul)\\s+(?:bhi\\s+)?${RAIN_WORD}${END}`, 'u'),
+  new RegExp(`${START}${RAIN_WORD}(?:\\s+\\S+){0,2}?\\s+(?:nahi|nahin|nai|nathi|not|na)${END}`, 'u'),
+  /\b(?:did ?n[o']?t|has ?n[o']?t|no) (?:rain|rained)\b/,
+  /\bdry (?:day|today|here|all day)\b/,
+];
+// "baarish ruki nahi", "varsad band nathi thayo": the rain did not STOP, so it rained.
+const NOT_STOPPED = new RegExp(`${START}${RAIN_WORD}(?:\\s+\\S+){0,2}?\\s+(?:ruki|ruka|thami|band|bandh|stop|stopped|rokai|atki)${END}`, 'u');
+function noRainSaid(t) {
+  return !NOT_STOPPED.test(t) && NO_RAIN.some((re) => re.test(t));
+}
+
 function waterloggingOf(segments) {
   for (const seg of segments) {
     const s = seg.replace(/\s+(?:na|naa)$/, '');          // "...khet mein, na?" asks agreement, it is not "not"
@@ -104,20 +141,33 @@ export function parseReport({ text = '', missedCalls = null, lang = 'hi-IN' } = 
   const segments = t.split(SEGMENT_SPLIT).map((s) => s?.trim()).filter(Boolean);
 
   // Walk the sentence segment by segment: "aadha ghanta tez, phir halki" -> two parts.
+  // "zara bhi baarish nahi", "tez baarish nahi": an intensity inside a no-rain phrase is denied, not rain that fell.
   const parts = [];
+  const denied = [];
   for (const seg of segments) {
     const durationMin = durationOf(seg);
     const intensity = intensityOf(seg);
-    if (durationMin != null || intensity) parts.push({ durationMin, intensity });
+    if (durationMin != null || intensity) (durationMin == null && noRainSaid(seg) ? denied : parts).push({ durationMin, intensity });
   }
   const callIntensity = MISSED_CALLS[missedCalls] ?? null;
   const main = parts.find((p) => p.intensity)?.intensity ?? callIntensity;
   for (const p of parts) if (p.durationMin != null && !p.intensity) p.intensity = main;
 
+  // Nothing about rain falling, and the farmer says it did not rain: a 0 mm report, not an unclear one.
+  const bottle = BOTTLE.test(t);
+  const dry = !parts.length && !amountOf(segments, bottle) && noRainSaid(t);
+  if (dry) {
+    const { soilClass, soilDepthCm } = soilOf(t);
+    const report = { durationMin: null, intensity: null, rainMm: 0, amountSaid: null, provisional: false, noRain: true,
+      soilClass, soilDepthCm, waterlogging: null,                     // only what the farmer said about the soil
+      confidence: 0.8, original: text, parts: [], source: 'rule-parser', flags: [] };
+    return { report, readBack: readBack(report, lang), clarify: null };
+  }
+
   const timed = parts.filter((p) => p.durationMin != null);
   const durationMin = timed.length ? timed.reduce((a, p) => a + p.durationMin, 0) : null;
   // A measured amount the farmer says beats any estimate from duration x intensity.
-  const amount = amountOf(segments);
+  const amount = amountOf(segments, bottle);
   const rainMm = amount ? amount.mm
     : timed.length && timed.every((p) => p.intensity)
       ? round1(timed.reduce((a, p) => a + (p.durationMin / 60) * RATE[p.intensity], 0))
@@ -189,8 +239,9 @@ const EN = {
 export function readBack(r, lang = 'hi-IN') {
   const L = lang.startsWith('en') ? EN : HI;
   const bits = [];
+  if (r.noRain) bits.push(L === EN ? 'no rain today' : 'aaj baarish nahi hui');
   if (r.amountSaid) {
-    const mm = r.amountSaid.endsWith('inch') ? ` (${r.rainMm} mm)` : '';
+    const mm = r.amountSaid.endsWith(' mm') ? '' : ` (${r.rainMm} mm)`;
     bits.push(L === EN ? `${r.amountSaid}${mm} of rain` : `${r.amountSaid}${mm} baarish`);
   }
   r.parts.forEach((p, i) => {

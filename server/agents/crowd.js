@@ -11,7 +11,8 @@ export function crowdAgent(ctx) {
   const check = neighbourCheck(place.lat, place.lon, report?.rainMm ?? null, date, 10, report?.id);
   const simulated = near.some((r) => r.simulated);
   const src = `MEGHNAAD farmer reports within 10 km${simulated ? ' (demo reports simulated from IMD gauge data)' : ''}`;
-  const who = simulated ? 'simulated neighbours (from IMD gauges)' : 'neighbours';
+  const one = check.neighbours === 1;
+  const who = simulated ? `simulated neighbour${one ? '' : 's'} (from IMD gauges)` : `neighbour${one ? '' : 's'}`;
 
   const numbers = [{ label: 'Neighbour reports (10 km)', value: check.neighbours, unit: '', source: src }];
   if (check.medianMm != null) numbers.push({ label: 'Neighbour median', value: check.medianMm, unit: 'mm', source: src });

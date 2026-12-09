@@ -267,3 +267,73 @@ We backtested the advice against IMD rain-gauge data (scripts in `server/scripts
   `cycleDays`, `tempOptC`, `tempAbsC`, and for Amreli the sourced `localWindow` of groundnut, cumin and wheat.
 - **Data desk → Crops tab** (`web/src/CropDesk.jsx`): a sowing calendar (crops by month), days to harvest, and each
   crop's temperature range against the district's year, for field crops, vegetables, fruit trees and the rest.
+
+## v4.0: the finale (8 Dec)
+
+Branch `finale`. Everything below runs with no keys.
+
+- **Reports from real phones.** `POST /api/report` takes `source: "field"` (a farmer) or `"judge"` (a phone in the hall)
+  and `device` (a random id the phone keeps in `localStorage`). Sourced reports are always for today, are limited to
+  5 a minute per phone and 120 a minute overall (429), are saved to `server/state/reports.jsonl` (the `reports`
+  Docker volume, so they survive a rebuild), and their lat/lon are rounded to 0.01° (about 1 km).
+- **`GET /api/reports/real?days=7&source=field`** → `{ days, count, villages, reports[] }`, newest first. Demo and
+  simulated reports never appear here.
+- **No-rain reports.** "baarish nahi hui", "વરસાદ નથી પડ્યો", "no rain today" now parse as `rainMm: 0, noRain: true`
+  with read-back "aaj baarish nahi hui" (they used to come back as unclear). "baarish ruki nahi" is still rain.
+- **Beat the Sabha.** `POST /api/vote/open` → a round on the Time Machine's false start (Amreli, 25 June 2015).
+  `POST /api/vote { roundId, choice: "sow" | "wait", voter }` (one vote per phone, changeable until the reveal),
+  `POST /api/vote/reveal`, `POST /api/vote/close`, `GET /api/vote`. Every change is also sent as the SSE event
+  `vote` on `/api/events`. Shape: `{ round: { id, question: { text, place, date, rainMm }, tally: { sow, wait },
+  revealed, outcome: { text, dryDays, meghnaad, meghnaadNote, storm } | null, source } }`.
+- **`GET /api/raining-now?limit=8`** → districts where it is raining today: every district whose IMD normal for this
+  month is ≥ 30 mm, checked against Open-Meteo. `places[]` (`district, state, lat, lon, nowMm, todayMm,
+  yesterdayMm, tomorrowMm, normalMm`), and `soon[]` (rain due tomorrow) for a dry day.
+- **`GET /api/seed-cost`** → `{ kgPerAcre: 40.5, rsPerAcre: 3040, notes, sources, firstRainHabit }`: groundnut seed per
+  acre (ICAR-DGR seed rate) valued at the 2026-27 MSP, with the backtest's seed-loss rate for the first-rain habit.
+- **Web.** `#/r` (farmer) and `#/judge` (hall) are phone pages for a rain report; `#/vote` is the Beat the Sabha phone
+  page. They load their own small bundle, not the 3D console. `?stage=1` turns on stage mode: a bar at the bottom
+  that keeps the focus, so Wispr Flow types the presenter's words into it, and spoken commands run the app
+  (`web/src/stage.js` lists them: "show the seed", "beat the Sabha", "reveal the answer", "where is it raining",
+  "pick number one", "show the real farmers", "open the time machine", "back to the map", ...).
+- **Fixed:** the Referee's folk couplet is an object (`{ text, roman, meaning, poet }`) and the panel rendered it as
+  text, which crashed the console whenever a folk saying agreed with the science.
+- **Server:** `index.html` is sent with `Cache-Control: no-cache`, so a laptop never shows an old build.
+
+## v4.1: the bottle gauge (9 Dec)
+
+- **Parser:** bottle-gauge readings are rain amounts. Marks on the printed scale are 10 mm apart: "bottle mein 3
+  nishaan", "paani teen nishaan tak", "dhai nishaan" (25 mm), "3 marks in the bottle", "water up to mark 2", any script.
+  "N cm" counts as rain only when a bottle or gauge is named ("mitti 10 cm geeli" stays soil). Read-back:
+  "3 nishaan (30 mm) baarish" / "3 marks (30 mm) of rain". `/api/ask` routes them as `rain_report`.
+- **Web:** `#/gauge` is the printable scale with build steps in English and Hindi (print at 100%; a 10 cm check
+  bar). Stage mode: a reading spoken into the stage bar is posted as today's report at the chosen place; a bottle
+  fills on screen, then the drop lands and the Megh Sabha runs on it.
+- **Server:** only reports from real phones (`source`) are saved to disk; the console's own demo calls are not.
+
+## v4.2: the Sabha out loud (9 Dec)
+
+- **Web only, no API change.** `MeghSabha` takes `debate` (stage mode turns it on) and `debateToken` (the stage's
+  "let the Sabha argue"). Out loud, each agent card appears as its agent speaks its `line` (brackets and quoted
+  sayings left out, about one sentence) in its own browser voice, the Referee names the split on the rain (who sees
+  rain, who sees dry days, whose reading wins), then `speech.text` is spoken as before. A "Hear them argue" button
+  replays it. `web/src/debate.js` builds the script; `speak(text, lang, { browser: true, variant })` picks the n-th
+  installed voice of the language.
+- **Fixed:** Chrome drops an utterance spoken right after `speechSynthesis.cancel()`; `speak` now waits a moment
+  after a cancel and says a dropped line once more.
+- **Server:** the Crowd agent says "1 neighbour", not "1 neighbours".
+
+## v4.3: the side desk (9 Dec)
+
+Beside the rain work, never in its place: questions other farm apps answer, kept honest.
+
+- **Schemes** (`server/data/schemes.json`, every line from its source): PM-KISAN, PM Fasal Bima Yojana, Kisan
+  Credit Card, Soil Health Card. `/api/ask` money and insurance questions that name one now get `intent: "answer",
+  subtype: "scheme", scheme` instead of a handoff. `GET /api/schemes` lists them.
+- **Mandi prices**: price questions ("gehun ka bhav") get `subtype: "mandi"`: today's Agmarknet price for the farmer's
+  state, their district first, when `DATA_GOV_API_KEY` is set (free from data.gov.in); without it, where to look
+  (agmarknet.gov.in, eNAM, Kisan Call Centre) and no number. `GET /api/mandi?q=&state=&district=&lang=`.
+- **Crop doctor**: a disease or pest described in words gets the farm advisor's non-chemical first steps (with the
+  LLM key) and `photo: true`. `POST /api/photo { image (base64 JPEG/PNG/WebP, < 5 MB), words?, lang?, crop? }` →
+  `{ crop, problem, confidence, signs, steps[], answer, sources }`, 501 without the key. Pesticide names, brands,
+  doses and prices are filtered out. Web: `#/doctor` (photo, voice or typed words, Listen), linked from `#/r`.
+- Pesticide and dose questions still go to the Kisan Call Centre, unchanged.

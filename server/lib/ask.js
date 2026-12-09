@@ -37,6 +37,8 @@ import { seedAnswer, seedName, seedSuggest } from './seedsay.js';
 import { usualOnset } from '../agents/physics.js';
 import { readsNatively, canTranslate, toEnglish, fromEnglish } from './lang.js';
 
+import { sideAnswer } from './sidedesk.js';
+
 export const KCC = '1800-180-1551';       // Kisan Call Centre, toll free, 6 am - 10 pm (mkisan.gov.in)
 export const PMFBY = '14447';             // Krishi Rakshak crop-insurance helpline; localised loss within 72 h
 
@@ -132,8 +134,8 @@ const ACTIONS = {
     ['सिंचाई', 'पानी (?:\\S+ )?(?:दूँ|दूं|दे|लगा|लगाऊ|छोड़)', 'પિયત', 'પાણી આપ', 'પાણી પાવ']),
   spray: rule('chhidkav|chidkav|chhidkaw|chhidkao|spray|spraying|chhantkav|chhatkav|chhantkaav|chhantu|chhantvu|(?:dawa|dava) (?:daal\\w*|dal\\w*|chhid\\w*|maar\\w*|chhant\\w*|nakh\\w*)',
     ['छिड़काव', 'छिडकाव', 'छिड़क', 'छिडक', 'स्प्रे', 'दवा डाल', 'દવા છાંટ', 'છંટકાવ', 'છાંટ', 'સ્પ્રે']),
-  harvest: rule('kaat|kaatun|kaatu|kaatoon|kaat lu|kaat loon|katai|kataai|kaatna|katne|kaatne|katna|harvest|harvesting|lanani|lanni|vadhni|vaadhu|kapni|nikalun|nikal lu|nikaal lu|nikalu|nikal du|nikaal du|nikalna|ukhadun',
-    ['काटू', 'काटूँ', 'काट लूं', 'कटाई', 'काट ल', 'લણ', 'વાઢ', 'કાપણી', 'કાપી', 'કાપવ', 'કાપું']),
+  harvest: rule('kaat|kaatun|kaatu|kaatoon|kaat lu|kaat loon|katai|kataai|kaatna|katne|kaatne|katna|harvest|harvesting|khudai|khudaai|khodai|khodun|khodu|khod lu|khod loon|khodna|lanani|lanni|vadhni|vaadhu|kapni|nikalun|nikal lu|nikaal lu|nikalu|nikal du|nikaal du|nikalna|ukhadun',
+    ['काटू', 'काटूँ', 'काट लूं', 'कटाई', 'खुदाई', 'खोद', 'काट ल', 'લણ', 'વાઢ', 'કાપણી', 'કાપી', 'કાપવ', 'કાપું']),
   frost: rule('pala|paala|pale|paale|frost|him|hima|thand se bachav\\w*|thand se bachau|thari', ['पाला', 'पाले', 'હિમ']),
 };
 
@@ -907,7 +909,7 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
   // Replays stay on the demo farmer's village: their records (IMD gauges, ERA5) are Amreli's.
   const isLive = (date ?? todayIST()) >= addDays(todayIST(), -1);
   const own = isLive ? cleanPlace(chosen) : null;
-  const f = own ? { ...base, name: 'Kisan', village: own.village, lat: own.lat, lon: own.lon, district: own.district ?? base.district } : base;
+  const f = own ? { ...base, name: 'Kisan', village: own.village, lat: own.lat, lon: own.lon, district: own.district ?? base.district, state: own.state ?? null } : base;
   const callLang = lang ?? f.lang;
   // Tamil, Bengali, Urdu...: the rules read the English translation; answers are made in English.
   const foreign = !readsNatively(callLang);
@@ -951,7 +953,7 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
     else cls = salvage(text) ?? { intent: 'handoff', subtype: 'unknown' };   // no reply in time: best guess
   }
 
-  let speech = null, sources = [];
+  let speech = null, sources = [], side = null;
   try {
     if (cls.intent === 'season_report') {
       const y = day.slice(0, 4);
@@ -970,6 +972,23 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
       speech = L[cls.subtype](n, extra) + (cls.alsoRain ? L.alsoRain : '');
       sources = cls.subtype === 'hail' || cls.subtype === 'flood' ? ['PMFBY guidelines: localised loss reported within 72 hours; Krishi Rakshak helpline 14447']
         : ['Kisan Call Centre, Ministry of Agriculture (mkisan.gov.in)'];
+      // Side desk, crop doctor: a disease or pest described in words gets the farm advisor's non-chemical first steps
+      // (with a key); a photo can be checked on the crop doctor page. The report is still logged for the agronomists.
+      if ((cls.subtype === 'disease' || cls.subtype === 'pest') && !cls.alsoRain) {
+        const advice = await farmAnswer({ text, lang: langOf(tl), f, place, crop: cls.crop ?? f.crop, date: day });
+        if (advice) {
+          speech = `${advice} ${L.farmNote}`;
+          sources = ['AI crop doctor: general farming knowledge, not MEGHNAAD data. Confirm with your KVK or the Kisan Call Centre, 1800-180-1551'];
+          via = 'llm';
+        }
+        cls = { ...cls, photo: true };
+      }
+    } else if ((cls.intent === 'handoff' && (cls.subtype === 'money' || cls.subtype === 'insurance'))
+      && (side = await sideAnswer({ text, lang: langOf(tl), n, state: f.state, district: f.district }))) {
+      // Side desk: a scheme is explained from its sources; a price comes from Agmarknet when a key is set.
+      speech = side.text;
+      sources = side.sources;
+      cls = { ...cls, intent: 'answer', subtype: side.kind, ...(side.scheme ? { scheme: side.scheme } : {}) };
     } else if (cls.intent === 'handoff' || cls.intent === 'unknown') {
       const sub = cls.subtype ?? 'unknown';
       // Other farming questions get the farm advisor's general answer; pesticides, money and insurance stay with the helplines.
@@ -1008,6 +1027,8 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
   const out = { intent: cls.intent, ...(cls.subtype ? { subtype: cls.subtype } : {}),
     ...(cls.intent === 'decision' || cls.question !== undefined ? { crop: cls.crop ?? null, question: cls.question ?? null } : {}),
     ...(cls.intent === 'crop_info' ? { crop: cls.crop } : {}),
+    ...(cls.photo ? { photo: true } : {}),
+    ...(cls.scheme ? { scheme: cls.scheme } : {}),
     ...(atHome ? {} : { place: place.village }),
     ...(foreign ? { understood: text } : {}),
     speech: speech ? { text: speech, lang: callLang } : null, sources, via, context: next };

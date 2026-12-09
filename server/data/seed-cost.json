@@ -1,0 +1,16 @@
+{
+  "crop": "groundnut",
+  "seedRatePodsKgPerHa": 100,
+  "seedRateNote": "Kharif groundnut, bunch type: 100-110 kg of pods per hectare. The lower figure is used.",
+  "seedRateSource": {
+    "name": "ICAR-Directorate of Groundnut Research, Junagadh: Technologies to Enhance Groundnut Productivity (technical bulletin)",
+    "url": "https://krishi.icar.gov.in/jspui/bitstream/123456789/4515/1/Technologies%20to%20Enhance%20Groundnut%20Productivity%20-%20Technical%20Bulletin-english.pdf"
+  },
+  "mspRsPerQuintal": 7517,
+  "mspNote": "Groundnut minimum support price, kharif marketing season 2026-27. Seed bought for sowing costs more than this, so the rupee figure is a floor.",
+  "mspSource": {
+    "name": "Government of India MSP for kharif 2026-27, announced 13 May 2026 (DeshGujarat)",
+    "url": "https://deshgujarat.com/2026/05/13/announcement-of-msp-before-sowing-season-gujarat-govt-conveys-thanks-to-centre/"
+  },
+  "haPerAcre": 0.404686
+}

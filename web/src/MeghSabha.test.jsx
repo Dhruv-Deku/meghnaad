@@ -4,7 +4,7 @@ import { render, screen, act, fireEvent, cleanup } from '@testing-library/react'
 import sabhaMock from './mock/sabha.json';
 
 vi.mock('./api.js', () => ({ postSabha: vi.fn() }));
-vi.mock('./voice.js', () => ({ speak: vi.fn(() => Promise.resolve()) }));
+vi.mock('./voice.js', () => ({ speak: vi.fn(() => Promise.resolve()), stopSpeaking: vi.fn() }));
 
 const { postSabha } = await import('./api.js');
 const { speak } = await import('./voice.js');
@@ -95,6 +95,34 @@ describe('MeghSabha panel', () => {
     expect(referee.className).toContain('tone-go');
     expect(referee.textContent).toContain('SOW');
     expect(referee.querySelector('em').textContent).toContain('Tittar');
+  });
+
+  it('shows the couplet the server sends as an object, with its poet', async () => {
+    const data = clone(sabhaMock);
+    data.referee = { advice: 'wait', waitDays: 3, dryRiskPct: 40,
+      couplet: { text: 'शुक्रवार की बादरी', roman: 'Shukravar ki badri', meaning: 'Friday clouds stay', poet: 'Bhaddari' } };
+    await mount(data);
+    await tick(700 * 5);
+    const referee = screen.getByTestId('referee-card');
+    expect(referee.querySelector('em').textContent).toBe('Shukravar ki badri');
+    expect(referee.textContent).toContain('Bhaddari');
+  });
+
+  it('out loud: each agent speaks in its own browser voice, the Referee names the split, then the advice', async () => {
+    const data = clone(sabhaMock);
+    postSabha.mockResolvedValue(data);
+    const onFinished = vi.fn();
+    render(<MeghSabha report={report} crop="groundnut" question="sow" farmerId="ramesh" onToast={() => {}} debate onFinished={onFinished} />);
+    await act(async () => { await Promise.resolve(); });
+    await tick(100);
+    const calls = speak.mock.calls;
+    const agentCalls = calls.slice(0, data.agents.length);
+    expect(agentCalls.every(([, lang, opts]) => lang === 'en-IN' && opts.browser === true)).toBe(true);
+    expect(new Set(agentCalls.map(([, , o]) => `${o.variant}-${o.pitch}`)).size).toBe(data.agents.length);
+    expect(calls.at(-1)[0]).toBe(data.speech.text);
+    expect(screen.getAllByTestId('agent-card')).toHaveLength(data.agents.length);
+    expect(screen.getByTestId('referee-card')).toBeTruthy();
+    expect(onFinished).toHaveBeenCalledTimes(1);
   });
 
   it('shows an error instead of a blank panel when the Sabha call fails', async () => {

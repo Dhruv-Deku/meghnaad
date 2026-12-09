@@ -9,14 +9,16 @@ export const SCRIPT_MAP = {
   'तेज़': 'tez', 'तेज': 'tez', 'हल्की': 'halki', 'हल्का': 'halka', 'रिमझिम': 'rimjhim', 'मूसलाधार': 'moosladhaar',
   'बहुत': 'bahut', 'बारिश': 'baarish', 'फिर': 'phir', 'बित्ता': 'bitta', 'बित्ते': 'bitte', 'मिट्टी': 'mitti',
   'गीली': 'geeli', 'सूखी': 'sookhi', 'कीचड़': 'keechad', 'पानी': 'paani', 'भरा': 'bhara', 'भर': 'bhar',
-  'रुका': 'ruka', 'जमा': 'jama', 'नहीं': 'nahi', 'टखने': 'takhne', 'घुटने': 'ghutne', 'खेत': 'khet',
+  'निशान': 'nishaan', 'निशानों': 'nishaan', 'बोतल': 'botal', 'बोटल': 'botal', 'तक': 'tak', 'सेंटीमीटर': 'cm', 'सेमी': 'cm',
+  'નિશાન': 'nishaan', 'બોટલ': 'botal', 'સુધી': 'sudhi', 'સેન્ટીમીટર': 'cm',
+  'रुका': 'ruka', 'जमा': 'jama', 'नहीं': 'nahi', 'नामोनिशान': 'naam', 'नामो निशान': 'naam', 'का': 'ka', 'की': 'ki', 'के': 'ke', 'टखने': 'takhne', 'घुटने': 'ghutne', 'खेत': 'khet',
   'बूंदाबांदी': 'boondabaandi', 'बूँदाबाँदी': 'boondabaandi', 'रात': 'raat', 'सुबह': 'subah', 'सारी': 'saari', 'पूरी': 'poori', 'दिन': 'din', 'शाम': 'shaam',
   'मिमी': 'mm', 'मिलीमीटर': 'mm', 'इंच': 'inch', 'ज़्यादा': 'zyada', 'ज्यादा': 'zyada', 'थोड़ी': 'thodi', 'थोड़ा': 'thoda', 'बजे': 'baje', 'से': 'se',
   // Gujarati script
   'અડધો': 'aadho', 'કલાક': 'kalak', 'મિનિટ': 'minute', 'એક': 'ek', 'બે': 'be', 'દોઢ': 'dodh', 'અઢી': 'adhi',
   'ધોધમાર': 'dhodhmar', 'જોરદાર': 'jordar', 'ભારે': 'bhare', 'હળવો': 'halvo', 'ઝરમર': 'jharmar', 'વરસાદ': 'varsad',
   'પછી': 'pachhi', 'વેંત': 'vent', 'માટી': 'mati', 'ભીની': 'bhini', 'કોરી': 'kori', 'પાણી': 'paani',
-  'ભરાયું': 'bharayu', 'ભરાઈ': 'bharai', 'ભરાઇ': 'bharai', 'નથી': 'nathi', 'ખેતર': 'khetar',
+  'ભરાયું': 'bharayu', 'ભરાઈ': 'bharai', 'ભરાઇ': 'bharai', 'નથી': 'nathi', 'હજુ': 'haju', 'હજી': 'haju', 'આવ્યો': 'aavyo', 'ખેતર': 'khetar',
   'રાત': 'raat', 'સવાર': 'savar', 'આખી': 'aakhi', 'ગોઠણ': 'ghutne', 'ઘૂંટણ': 'ghutne', 'ઘુંટણ': 'ghutne', 'આખો': 'aakho', 'દિવસ': 'divas', 'ઇંચ': 'inch', 'ઈંચ': 'inch', 'મીમી': 'mm', 'વાગ્યે': 'vagye', 'થી': 'thi', 'થોડો': 'thodo', 'વધારે': 'vadhare',
 };
 
@@ -58,7 +60,8 @@ export const INTENSITY = [
 // Rain rate a missed-call code stands for: 1 light, 2 heavy, 3 downpour.
 export const MISSED_CALLS = { 1: 'light', 2: 'heavy', 3: 'downpour' };
 
-export const SEGMENT_SPLIT = /\b(?:phir|fir|then|pachhi|pachi|uske baad|baad mein|and then)\b|[,;.!?]/;
+// A full stop splits the sentence, except inside a number: "63.5 mm" is one amount, not "63" and "5 mm".
+export const SEGMENT_SPLIT = /\b(?:phir|fir|then|pachhi|pachi|uske baad|baad mein|and then)\b|[,;!?]|(?<!\d)\.|\.(?!\d)/;
 
 export const NEGATION = /\b(nahi|nahin|nai|na|nathi|no|not|didn't|didnt|nope)\b/;
 export const WATER = /\b(paani|pani|water|jal)\b/;

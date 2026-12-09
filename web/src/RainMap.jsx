@@ -298,12 +298,22 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
     }
   }, [extrude, layerDef, stops, ready]);
 
-  // A searched village: fly there.
+  // A searched village: fly there, also when the place was chosen before the map finished loading.
+  // Once per place: a later style reload (the theme) must not fly back.
+  const flown = useRef(null);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !focus || focus.lat == null) return;
-    map.flyTo({ center: [focus.lon, focus.lat], zoom: focus.zoom ?? 12, speed: 1.2, essential: true });
-  }, [focus]);
+    if (!map || !ready || !focus || focus.lat == null || flown.current === focus) return;
+    flown.current = focus;
+    const fly = () => map.flyTo({ center: [focus.lon, focus.lat], zoom: focus.zoom ?? 12, speed: 1.2, essential: true });
+    fly();
+    // A console that just opened is still resizing, and a resize cuts a fly short: go again once the map is idle.
+    map.once('idle', () => {
+      if (flown.current !== focus) return;
+      const c = map.getCenter();
+      if (Math.abs(c.lng - focus.lon) > 0.05 || Math.abs(c.lat - focus.lat) > 0.05) fly();
+    });
+  }, [focus, ready]);
 
   useEffect(() => {
     const src = mapRef.current?.getSource('india');

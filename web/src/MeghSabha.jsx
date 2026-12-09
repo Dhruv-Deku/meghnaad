@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { postSabha, postPhrase } from './api.js';
-import { speak } from './voice.js';
+import { speak, stopSpeaking } from './voice.js';
+import { debateScript } from './debate.js';
 import { notifyError } from './notify.js';
 import { AGENT_ICONS, RefereeIcon } from './Icons.jsx';
 import Reading from './Reading.jsx';
@@ -107,11 +108,11 @@ export function NumberChip({ n }) {
   );
 }
 
-function AgentCard({ agent }) {
+function AgentCard({ agent, speaking = false }) {
   const Icon = AGENT_ICONS[agent.name];
   return (
     <motion.article
-      className="agent-card"
+      className={`agent-card${speaking ? ' is-speaking' : ''}`}
       data-testid="agent-card"
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
@@ -177,7 +178,13 @@ function RefereeCard({ referee }) {
       )}
       {reasonText(referee) && <p className="referee-reason">{reasonText(referee)}</p>}
       {forecast && <p className="referee-forecast">Forecast made that day, 7 days: {forecast}</p>}
-      {referee?.couplet && <p className="referee-couplet"><em>{referee.couplet}</em></p>}
+      {referee?.couplet && (
+        // The server sends { text, roman, meaning, poet } (CONTRACT v3.x); older mocks send a plain string.
+        <p className="referee-couplet">
+          <em>{typeof referee.couplet === 'string' ? referee.couplet : referee.couplet.roman || referee.couplet.text}</em>
+          {referee.couplet.poet && <> · {referee.couplet.poet}</>}
+        </p>
+      )}
       <Why rules={referee?.rules} />
     </motion.article>
   );
@@ -187,7 +194,7 @@ function RefereeCard({ referee }) {
  * After a report is confirmed: POST /api/sabha, reveal agent cards one by one (700 ms apart),
  * the Referee card last and big, then speak speech.text.
  */
-export default function MeghSabha({ report, farmerId, crop, question = 'sow', date, lang, place, onToast, alwaysFallback = false, llm = false, onSpeech, onFinished, onDemo, onJeeraDemo }) {
+export default function MeghSabha({ report, farmerId, crop, question = 'sow', date, lang, place, onToast, alwaysFallback = false, llm = false, onSpeech, onFinished, onDemo, onJeeraDemo, debate = false, debateToken = 0 }) {
   const [data, setData] = useState(null);
   const [phrased, setPhrased] = useState(null);   // { for: data, agents } once the LLM rewording arrives
   const [shown, setShown] = useState(0);
@@ -196,11 +203,16 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
   const spokenFor = useRef(null);
   const [attempt, setAttempt] = useState(0);
   const verdictRef = useRef(null);
+  const [replay, setReplay] = useState(0);        // "Hear them argue": say this council's debate again
+  const [speaking, setSpeaking] = useState(null); // the agent speaking now, or 'split' for the Referee's split line
+  const [split, setSplit] = useState(null);
 
   useEffect(() => {
     setData(null);
     setShown(0);
     setError(null);
+    setReplay(0);
+    setSplit(null);
     if (!report) return undefined;
     let alive = true;
     setLoading(true);
@@ -232,12 +244,44 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
 
   const total = data ? (data.agents?.length ?? 0) + 1 : 0; // + Referee
 
-  // Card k (1-based, Referee last) appears at k × 700 ms after the answer arrives.
+  // Card k (1-based, Referee last) appears at k × 700 ms after the answer arrives. Out loud, the voices set the pace.
   useEffect(() => {
-    if (!data) return undefined;
+    if (!data || debate) return undefined;
     const timers = Array.from({ length: total }, (_, i) => setTimeout(() => setShown(i + 1), (i + 1) * REVEAL_MS));
     return () => timers.forEach(clearTimeout);
-  }, [data, total]);
+  }, [data, total, debate]);
+
+  // A "hear them argue" from outside (the stage) replays this council aloud.
+  useEffect(() => { if (debateToken) setReplay((n) => n + 1); }, [debateToken]);
+
+  // Out loud (stage mode, or "Hear them argue"): each card appears as its agent speaks in a voice of its own,
+  // the Referee names the split, then the advice is spoken to the farmer. A new council stops the old one.
+  useEffect(() => {
+    if (!data || !(debate || replay)) return undefined;
+    let alive = true;
+    const first = spokenFor.current !== data;
+    spokenFor.current = data;                       // the advice is said here, not by the effect below
+    const script = debateScript(data);
+    (async () => {
+      setShown(0);
+      setSplit(null);
+      for (const line of script) {
+        if (!alive || line.advice) break;
+        if (line.who === 'Referee') { setSplit(line.text); setSpeaking('split'); }
+        else { setShown(data.agents.findIndex((a) => a.name === line.who) + 1); setSpeaking(line.who); }
+        await speak(line.text, line.lang, { ...line.voice, browser: true });
+      }
+      if (!alive) return;
+      setSpeaking(null);
+      setShown(total);
+      const advice = script.find((l) => l.advice);
+      if (advice && first) onSpeech?.(data.speech);
+      if (advice) await speak(advice.text, advice.lang);
+      if (alive && first) onFinished?.(data);
+    })();
+    return () => { alive = false; stopSpeaking?.(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, debate, replay]);
 
   // Bring the decision into view in a scrolled panel.
   useEffect(() => {
@@ -285,7 +329,8 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
       {error && <p className="sabha-error" role="alert">{error}</p>}
       {data?.placeholder && <p className="sabha-note">Sample answers: the server is not reachable, so these are not for today.</p>}
       <div className="sabha-cards">
-        {agents.slice(0, Math.min(shown, agents.length)).map((a, i) => <AgentCard key={`${a.name}-${i}`} agent={a} />)}
+        {agents.slice(0, Math.min(shown, agents.length)).map((a, i) => <AgentCard key={`${a.name}-${i}`} agent={a} speaking={speaking === a.name} />)}
+        {split && <p className={`sabha-split${speaking === 'split' ? ' is-speaking' : ''}`}><span className="sabha-meta-tag">Referee</span>{split}</p>}
         {refereeShown && data.referee?.warnings?.map((w) => (
           <p key={w} className={`sabha-warning tone-${warningFor(w).tone}`} role="alert">{warningFor(w).text}</p>
         ))}
@@ -304,6 +349,7 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4Z" fill="currentColor" /></svg>
             Hear it again
           </button>
+          <button type="button" className="btn-quiet hear-again" onClick={() => setReplay((n) => n + 1)}>Hear them argue</button>
         </>
       )}
       <p className="sr-only" role="status">{refereeShown ? `Referee's decision: ${adviceLabel(data.referee)}${data.referee?.dryRiskPct != null ? `, dry-spell risk ${data.referee.dryRiskPct}%` : ''}` : ''}</p>

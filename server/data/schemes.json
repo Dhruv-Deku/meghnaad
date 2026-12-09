@@ -1,0 +1,48 @@
+{
+  "note": "Side desk: the government schemes MEGHNAAD can explain. Only facts from the cited sources; amounts and rates that change (loan interest) are left to the bank.",
+  "schemes": [
+    {
+      "id": "pmkisan",
+      "words": ["pm kisan", "pm-kisan", "pmkisan", "kisan samman", "samman nidhi", "6000", "2000 ki kisht", "kisht", "installment", "instalment", "पीएम किसान", "किसान सम्मान", "पीएम-किसान", "કિસાન સન્માન", "પીએમ કિસાન"],
+      "say": {
+        "en": "PM-KISAN gives eligible farmer families ₹6,000 a year, in three instalments of ₹2,000, straight into an Aadhaar-linked bank account. To check your status or fix a problem, call 155261 or 011-24300606, or see pmkisan.gov.in.",
+        "hi": "PM-KISAN mein yogya kisan parivar ko saal ke ₹6,000 milte hain, ₹2,000 ki teen kishton mein, seedhe Aadhaar se jude bank khaate mein. Status dekhne ya dikkat ke liye 155261 ya 011-24300606 par call kijiye, ya pmkisan.gov.in dekhiye.",
+        "gu": "PM-KISAN માં લાયક ખેડૂત પરિવારને વર્ષે ₹6,000 મળે છે, ₹2,000 ના ત્રણ હપ્તામાં, સીધા આધાર સાથે જોડાયેલા બેંક ખાતામાં. સ્ટેટસ જોવા કે તકલીફ માટે 155261 અથવા 011-24300606 પર ફોન કરો, અથવા pmkisan.gov.in જુઓ."
+      },
+      "sources": [{ "name": "PIB: PM-KISAN, ₹6,000 a year in three instalments of ₹2,000; helpline 155261 / 011-24300606", "url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/feb/doc2025224507501.pdf" }]
+    },
+    {
+      "id": "pmfby",
+      "words": ["bima", "beema", "insurance", "fasal bima", "pmfby", "premium", "claim", "muavza", "muavja", "vimo", "बीमा", "मुआवजा", "मुआवज़ा", "વીમો", "વળતર"],
+      "say": {
+        "en": "Under PM Fasal Bima Yojana the farmer pays at most 2% of the sum insured for kharif crops, 1.5% for rabi food and oilseed crops, and 5% for commercial and horticultural crops; the government pays the rest. Report a local loss such as hail or flooding within 72 hours on 14447.",
+        "hi": "PM Fasal Bima Yojana mein kisan kharif fasal ke liye bima raashi ka zyada se zyada 2%, rabi anaaj aur tilhan ke liye 1.5%, aur nakdi va baagwani fasal ke liye 5% premium deta hai; baaki sarkar deti hai. Ole ya baadh jaise nuksaan ki suchna 72 ghante ke andar 14447 par dijiye.",
+        "gu": "પીએમ ફસલ બીમા યોજનામાં ખેડૂત ખરીફ પાક માટે વીમા રકમના વધુમાં વધુ 2%, રવી અનાજ અને તેલીબિયાં માટે 1.5%, અને વ્યાપારી અને બાગાયતી પાક માટે 5% પ્રીમિયમ ભરે છે; બાકીનું સરકાર ભરે છે. કરા કે પૂર જેવા નુકસાનની જાણ 72 કલાકમાં 14447 પર કરો."
+      },
+      "sources": [
+        { "name": "PIB: PMFBY farmer premium at most 2% kharif, 1.5% rabi food and oilseed crops, 5% commercial/horticultural", "url": "https://pib.gov.in/PressReleasePage.aspx?PRID=2104175" },
+        { "name": "PMFBY guidelines: localised loss reported within 72 hours; Krishi Rakshak helpline 14447", "url": "https://pmfby.gov.in/" }
+      ]
+    },
+    {
+      "id": "kcc",
+      "words": ["kisan credit card", "kcc card", "credit card", "fasal loan", "crop loan", "karz", "karza", "karja", "loan", "क्रेडिट कार्ड", "कर्ज", "લોન", "ક્રેડિટ કાર્ડ"],
+      "say": {
+        "en": "A Kisan Credit Card gives a farmer a crop loan from the bank for seeds, fertiliser and other farm costs. Apply at your bank branch; the bank tells you the papers it needs and today's interest rate.",
+        "hi": "Kisan Credit Card se bank se kheti ke liye karz milta hai: beej, khaad aur baaki kharch ke liye. Apne bank ki shakha mein aavedan kijiye; kaunse kaagaz chahiye aur aaj ki byaaj dar bank batayega.",
+        "gu": "કિસાન ક્રેડિટ કાર્ડથી બેંક પાસેથી ખેતી માટે લોન મળે છે: બિયારણ, ખાતર અને બીજા ખર્ચ માટે. તમારી બેંક શાખામાં અરજી કરો; કયા કાગળ જોઈએ અને આજનો વ્યાજ દર બેંક કહેશે."
+      },
+      "sources": [{ "name": "Kisan Credit Card scheme, Government of India: applied for at the bank", "url": "https://www.myscheme.gov.in/schemes/kcc" }]
+    },
+    {
+      "id": "soilcard",
+      "words": ["soil health", "soil card", "mitti ki jaanch", "mitti jaanch", "mitti ka card", "soil test", "मिट्टी की जांच", "मिट्टी जांच", "સોઇલ હેલ્થ", "જમીન ચકાસણી"],
+      "say": {
+        "en": "The Soil Health Card shows your field's nutrients after a soil test, with fertiliser advice for your crop. Ask your KVK or the agriculture office to test your soil; the card is on soilhealth.dac.gov.in.",
+        "hi": "Soil Health Card mitti ki jaanch ke baad khet ke poshak tatva aur fasal ke hisaab se khaad ki salah batata hai. Mitti ki jaanch ke liye apne KVK ya krishi daftar se poochiye; card soilhealth.dac.gov.in par milta hai.",
+        "gu": "સોઇલ હેલ્થ કાર્ડ જમીનની ચકાસણી પછી ખેતરનાં પોષક તત્વો અને પાક પ્રમાણે ખાતરની સલાહ બતાવે છે. જમીન ચકાસણી માટે તમારા KVK કે ખેતીવાડી કચેરીને પૂછો; કાર્ડ soilhealth.dac.gov.in પર મળે છે."
+      },
+      "sources": [{ "name": "Soil Health Card scheme, Ministry of Agriculture and Farmers Welfare", "url": "https://soilhealth.dac.gov.in/" }]
+    }
+  ]
+}
