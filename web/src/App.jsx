@@ -24,8 +24,10 @@ import Home from './pages/Home.jsx';
 import How from './pages/How.jsx';
 import Evidence from './pages/Evidence.jsx';
 import Proof from './pages/Proof.jsx';
-import { ROUTES, useRoute, navigate } from './router.js';
-import { gsap, ScrollTrigger, useSmoothScroll, scrollToTop, reducedMotion } from './motion/motion.js';
+import { ROUTES, useRoute, useSection, navigate } from './router.js';
+import { SiteHeader } from './pages/Site.jsx';
+import { setKitEnabled } from './kit.js';
+import { gsap, ScrollTrigger, scrollToTop, reducedMotion } from './motion/motion.js';
 import { useTheme } from './theme.js';
 
 function useOnline() {
@@ -241,11 +243,17 @@ export default function App() {
   const route = useRoute();
   const [shown, setShown] = useState(route);
   const curtain = useRef(null);
-  useSmoothScroll(shown !== '/console');
+  const section = useSection();
 
   useEffect(() => subscribeMock(setUsingMock), []);
 
+  // The console's own data (settings, other farmers' reports, the live feed) loads the first time the console
+  // opens: the story pages never ask the API for it.
+  const [consoleSeen, setConsoleSeen] = useState(route === '/console');
+  useEffect(() => { if (shown === '/console') setConsoleSeen(true); }, [shown]);
+
   useEffect(() => {
+    if (!consoleSeen) return undefined;
     let alive = true;
     getConfig().then((cfg) => {
       if (!alive) return;
@@ -253,7 +261,7 @@ export default function App() {
       setVoiceConfig(cfg);
     });
     return () => { alive = false; };
-  }, []);
+  }, [consoleSeen]);
 
   const toast = useCallback((text, retry) => {
     const id = ++toastId.current;
@@ -270,21 +278,22 @@ export default function App() {
 
   // Other farmers' reports, loaded once (the current call's report is drawn separately, so no duplicates).
   useEffect(() => {
+    if (!consoleSeen) return undefined;
     let alive = true;
     getReports({ date: scenario.date })
       .then((rs) => { if (alive) setReports(Array.isArray(rs) ? rs : []); })
       .catch((err) => { if (alive) toast(friendlyError(err), () => setReportsTry((n) => n + 1)); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scenario.date, reportsTry]);
+  }, [scenario.date, reportsTry, consoleSeen]);
 
   // Live: every screen hears new reports (GET /api/events). Only this scenario's day is drawn, and never
   // the report this phone just made (it is already the falling marker).
-  useEffect(() => subscribeEvents((r) => {
+  useEffect(() => (consoleSeen ? subscribeEvents((r) => {
     if (!r || r.lat == null || (r.date && r.date !== scenario.date)) return;
     if (currentRef.current?.report?.id === r.id) return;
     setReports((rs) => (rs.some((x) => x.id === r.id) ? rs : [...rs, r]));
-  }), [scenario.date]);
+  }) : undefined), [scenario.date, consoleSeen]);
 
   // One marker per call: the full report replaces the provisional missed-call drop.
   const sessionCount = useRef(0);
@@ -411,6 +420,13 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route]);
 
+  useEffect(() => { setKitEnabled(shown !== '/console'); }, [shown]);
+  useEffect(() => {
+    if (!section.id || route !== shown) return undefined;
+    const t = setTimeout(() => document.getElementById(section.id)?.scrollIntoView({ block: 'start' }), 60);
+    return () => clearTimeout(t);
+  }, [section, route, shown]);
+
   useEffect(() => {
     const id = requestAnimationFrame(() => ScrollTrigger.refresh());
     return () => cancelAnimationFrame(id);
@@ -456,7 +472,6 @@ export default function App() {
 
 
   const headerRef = useRef(null);
-  const progressRef = useRef(null);
 
   useEffect(() => { document.title = TITLES[shown] ?? TITLES['/']; }, [shown]);
 
@@ -480,37 +495,6 @@ export default function App() {
   }, [shown, tab, helpOpen]);
   useEffect(() => { if (shown !== '/console') setHelpOpen(false); }, [shown]);
 
-  // Story pages: a reading-progress line under the header, and a header that steps aside while you read down.
-  useEffect(() => {
-    const header = headerRef.current;
-    const bar = progressRef.current;
-    header?.classList.remove('is-hidden');
-    if (shown === '/console') {
-      if (bar) bar.style.transform = 'scaleX(0)';
-      return undefined;
-    }
-    let last = window.scrollY;
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const y = window.scrollY;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      if (bar) bar.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
-      if (header) {
-        if (y > 160 && y > last + 6) header.classList.add('is-hidden');
-        else if (y < last - 6 || y <= 160) header.classList.remove('is-hidden');
-      }
-      last = y;
-    };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    update();
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(raf);
-    };
-  }, [shown]);
-
   // The theme changes in a circle that grows from the toggle.
   const onThemeClick = (e) => {
     if (!document.startViewTransition || reducedMotion()) {
@@ -532,16 +516,11 @@ export default function App() {
   return (
     <ScenarioContext.Provider value={{ scenario, scenarios: config?.scenarios ?? [scenario], setScenarioId: chooseScenario }}>
     <div className={`app route-${shown === '/' ? 'home' : shown.slice(1)}`}>
-      <a
-        className="skip-link"
-        href="#/"
-        onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}
-      >
-        Skip to content
-      </a>
+      {shown === '/console' ? (
       <header className="topbar" ref={headerRef}>
-        <span className="read-progress" ref={progressRef} aria-hidden="true" />
-        <a className="brand" href="#/" aria-label="MEGHNAAD, story page">
+        <a className="skip-link-app" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
+        <a className="brand" href="/" aria-label="MEGHNAAD, story page">
+          <svg className="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fillRule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z" /></svg>
           <span className="wordmark">MEGHNAAD</span>
           <span className="wordmark-hi" lang="hi">मेघनाद</span>
         </a>
@@ -551,16 +530,14 @@ export default function App() {
           ))}
         </nav>
         <div className="topbar-right">
-          {shown === '/console' && (
-            <label className="scenario-pick" title={scenario.label}>
-              <span className="sr-only">Scenario</span>
-              <select value={scenario.id} onChange={(e) => chooseScenario(e.target.value)} disabled={Boolean(demo)}>
-                {(config?.scenarios?.length ? config.scenarios : [scenario]).map((s) => (
-                  <option key={s.id} value={s.id}>{s.label}</option>
-                ))}
-              </select>
-            </label>
-          )}
+          <label className="scenario-pick" title={scenario.label}>
+            <span className="sr-only">Scenario</span>
+            <select value={scenario.id} onChange={(e) => chooseScenario(e.target.value)} disabled={Boolean(demo)}>
+              {(config?.scenarios?.length ? config.scenarios : [scenario]).map((sc) => (
+                <option key={sc.id} value={sc.id}>{sc.label}</option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             className="theme-toggle"
@@ -584,13 +561,16 @@ export default function App() {
           )}
         </div>
       </header>
+      ) : (
+        <SiteHeader route={route} dark={dark} onTheme={onThemeClick} headerRef={headerRef} />
+      )}
 
+      {shown === '/' && <Home dark={dark} webgl={webgl} onDemo={startDemo} />}
+      {shown === '/how' && <How dark={dark} webgl={webgl} onDemo={startDemo} />}
+      {shown === '/evidence' && <Evidence onDemo={startDemo} />}
+      {shown === '/proof' && <Proof />}
+      {shown === '/console' && (
       <main id="main" tabIndex={-1}>
-        {shown === '/' && <Home dark={dark} webgl={webgl} onDemo={startDemo} />}
-        {shown === '/how' && <How dark={dark} webgl={webgl} onDemo={startDemo} />}
-        {shown === '/evidence' && <Evidence onDemo={startDemo} />}
-        {shown === '/proof' && <Proof />}
-        {shown === '/console' && (
           <section className={`desk${showPhone ? '' : ' phone-off'}${showSabha ? '' : ' sabha-off'}`} aria-labelledby="app-title">
             <h1 id="app-title" className="sr-only">Live console</h1>
 
@@ -713,33 +693,15 @@ export default function App() {
               />
             </aside>
           </section>
-        )}
       </main>
+      )}
 
-      <footer className="footer">
-        <div className="footer-inner wrap">
-          <p className="footer-brand">MEGHNAAD <span lang="hi">मेघनाद</span></p>
-          <nav className="footer-nav" aria-label="Footer">
-            {ROUTES.map((r) => <a key={r.path} href={`#${r.path}`}>{r.label}</a>)}
-          </nav>
-          <p className="footer-credits">
-            Earth imagery: NASA Visible Earth, public domain. Map data © OpenStreetMap contributors. 3D models made for
-            MEGHNAAD in Blender. Every number in the console links to its source.
-          </p>
-          <p className="footer-credits">
-            Data: IMD; NASA (GPM IMERG, GRACE and GRACE-FO, TRMM LIS, POWER, MODIS); ESA (CCI Soil Moisture, WorldCover);
-            ISRIC SoilGrids; Copernicus DEM; Open-Meteo; CHIRPS; NOAA (IBTrACS); OpenStreetMap; DataMeet; geoBoundaries.
-          </p>
-          <p className="footer-credits">
-            Made by team Deku_Developers for the Scaler × Wispr Flow “India Runs on Voice” hackathon, Round 2.
-          </p>
-        </div>
-      </footer>
 
       <div className="curtain" ref={curtain} aria-hidden="true"><span>MEGHNAAD</span></div>
-      {webgl && (
+      {/* the shared 3D port draws the Method page's models; no other page loads it */}
+      {webgl && shown === '/how' && (
         <Suspense fallback={null}>
-          <Port3D active={shown !== '/console'} />
+          <Port3D active />
         </Suspense>
       )}
       {demo && <Caption line={caption} />}

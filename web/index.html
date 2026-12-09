@@ -1,19 +1,64 @@
 <!doctype html>
-<html lang="en">
+<!-- deal (tasteskill 2.5): software | hero split | palette cool-grey-cobalt | type onest (Onest + JetBrains Mono) |
+     radius soft | buttons pill | nav-mega | footer-columns | close-type | rhythm space | mark ring | ground sky |
+     moment iris-opens | big scene: India's states in 3D (the client's ask) -->
+<html lang="en" data-type="software" data-radius="soft" data-buttons="pill" data-ground="sky">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f2f3f1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <title>MEGHNAAD: sowing advice by voice for India's rain-fed farmers</title>
+    <meta name="description" content="Farmers tell MEGHNAAD what the rain did, in 23 Indian languages; it checks satellites, forecasts and neighbours and says sow now or wait." />
+    <meta property="og:title" content="MEGHNAAD: sowing advice by voice for rain-fed farmers" />
+    <meta property="og:description" content="A voice assistant that turns a farmer's rain report into millimetres and says whether to sow now or wait." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- <link rel="canonical" href="https://the-team's-domain/"> once the site has its own domain -->
+    <meta name="theme-color" content="#eef0f3" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="description" content="MEGHNAAD: farmers report rain by voice and get spoken advice on when to sow." />
-    <title>MEGHNAAD: Satellites see clouds. MEGHNAAD hears the rain.</title>
+
+    <!-- the kit: the story pages' system. Switched off on the live console, which has its own layout. -->
+    <link rel="stylesheet" href="/assets/kit/system.css" data-kit />
+    <link rel="stylesheet" href="/assets/kit/ui/cards.css" data-kit />
+    <link rel="stylesheet" href="/assets/kit/motion/motion.css" data-kit />
+    <link rel="stylesheet" href="/assets/kit/layout/layout.css" data-kit />
+    <style data-kit>
+      :root {
+        --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #5d6470;
+        --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
+        --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
+        --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
+        --font-display: "Onest Variable", "Onest", "Noto Sans Devanagari Variable", system-ui, sans-serif;
+        --font-text: "Onest Variable", "Onest", "Noto Sans Devanagari Variable", system-ui, sans-serif;
+        --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        --display-weight: 400;
+        --display-tracking: -0.035em;
+        --display-tracking-xl: -0.04em;
+      }
+      /* the evening grade, chosen by the theme button (tech only) */
+      :root[data-theme="dark"] {
+        --p-bg: #0d0f12; --p-surface: #171b21; --p-ink: #eef0f3; --p-muted: #98a0ab;
+        --p-accent: #5c86ff; --p-accent-ink: #0b0c0e; --p-action: #5c86ff; --p-action-ink: #0b0c0e;
+        --p-inv-bg: #e2e5ea; --p-inv-surface: #eef0f3; --p-inv-ink: #0b0c0e; --p-inv-muted: #5d6470;
+        --p-inv-accent: #0b0c0e; --p-inv-accent-ink: #eef0f3; --p-inv-action: #0b0c0e; --p-inv-action-ink: #eef0f3;
+      }
+    </style>
     <script>
       try {
-        var t = localStorage.getItem('meghnaad-theme');
+        var q = /[?&]theme=(light|dark)/.exec(location.search);
+        var t = q ? q[1] : localStorage.getItem('meghnaad-theme');
         if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
       } catch (e) {}
+      // the console has its own layout: the kit stays off there from the first paint
+      if (/^\/console\/?$/.test(location.pathname) || /^#\/console/.test(location.hash)) document.querySelectorAll('[data-kit]').forEach(function (l) { l.disabled = true; l.media = 'not all'; });
+      document.documentElement.classList.add('m-enter');
+      setTimeout(function () { document.documentElement.classList.add('m-enter-done'); }, 700);
+      document.documentElement.classList.add('mo-js');
+      setTimeout(function () { document.documentElement.classList.add('mo-safe'); }, 2500);
     </script>
   </head>
   <body>

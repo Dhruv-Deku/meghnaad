@@ -7,7 +7,7 @@ const RAMPS = {
   rain: ['#dbe8f8', '#5a9ae6', '#1b66c2', '#0d3b78'],
   wait: ['#fbecc4', '#f0c24b', '#c98a00', '#7a5000'],
   danger: ['#f9d9d6', '#e8877e', '#c8372d', '#7e1a13'],
-  sat: ['#ebe5f9', '#a993e3', '#6a4bc0', '#3d2580'],
+  sat: ['#dff2f3', '#7cc6cc', '#1f8f99', '#0b5a62'],
   // diverging: below the centre on the left, above it on the right
   monsoon: ['#7a5000', '#e0b75a', '#eef0ee', '#7fb0ec', '#0d3b78'],
   water: ['#7e1a13', '#e8877e', '#eef0ee', '#8fbbee', '#0d3b78'],
