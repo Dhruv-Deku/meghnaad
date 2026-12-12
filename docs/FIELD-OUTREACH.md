@@ -4,9 +4,9 @@ Goal: 20-50 real rain reports from real villages, and 3-5 farmers' voice notes, 
 shows real farmers, not demo data. Send the message below to family, a KVK, or a farmer group's WhatsApp.
 
 Before sending, replace:
-- `{LINK}` with the public link (the PC, the MEGHNAAD container and the Tailscale funnel on port 8443 must be on).
-  The old `fireledger.tail4eddbd.ts.net` address stopped working when the PC was reset on 10 Dec; after the old
-  `fireledger` device is removed in the Tailscale admin and this PC is renamed `fireledger`, it works again.
+- `{LINK}` with the public link, `https://meghnaad.tail4eddbd.ts.net:8443` since 12 Dec (the PC, the MEGHNAAD
+  container and the Tailscale funnel on port 8443 must be on). The old `fireledger.tail4eddbd.ts.net` address
+  stopped working when the PC was reset on 10 Dec.
 - `{NUMBER}` with the bridge phone's number (docs/PHONE-BRIDGE.md), or delete the keypad line if the bridge is not running.
 
 Farmers who want to measure: the ₹20 bottle gauge, printable with build steps, is at `{LINK}/#/gauge`. After rain
