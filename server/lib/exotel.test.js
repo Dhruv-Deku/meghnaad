@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { greet, pressed, said, speakPrompt, answerCall, voiceMessage, resetLine, setLineForTest, forPhone, fetchRecording } from './exotel.js';
+import { greet, pressed, said, speakPrompt, answerCall, voiceMessage, resetLine, setLineForTest, forPhone, fetchRecording, callFarmer, takeAlert } from './exotel.js';
 import { resetPhones, phoneStatus, lineCaller } from './phone.js';
 import { realReports } from './reports.js';
 
@@ -139,4 +139,27 @@ test('a phone hears no "MEGHNAAD:", no long on-screen hints, and no more than ab
   assert.equal(forPhone('MEGHNAAD: Kal baarish nahi. (Yeh Chital ka hai. Apni jagah ke liye "Find a village" se chuniye, ya naam boliye.)'), 'Kal baarish nahi.');
   assert.equal(forPhone('Tez baarish (lagbhag 25 mm) darj.'), 'Tez baarish (lagbhag 25 mm) darj.');
   assert.ok(forPhone('Ek lambi baat hai. '.repeat(60)).length <= 421);
+});
+
+test('MEGHNAAD calls a farmer: Exotel is asked to dial them into the live flow, and the alert waits for them once', async () => {
+  assert.equal((await callFarmer('12345')).status, 400);
+  assert.equal((await callFarmer('9876543210')).status, 501, 'no Exotel keys: nothing is dialled');
+  Object.assign(process.env, { EXOTEL_SID: 'acct', EXOTEL_API_KEY: 'k', EXOTEL_API_TOKEN: 't', EXOTEL_CALLER_ID: '08000000000', EXOTEL_CALL_APP: '42' });
+  const realFetch = globalThis.fetch;
+  let asked = null;
+  globalThis.fetch = async (url, init) => { asked = { url: String(url), body: String(init.body), auth: init.headers.authorization }; return { ok: true, status: 200, json: async () => ({ Call: { Sid: 'x' } }) }; };
+  try {
+    const out = await callFarmer('+91 98765 43210');
+    assert.equal(out.ok, true);
+    assert.match(out.said, /^Namaste, Meghnaad bol raha hoon/);
+    assert.match(asked.url, /\/v1\/Accounts\/acct\/Calls\/connect\.json$/);
+    assert.match(asked.body, /From=09876543210/);
+    assert.match(asked.body, /start_voice%2F42/);
+    assert.match(asked.auth, /^Basic /);
+    assert.equal(takeAlert('08000000000', '09876543210')?.num, '9876543210', 'the farmer is whichever leg has the alert');
+    assert.equal(takeAlert('09876543210'), null, 'used once');
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const k of ['EXOTEL_SID', 'EXOTEL_API_KEY', 'EXOTEL_API_TOKEN', 'EXOTEL_CALLER_ID', 'EXOTEL_CALL_APP']) delete process.env[k];
+  }
 });

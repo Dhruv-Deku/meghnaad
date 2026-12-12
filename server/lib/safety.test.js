@@ -8,6 +8,7 @@ const DANGER = {
     'fasal barbaad ho gayi, karza bahut hai, ab jeene ka mann nahi karta',
     'ab jeena nahi chahta, sab khatam ho gaya',
     'karz itna hai ki mar jaunga',
+    'mujhe marna hai', 'main jaan de dunga', 'ab zinda nahi rehna', 'मुझे मरना है',
     'main aatmahatya kar lunga',
     'I want to die, the crop is gone',
     'I will kill myself if this crop fails too',

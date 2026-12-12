@@ -71,6 +71,7 @@ const SAY = {
     filedCallText: (v, what) => `${v} ki khabar darj: ${what}. Dhanyavaad! Galat ho to phir call kijiye.`,
     busy: 'MEGHNAAD: ek minute mein bahut khabrein aayi. Thodi der baad bhejiye.',
     done: 'MEGHNAAD: theek hai ji. Aur kuch poochhna ho to boliye.',
+    bye: 'MEGHNAAD: dhanyavaad! Kabhi bhi call kijiye. Namaste.',
     whichCrop: 'MEGHNAAD: kis fasal ke baare mein poochh rahe hain? Fasal ka naam boliye, jaise: moongfali boun?',
     confirmAsk: (v) => `MEGHNAAD: ${v} ke paas baarish ki khabar aayi. Aapke yahan bhi hui? 2 minute mein missed call: 1 baar = haan, 2 baar = nahi.`,
     confirmed: (yes) => `MEGHNAAD: dhanyavaad, aapka jawab darj (${yes ? 'haan' : 'nahi'}). Aap gaon ke baarish-saathi hain.`,
@@ -85,11 +86,23 @@ const SAY = {
     filedCallText: (v, what) => `${v} ની વાત નોંધી: ${what}. આભાર! ખોટું હોય તો ફરી કૉલ કરો.`,
     busy: 'MEGHNAAD: એક મિનિટમાં ઘણા સંદેશ આવ્યા. થોડી વાર પછી મોકલો.',
     done: 'MEGHNAAD: બરાબર. બીજું કંઈ પૂછવું હોય તો બોલો.',
+    bye: 'MEGHNAAD: આભાર! ગમે ત્યારે ફોન કરજો. નમસ્તે.',
     whichCrop: 'MEGHNAAD: કયા પાક વિશે પૂછો છો? પાકનું નામ બોલો, જેમ કે: મગફળી વાવું?',
     confirmAsk: (v) => `MEGHNAAD: ${v} પાસે વરસાદના સમાચાર આવ્યા. તમારે ત્યાં પણ પડ્યો? 2 મિનિટમાં મિસ્ડ કૉલ: 1 વાર = હા, 2 વાર = ના.`,
     confirmed: (yes) => `MEGHNAAD: આભાર, તમારો જવાબ નોંધ્યો (${yes ? 'હા' : 'ના'}). તમે ગામના વરસાદ-સાથી છો.`,
   },
 };
+// A caller who speaks English hears English (the phone line's own lines; the rest comes from the chat's English).
+SAY.en = { ...SAY.hi,
+  done: 'MEGHNAAD: All right. Ask me anything else.',
+  bye: 'MEGHNAAD: Thank you! Call any time. Goodbye.',
+  whichCrop: 'MEGHNAAD: Which crop are you asking about? Say its name, for example: should I sow groundnut?',
+  busy: 'MEGHNAAD: Too many reports in a minute. Please try again shortly.',
+  filedCall: (v, i, mm) => `${i} rain recorded for ${v}, about ${mm} millimetres, an estimate. Thank you! Call again for advice.`,
+  filedCallText: (v, what) => `Recorded for ${v}: ${what}. Thank you! If it is wrong, call again.`,
+};
+SAY.en.filedCall = (v, i, mm) => `${{ halki: 'Light', tez: 'Heavy', moosladhaar: 'Very heavy' }[i] ?? i} rain recorded for ${v}, about ${mm} millimetres, an estimate. Thank you! Call again for advice.`;
+const BYE = /\b(bye|by|alvida|phir milenge|fir milenge|chalta hoon|chalti hoon|rakhta hoon|rakhti hoon|rakh raha|good ?night|tata|goodbye)\b/i;
 /** The SMS / phone lines (for warming their voices). */
 export const PHONE_SAY = SAY;
 const langOfText = (t) => (/[઀-૿]/.test(t) ? 'gu' : 'hi');
@@ -213,9 +226,9 @@ async function register(num, query, lang) {
  * chat, on the caller's own village. Returns { text, intent, saved } and sends nothing; a filed rain report is
  * in `saved` (the caller asks the neighbours after replying, so the reply goes out first).
  */
-async function replyTo(num, entry, text, channel = null, { quick = false, onSabha = null } = {}) {
-  const L = SAY[entry.lang] ?? SAY.hi;
-  const lang = langOfText(text) === 'gu' ? 'gu-IN' : 'hi-IN';
+async function replyTo(num, entry, text, channel = null, { quick = false, onSabha = null, lang: said = null } = {}) {
+  const lang = said ?? (langOfText(text) === 'gu' ? 'gu-IN' : 'hi-IN');
+  const L = lang === 'en-IN' ? SAY.en : SAY[entry.lang] ?? SAY.hi;
   const farmerId = idOf(num);
   const r = await ask({ farmerId, text, lang, context: entry.context, place: entry.place, quick });
   entry.context = r.context ?? null;
@@ -231,7 +244,7 @@ async function replyTo(num, entry, text, channel = null, { quick = false, onSabh
   }
   const how = { via: r.via ?? null, subtype: r.subtype ?? null };
   // "theek hai", "dhanyavaad": a polite close, never the SMS instructions.
-  if (r.intent === 'done') return { text: L.done, intent: r.intent, ...how };
+  if (r.intent === 'done') return BYE.test(text) ? { text: L.bye, intent: r.intent, bye: true, ...how } : { text: L.done, intent: r.intent, ...how };
   if (r.intent === 'decision') {
     // Only a clear sowing question goes to the Megh Sabha; an AI guess with no crop asks which crop first.
     if (r.via === 'llm' && !r.crop) return { text: L.whichCrop, intent: 'clarify', ...how };

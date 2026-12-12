@@ -6,7 +6,7 @@
 // kept and answered next; speech while it talks stops it (barge-in, Exotel's "clear"). Keys 1, 2 and 3 are always a
 // rain report. Nothing is recorded: each turn's audio goes to Sarvam's speech-to-text and is dropped.
 import { WebSocketServer } from 'ws';
-import { hookKeyOk, lineEnabled, forPhone, lineDefaultPlace, noteLive, welcomeBody, HELLO } from './exotel.js';
+import { hookKeyOk, lineEnabled, forPhone, lineDefaultPlace, noteLive, welcomeBody, HELLO, takeAlert } from './exotel.js';
 import { lineCaller, lineKey, lineText } from './phone.js';
 import { classify } from './ask.js';
 import { speechToText, textToSpeech } from './sarvam.js';
@@ -32,6 +32,15 @@ const TOPICS = [
   [/\b(mandi|bhav|daam|keemat)\b/, 'mandi ke baare mein'],
   [/\b(khad|urea|dap|beej|bij|seed|sinchai|paani)\w*/, 'kheti ke baare mein'],
 ];
+// The caller steering the call itself: say it again, slower, louder, in English or Hindi.
+const REPEAT = /\b(phir se (?:bolo|boliye|batao|bataiye|bolna)|fir se (?:bolo|boliye|batao)|dobara (?:bolo|boliye|batao|bataiye)|ek baar aur|repeat|kya bola|kya kaha|samajh nahi aaya|samjha nahi|nahi samjha|samjhe nahi|sunai nahi (?:diya|de raha|di|aaya)|say (?:that )?again|pardon|didn'?t (?:get|catch|understand))\b/;
+const SLOWER = /\b(dheere|dhire|dheeme|aaram se|slow(?:ly)?|slower)\b/;
+const LOUDER = /\b(zor se|jor se|louder|awaaz badhao|aawaz badhao|awaz badhao|tez bolo|speak up)\b/;
+const TO_ENGLISH = /\b(english mein|english me|in english|speak english|speak in english|angrezi mein|angrezi me)\b/;
+const TO_HINDI = /\b(hindi mein|hindi me|in hindi|speak hindi|hindi bolo)\b/;
+const HINDI_WORDS = /\b(hai|hain|kya|mein|nahi|karo|karun|baarish|barish|kal|hogi|mera|meri|aap|ji|haan|kaise|kab|ko|ka|ki|se)\b/;
+// Languages the phone line can't answer yet (the app answers 23): said politely in Hindi and English.
+const OTHER_LANG = new Set(['kn-IN', 'ta-IN', 'te-IN', 'ml-IN', 'bn-IN', 'mr-IN', 'pa-IN', 'od-IN']);
 const topicOf = (t) => TOPICS.find(([re]) => re.test(String(t).toLowerCase()))?.[1] ?? null;
 // Small talk is answered as it is, without "anything else?" tacked on.
 const CHAT = new Set(['greet', 'about', 'done', 'prompt', 'safety', 'set_place', 'clarify', 'off_topic']);
@@ -48,7 +57,7 @@ const SAY = LIVE_LINES;
 
 // Roman Hinglish ("translit"): the word rules were built and tested on it; Devanagari would miss many of them.
 let hear = (wav) => speechToText(wav, { lang: 'unknown', mode: 'translit', mime: 'audio/wav' });
-let voice = (text, rate) => textToSpeech(text, { lang: /[઀-૿]/.test(text) ? 'gu-IN' : 'hi-IN', codec: 'wav', rate });
+let voice = (text, rate, lang = null, pace = 1) => textToSpeech(text, { lang: lang ?? (/[઀-૿]/.test(text) ? 'gu-IN' : 'hi-IN'), codec: 'wav', rate, ...(pace !== 1 ? { pace } : {}) });
 let paceMs = 180;                 // a 200 ms chunk every 180 ms: a little ahead of the caller's ear
 let fillerMs = 1000, longerMs = 7000;
 let slowForTest = 0;              // tests: makes every answer take this long, as the AI advisor does
@@ -100,9 +109,13 @@ class Call {
     this.loud = 0;
     this.floor = 300;
     this.speaking = false;
+    this.lang = null;              // 'en-IN' once the caller speaks English; else Hindi (or Gujarati script)
+    this.pace = 1;                 // 0.8 after "dheere bolo"
+    this.last = null;              // the last answer, for "phir se bolo"
     this.gen = 0;                 // bumped by a barge-in: queued lines of the old answer are dropped
     this.queue = Promise.resolve();
     this.turns = Promise.resolve();
+    this.ready = Promise.resolve();
     this.timer = setTimeout(() => this.end(), MAX_CALL_MS);
   }
 
@@ -111,13 +124,14 @@ class Call {
   send(obj) { if (this.ws.readyState === 1) this.ws.send(JSON.stringify(obj)); }
 
   /** Speaks a line: Sarvam's WAV, sent as 200 ms chunks (multiples of 320 bytes, as Exotel asks). */
-  say(text) {
+  say(text, lang = this.lang) {
     const t = forPhone(text);
     const gen = this.gen;
+    const pace = this.pace;
     this.queue = this.queue.then(async () => {
       if (!t || this.state === 'done' || gen !== this.gen) return;
       let pcm;
-      try { pcm = pcmOf((await voice(t, this.rate)).audio); } catch (e) { console.error('line voice:', e.message); return; }
+      try { pcm = pcmOf((await voice(t, this.rate, lang, pace)).audio); } catch (e) { console.error('line voice:', e.message); return; }
       if (gen !== this.gen) return;
       const chunk = (this.rate / 5) * 2;                    // 200 ms
       this.speaking = true;
@@ -145,13 +159,20 @@ class Call {
     const s = msg.start ?? msg;
     this.sid = msg.stream_sid ?? s.stream_sid ?? s.streamSid ?? msg.streamSid ?? null;
     this.rate = Number(s.media_format?.sample_rate ?? s.mediaFormat?.sampleRate) || 8000;
-    const from = s.from ?? s.From ?? s.caller ?? s.custom_parameters?.from ?? '';
-    this.caller = lineCaller(from, await lineDefaultPlace());
-    noteLive('calls');
+    // A call MEGHNAAD placed (callFarmer): the farmer is whichever leg has an alert waiting, and hears it first.
+    const alert = takeAlert(s.from, s.to, s.From, s.To, s.custom_parameters?.from);
+    const from = alert?.num ?? s.from ?? s.From ?? s.caller ?? s.custom_parameters?.from ?? '';
+    // Listening starts now; the caller's village is looked up meanwhile, and turns wait for it.
     this.state = 'live';
+    this.ready = lineDefaultPlace().then((place) => { this.caller = lineCaller(from, place); });
+    await this.ready;
+    noteLive('calls');
+    // The big screen (web #/call) follows the call: start, what was heard, the filler, the answer, the end. Never the number.
+    broadcast('call', { phase: 'start', village: this.caller?.entry.place?.village ?? null, at: new Date().toISOString() });
     // ?greet=1: the call starts here, so open with the rain at the caller's place; else a prompt was just played.
     // The hello is a ready-made voice and plays at once; the rain line is made while it plays.
-    if (this.greet) { this.say(HELLO); this.say(await welcomeBody(this.caller?.entry.place).catch(() => 'Boliye, kya poochhna hai?')); }
+    if (alert) { this.last = alert.text; this.say(alert.text); broadcast('call', { phase: 'answer', heard: '(MEGHNAAD called the farmer)', answer: alert.text, village: this.caller?.entry.place?.village ?? null, at: new Date().toISOString() }); }
+    else if (this.greet) { this.say(HELLO); this.say(await welcomeBody(this.caller?.entry.place).catch(() => 'Boliye, kya poochhna hai?')); }
     else this.say(SAY.hello);
   }
 
@@ -166,10 +187,11 @@ class Call {
       this.pending = this.pending.subarray(fb);
       const level = rms(f);
       // While MEGHNAAD talks, only clear speech counts (a louder bar, held longer), so line noise doesn't cut it off.
-      const bar = this.speaking ? Math.max(min * 2, this.floor * 4) : Math.max(min, this.floor * 3);
+      const bar = this.speaking ? Math.max(min * 2, this.floor * 3) : Math.max(min, this.floor * 3);
       const loud = level > bar;
       if (!this.utter.length) {
-        if (!this.speaking) this.floor = this.floor * 0.97 + Math.min(level, 3000) * 0.03;
+        // The noise floor learns only from quiet frames (never the start of a sentence), and stays below speech.
+        if (!this.speaking && !loud) this.floor = Math.min(800, this.floor * 0.97 + level * 0.03);
         this.preroll.push(f);
         if (this.preroll.length > 10) this.preroll.shift();
         this.loud = loud ? this.loud + 1 : 0;
@@ -190,8 +212,8 @@ class Call {
     const frames = this.utter;
     const voiced = this.voiced;
     this.utter = []; this.voiced = 0; this.silent = 0; this.loud = 0;
-    if (voiced < 15 || !this.caller) return;            // under 0.3 s of speech: a cough, not a question
-    this.turns = this.turns.then(() => this.answer(frames)).catch((e) => console.error('line turn:', e.message));
+    if (voiced < 15) return;                            // under 0.3 s of speech: a cough, not a question
+    this.turns = this.turns.then(() => this.ready).then(() => (this.caller ? this.answer(frames) : null)).catch((e) => console.error('line turn:', e.message));
   }
 
   async answer(frames) {
@@ -200,31 +222,55 @@ class Call {
     const timers = [];
     let filler = null;
     try {
-      let heard = '';
-      try { heard = String((await hear(wavOf(Buffer.concat(frames), this.rate))).transcript ?? '').trim(); } catch (e) { console.error('line hear:', e.message); }
+      let heard = '', spoke = null;
+      try { const h = await hear(wavOf(Buffer.concat(frames), this.rate)); heard = String(h.transcript ?? '').trim(); spoke = h.languageCode ?? null; } catch (e) { console.error('line hear:', e.message); }
       const tHeard = Date.now();
+      const low = heard.toLowerCase();
+      const control = (kind, line, lang = this.lang) => {
+        broadcast('call', { phase: 'answer', heard: heard.slice(0, 200), answer: forPhone(line).slice(0, 300), village: this.caller?.entry.place?.village ?? null, at: new Date().toISOString() });
+        logTurn({ at: new Date().toISOString(), heard, rules: kind, intent: kind, subtype: null, via: 'line', sttMs: tHeard - t0, answerMs: 0, filler: null, answer: forPhone(line).slice(0, 160) });
+        noteLive('heard');
+        return this.say(line, lang);
+      };
+      // The caller steers the call: handled here, at once, without the brain.
+      if (heard && low.split(/\s+/).length <= 8) {
+        if (TO_ENGLISH.test(low)) { this.lang = 'en-IN'; await control('english', "Sure, let's speak in English. What would you like to know?"); return; }
+        if (TO_HINDI.test(low)) { this.lang = null; await control('hindi', 'Theek hai, Hindi mein baat karte hain. Boliye.', 'hi-IN'); return; }
+        if (SLOWER.test(low)) { this.pace = 0.8; await control('slower', this.last ? `${this.lang === 'en-IN' ? 'Sure, slowly.' : 'Ji, dheere bolta hoon.'} ${this.last}` : (this.lang === 'en-IN' ? 'Sure, I will speak slowly. Go ahead.' : 'Ji, dheere bolunga. Boliye.')); return; }
+        if (LOUDER.test(low) || REPEAT.test(low)) { await control('repeat', this.last ? `${this.lang === 'en-IN' ? 'Again:' : 'Ji, phir se.'} ${this.last}` : (this.lang === 'en-IN' ? 'Go ahead, I am listening.' : 'Ji, boliye. Main sun raha hoon.')); return; }
+      }
+      if (heard && OTHER_LANG.has(spoke)) { await control('other_language', 'Maaf kijiye, phone par abhi main Hindi aur English mein baat karta hoon. Sorry, on the phone I speak Hindi and English for now.', 'hi-IN'); return; }
+      // English speech gets English answers for this turn (and the call, until Hindi comes back).
+      if (heard && spoke === 'en-IN' && !HINDI_WORDS.test(low)) this.lang = 'en-IN';
+      else if (heard && spoke === 'hi-IN' && HINDI_WORDS.test(low)) this.lang = null;
       // Understood first (the word rules, instantly); a filler only if this kind of answer is slow.
       const cls = heard ? classify(heard, this.caller.entry.context) : { intent: 'none' };
+      if (heard && cls.intent !== 'safety') broadcast('call', { phase: 'heard', heard: heard.slice(0, 200), at: new Date().toISOString() });
       if (SLOW.has(cls.intent)) {
         const clearSowing = cls.intent === 'decision';
         const topic = topicOf(heard);
         const line = clearSowing ? SAY.sabha : topic ? `Achha, ${topic} dekh raha hoon.` : SAY.hmm;
-        timers.push(setTimeout(() => { filler = line; this.say(line); }, clearSowing ? 300 : fillerMs));
-        timers.push(setTimeout(() => { filler = filler ? `${filler} + ${SAY.longer}` : SAY.longer; this.say(SAY.longer); }, longerMs));
+        const show = (text) => broadcast('call', { phase: 'filler', text, at: new Date().toISOString() });
+        timers.push(setTimeout(() => { filler = line; show(line); this.say(line); }, clearSowing ? 300 : fillerMs));
+        timers.push(setTimeout(() => { filler = filler ? `${filler} + ${SAY.longer}` : SAY.longer; show(SAY.longer); this.say(SAY.longer); }, longerMs));
       }
       if (slowForTest) await new Promise((r) => setTimeout(r, slowForTest));
-      const out = heard ? await lineText(this.caller.num, heard) : null;
+      const out = heard ? await lineText(this.caller.num, heard, this.lang ? { lang: this.lang } : {}) : null;
       timers.forEach(clearTimeout);
       const safety = out?.intent === 'safety' || cls.intent === 'safety';
       logTurn({ at: new Date().toISOString(), heard: safety ? '(not stored)' : heard, rules: cls.intent, intent: out?.intent ?? null,
         subtype: out?.subtype ?? cls.subtype ?? null, via: out?.via ?? null, sttMs: tHeard - t0, answerMs: Date.now() - tHeard, filler,
         answer: safety ? '(helplines)' : forPhone(out?.text ?? SAY.again).slice(0, 160) });
-      if (!out) { noteLive('notHeard'); await this.say(SAY.again); return; }
+      if (!out) { noteLive('notHeard'); await this.say(this.lang === 'en-IN' ? 'Sorry, I did not catch that. Please say it again, a little slowly.' : SAY.again); return; }
       noteLive('heard');
       if (!safety) {
-        broadcast('call', { heard: heard.slice(0, 200), answer: forPhone(out.text).slice(0, 300), village: this.caller.entry.place?.village ?? null, at: new Date().toISOString() });
+        broadcast('call', { phase: 'answer', heard: heard.slice(0, 200), answer: forPhone(out.text).slice(0, 300), village: this.caller.entry.place?.village ?? null, at: new Date().toISOString(), ms: Date.now() - t0 });
       }
-      await this.say(CHAT.has(out.intent) ? out.text : `${forPhone(out.text)} ${SAY.more}`);
+      this.last = forPhone(out.text);
+      const more = this.lang === 'en-IN' ? 'Anything else, just ask.' : SAY.more;
+      await this.say(CHAT.has(out.intent) || out.intent === 'done' ? out.text : `${forPhone(out.text)} ${more}`);
+      // "dhanyavaad, bye": said goodbye, the call ends (Exotel goes on to Hangup).
+      if (out.bye) { await this.queue; this.end(); }
     } finally { timers.forEach(clearTimeout); }
   }
 
@@ -236,6 +282,7 @@ class Call {
 
   end() {
     if (this.state === 'done') return;
+    if (this.state === 'live') broadcast('call', { phase: 'end', at: new Date().toISOString() });
     this.state = 'done';
     clearTimeout(this.timer);
     try { this.ws.close(); } catch { /* already closed */ }

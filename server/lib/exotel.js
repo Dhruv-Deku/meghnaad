@@ -220,6 +220,49 @@ export async function fetchRecording(url, callSid) {
   return audio.length > 800 ? { audio, mime: res.headers.get('content-type') || 'audio/mpeg' } : null;
 }
 
+// ---------- MEGHNAAD calls the farmer (a rain alert, then a live conversation) ----------
+const alerts = new Map();        // number -> { text, at }: spoken first when the farmer picks up
+export const dialReady = () => ['EXOTEL_SID', 'EXOTEL_API_KEY', 'EXOTEL_API_TOKEN', 'EXOTEL_CALLER_ID'].every((k) => Boolean(process.env[k]));
+
+/** The alert for a place: tomorrow's rain, and what it means for sowing today. */
+export async function alertText(place) {
+  const status = await rainStatus(place);
+  const wet = /baarish (?:ho sakti|hogi|ki sambhavna|aa sakti)|mm|tez|halki baarish/i.test(status) && !/ummeed nahi/i.test(status);
+  const advice = wet ? 'Aaj buvai mat kijiye; baarish ke baad mitti dekhkar boiye. Khule mein rakha anaaj dhak dijiye.'
+    : 'Buvai se pehle mitti ki nami dekh lijiye, aur sinchai ka sahi samay main bata sakta hoon.';
+  return `Namaste, Meghnaad bol raha hoon, aapke mausam ka saathi. ${status} ${advice} Kuch poochhna ho to abhi boliye.`.replace(/\s+/g, ' ').trim();
+}
+
+/** Asks Exotel to dial a farmer into the live call flow; the alert is spoken first when they pick up. */
+export async function callFarmer(to, { text = null } = {}) {
+  const num = cleanNumber(to);
+  if (!num || num.length !== 10) return { ok: false, status: 400, error: 'give a 10-digit Indian mobile number' };
+  if (!dialReady()) return { ok: false, status: 501, error: 'set EXOTEL_SID, EXOTEL_API_KEY, EXOTEL_API_TOKEN and EXOTEL_CALLER_ID' };
+  const caller = lineCaller(num, await defaultPlace());
+  const say = text ? forPhone(String(text).slice(0, 400)) : await alertText(caller?.entry.place);
+  alerts.set(num, { text: say, at: Date.now() });
+  const app = process.env.EXOTEL_CALL_APP || process.env.EXOTEL_ANSWER_APP;
+  if (!app) return { ok: false, status: 501, error: 'set EXOTEL_CALL_APP (the live flow\'s app id)' };
+  const body = new URLSearchParams({ From: `0${num}`, CallerId: process.env.EXOTEL_CALLER_ID,
+    Url: `http://my.exotel.com/${process.env.EXOTEL_SID}/exoml/start_voice/${app}`, CallType: 'trans', TimeLimit: '600' });
+  const res = await fetch(`${api()}/Calls/connect.json`, { method: 'POST', body, signal: AbortSignal.timeout(15_000),
+    headers: { authorization: basic(), 'content-type': 'application/x-www-form-urlencoded' } });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) { alerts.delete(num); return { ok: false, status: 502, error: j?.RestException?.Message ?? `Exotel HTTP ${res.status}` }; }
+  stats.dialled = (stats.dialled ?? 0) + 1;
+  return { ok: true, status: 200, said: say };
+}
+
+/** The alert waiting for whichever of these numbers is the farmer (used once, within 10 minutes). */
+export function takeAlert(...numbers) {
+  for (const n of numbers) {
+    const num = cleanNumber(n);
+    const a = num ? alerts.get(num) : null;
+    if (a) { alerts.delete(num); if (Date.now() - a.at < 10 * 60e3) return { num, text: a.text }; }
+  }
+  return null;
+}
+
 async function callBack(num) {
   const sid = process.env.EXOTEL_SID;
   const body = new URLSearchParams({ From: num.length === 10 ? `0${num}` : num, CallerId: process.env.EXOTEL_CALLER_ID,
@@ -261,7 +304,7 @@ export function voiceMessage(p = {}) {
     waiting.set(caller.num, { text, at: Date.now() });
     // The stage shows what a keypad phone said and what it got back (never the number; never a cry for help).
     if (out && out.intent !== 'safety') {
-      broadcast('call', { heard: transcript.slice(0, 200), answer: forPhone(text).slice(0, 300), village: caller.entry.place?.village ?? null, at: new Date().toISOString() });
+      broadcast('call', { phase: 'answer', heard: transcript.slice(0, 200), answer: forPhone(text).slice(0, 300), village: caller.entry.place?.village ?? null, at: new Date().toISOString() });
     }
     if (callBackReady()) { try { await callBack(caller.num); } catch (e) { console.error(e.message); } }
     return { ok: true, heard: transcript, answer: text, intent: out?.intent ?? null };
@@ -299,6 +342,7 @@ export function setLineForTest({ fetch: f, stt, retry, maxTries, speakWait } = {
   if (speakWait != null) speakWaitMs = speakWait;
 }
 export function resetLine() {
+  alerts.clear();
   memo.clear(); afterKey.clear(); waiting.clear(); heardCalls.clear(); lines.clear();
   for (const k of Object.keys(stats)) stats[k] = k === 'live' ? { calls: 0, heard: 0, notHeard: 0, keys: 0 } : 0;
 }

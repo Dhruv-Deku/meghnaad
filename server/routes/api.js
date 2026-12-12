@@ -32,6 +32,7 @@ import { schemeList, mandiAnswer, photoDiagnosis, PHOTO_TYPES } from '../lib/sid
 import { bridgeEnabled, bridgeKeyOk, inbound, pendingSms, ackSms, phoneStatus, askNeighbours } from '../lib/phone.js';
 import { saveRun, listRuns } from '../lib/speechtest.js';
 import { lineTurns } from '../lib/linestream.js';
+import { callFarmer, dialReady } from '../lib/exotel.js';
 import { lineEnabled, hookKeyOk, greet, pressed, said, speakPrompt, answerCall, voiceMessage, audioFile, lineStatus } from '../lib/exotel.js';
 
 export const api = Router();
@@ -157,6 +158,11 @@ const form = express.urlencoded({ extended: false, limit: '64kb' });
 api.get('/phone/exotel/status', (_req, res) => res.json(lineStatus()));
 // The private call log (what was heard, how it was understood, how long it took): only with the hook key.
 api.get('/phone/exotel/:key/turns', line, (_req, res) => res.json({ turns: lineTurns() }));
+// MEGHNAAD calls a farmer: a rain alert for their place, then a live conversation. The number goes in the body, never the URL.
+api.get('/phone/exotel/:key/alert', line, (_req, res) => res.json({ ready: dialReady() }));
+api.post('/phone/exotel/:key/alert', line, async (req, res, next) => {
+  try { const out = await callFarmer(req.body?.to, { text: req.body?.text ?? null }); res.status(out.status).json(out); } catch (e) { next(e); }
+});
 api.get('/phone/exotel/:key/greet', line, greeting(greet));
 api.get('/phone/exotel/:key/say', line, greeting(said));
 api.get('/phone/exotel/:key/speak', line, greeting(speakPrompt));

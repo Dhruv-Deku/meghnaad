@@ -18,7 +18,11 @@ window.addEventListener('hashchange', () => { if (phoneKind() !== kind) window.l
 const root = createRoot(document.getElementById('root'));
 // #/speechtest: the real-speech test page (its own small bundle too).
 const speechTest = window.location.hash.split('?')[0] === '#/speechtest';
-const page = speechTest
+// #/call: the phone line on the big screen (its own small bundle).
+const liveCall = window.location.hash.split('?')[0] === '#/call';
+const page = liveCall
+  ? import('./LiveCallPage.jsx').then(({ default: LiveCallPage }) => <LiveCallPage />)
+  : speechTest
   ? import('./SpeechTestPage.jsx').then(({ default: SpeechTestPage }) => <SpeechTestPage />)
   : kind
     ? import('./PhonePage.jsx').then(({ default: PhonePage }) => <PhonePage kind={kind} />)

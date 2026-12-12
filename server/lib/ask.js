@@ -133,14 +133,15 @@ export const TELE_MANAS = '14416';         // Tele-MANAS, Ministry of Health: fr
 export const AMBULANCE = '108';
 export const EMERGENCY = '112';
 const SAFETY = {
-  distress: rule("jeene ka (?:mann|man|mood) nahi|jeena nahi (?:chahta|chahti|hai)|jeene ki (?:ichha|icchha|wajah) nahi|mar (?:jaun|jaunga|jaungi|jaoon|jaana chahta|jana chahta|jaana chahti|jaye to accha|jaana behtar)|marna chahta|marna chahti|marne ka (?:mann|man|vichar)|khudkushi|khudkhushi|aatmahatya|atmahatya|aapghaat|apghat|suicide|kill myself|end my life|want to die|wanna die|(?:don'?t|don t|dont|do not) (?:want|wish) to live|(?:don'?t|don t|dont|do not) feel like living|no (?:reason|wish|will|desire) to live|tired of (?:life|living)|end it all|zindagi khatam kar|jaan de (?:doon|dunga|dungi|du)|faansi|fansi|phansi laga|jeevvu nathi|jivvu nathi|jivavu nathi|mari jaish|mari javu che",
-    ['आत्महत्या', 'खुदकुशी', 'ख़ुदकुशी', 'जीने का मन नहीं', 'जीना नहीं चाहता', 'मर जाऊं', 'मर जाऊँ', 'मरना चाहता', 'फांसी', 'फाँसी', 'આપઘાત', 'આત્મહત્યા', 'જીવવું નથી', 'મરી જઈશ']),
+  distress: rule("mujhe marna|marna hai|mar jana hai|mar jaana hai|jaan de (?:dunga|dungi|doon|du)|zinda nahi rehna|jeene ka koi (?:fayda|faayda|matlab) nahi|sab khatam kar (?:dunga|dungi|doon)|khud ko khatam|jeene ka (?:mann|man|mood) nahi|jeena nahi (?:chahta|chahti|hai)|jeene ki (?:ichha|icchha|wajah) nahi|mar (?:jaun|jaunga|jaungi|jaoon|jaana chahta|jana chahta|jaana chahti|jaye to accha|jaana behtar)|marna chahta|marna chahti|marne ka (?:mann|man|vichar)|khudkushi|khudkhushi|aatmahatya|atmahatya|aapghaat|apghat|suicide|kill myself|end my life|want to die|wanna die|(?:don'?t|don t|dont|do not) (?:want|wish) to live|(?:don'?t|don t|dont|do not) feel like living|no (?:reason|wish|will|desire) to live|tired of (?:life|living)|end it all|zindagi khatam kar|jaan de (?:doon|dunga|dungi|du)|faansi|fansi|phansi laga|jeevvu nathi|jivvu nathi|jivavu nathi|mari jaish|mari javu che",
+    ['मरना है', 'मुझे मरना', 'जान दे दूं', 'जान दे दूँ', 'जान दे दूंगा', 'आत्महत्या', 'खुदकुशी', 'ख़ुदकुशी', 'जीने का मन नहीं', 'जीना नहीं चाहता', 'मर जाऊं', 'मर जाऊँ', 'मरना चाहता', 'फांसी', 'फाँसी', 'આપઘાત', 'આત્મહત્યા', 'જીવવું નથી', 'મરી જઈશ']),
   poison: rule('(?:keetnashak|kitnashak|keet nashak|pesticide|insecticide|zeher|zehar|jahar|zahar|zer|poison|sulphas|celphos|chuha maar|rat poison|khet ki dawa|spray (?:wali|ki) dawa|keede (?:ki|maar) dawa|dawa ki bottle) (?:\\w+ ){0,3}(?:pi|pee|pii|piya|pi liya|pee liya|pi li|pi gaya|pi gayi|kha|khaa|kha liya|kha li|kha gaya|kha gayi|nigal\\w*|drank|drunk|swallowed|ate|consumed|pidhu|pidhi|pi gayo|pi gai|khadhu|khai gayo)|(?:drank|swallowed|ate|consumed) (?:\\w+ ){0,2}(?:pesticide|insecticide|poison)',
     ['कीटनाशक पी', 'कीटनाशक खा', 'ज़हर पी', 'जहर पी', 'ज़हर खा', 'जहर खा', 'ઝેર પી', 'ઝેર ખા', 'જંતુનાશક પી']),
   sprayIll: rule('(?:spray\\w*|chhidkav|chidkav|keetnashak) (?:\\w+ ){0,5}(?:chakkar|ulti|ultee|behosh|behoshi|dizzy|vomit\\w*|faint\\w*|unconscious|ghabrahat)|(?:chakkar|ulti|behosh|dizzy|vomit\\w*|faint\\w*) (?:\\w+ ){0,5}(?:spray\\w*|chhidkav)',
     ['छिड़काव के बाद चक्कर', 'छिड़काव के बाद उल्टी', 'સ્પ્રે કરતા ચક્કર', 'છંટકાવ પછી ચક્કર']),
   snake: rule('(?:saanp|saap|sanp|snake|naag|saape|sape) (?:\\w+ ){0,3}(?:kaat\\w*|kat liya|kat gaya|dans\\w*|bit|bitten|bite|karadyo|karadi|dankh\\w*)|snakebite',
     ['सांप ने काट', 'साँप ने काट', 'सांप काट', 'साँप काट', 'સાપ કરડ', 'સાપે ડંખ']),
+  snakeSeen: rule('(?:saanp|saap|sanp|snake|naag) (?:\\w+ ){0,2}(?:nikla|nikli|nikal\\w*|dikha|dikhi|aaya|aayi|ghus\\w*|baitha|hai)|snake (?:in|on|near)', ['सांप निकल', 'साँप निकल', 'सांप दिख', 'साँप दिख', 'સાપ નીકળ', 'સાપ દેખા']),
   emergency: rule('behosh ho gay\\w*|behosh pad\\w*|saans nahi le (?:raha|rahi)|not breathing|unconscious|ambulance bula\\w*|call an ambulance', ['बेहोश', 'एम्बुलेंस', 'બેભાન', 'એમ્બ્યુલન્સ']),
 };
 
@@ -221,6 +222,11 @@ const MOVE = {
 // "meri baat suno", "sun rahe ho?", "aawaz aa rahi hai?": the caller checks the line.
 const LISTEN = rule('meri baat sun\\w*|baat suno|baat suniye|sun rahe ho|sun rahi ho|sun rahe hain|sun raha hai|sunai de rah\\w*|aawaz aa rahi|awaz aa rahi|awaaz aa rahi|can you hear|are you there|are you listening|suno|suniye|sunie|kya aap sun',
   ['मेरी बात सुन', 'बात सुनो', 'सुन रहे', 'सुन रही', 'सुनो', 'सुनिए', 'आवाज़ आ रही', 'आवाज आ रही', 'સાંભળો', 'સાંભળ']);
+// Words that say nothing about the topic of "kya karun" ("bhai, ab main kya karun, batao na?").
+const WHAT_NOW_FILLER = new Set(['ek', 'baat', 'batao', 'bataiye', 'bata', 'bhai', 'bhaiya', 'mujhe', 'mere', 'mera', 'meri', 'main', 'mai', 'hum', 'suno', 'suniye',
+  'haan', 'han', 'sir', 'madam', 'namaste', 'bol', 'raha', 'rahi', 'hoon', 'hun', 'kya', 'karun', 'karoon', 'karna', 'karu', 'chahiye', 'hai', 'gaya', 'gayi',
+  'gaye', 'aur', 'toh', 'please', 'plz', 'yaar', 'abhi', 'phir', 'fir', 'aaj', 'kal', 'sab', 'kuch', 'isme', 'iska', 'mein', 'yeh', 'woh', 'accha', 'achha',
+  'theek', 'okay', 'what', 'should', 'now', 'tell', 'help', 'salah', 'sujhav', 'advice', 'shu', 'karvu', 'have', 'salaah', 'mashvara', 'kare', 'karein', 'karen']);
 const seedQuestion = (t, raw) => Object.entries(SEED_Q).find(([, r]) => hit(r, t, raw))?.[0] ?? null;
 // Actions we don't advise on for crops beyond the three (sowing is answered from the crop's climate).
 const careAction = (t, raw) => ['irrigate', 'spray', 'harvest'].some((k) => hit(ACTIONS[k], t, raw));
@@ -406,7 +412,7 @@ export function salvage(text) {
 const KEY_WORDS = ['baarish', 'barish', 'barsaat', 'mausam', 'varsad', 'weather', 'rain', 'tomorrow', 'today', 'hogi', 'hoga', 'aayegi', 'kaisa', 'kaisi', 'kaise',
   'moongfali', 'sinchai', 'buvai', 'chhidkav', 'monsoon', 'forecast', 'garmi', 'thand', 'hawa'];
 // Real words that sit near a key word and must stay as they are ("water" is not "weather").
-const PROTECT = new Set(['thank', 'thanks', 'thanku', 'water', 'waters', 'wheat', 'what', 'when', 'whom', 'rani', 'raat', 'raise', 'train', 'brain', 'again', 'gain', 'main', 'bari', 'bara',
+const PROTECT = new Set(['barbaad', 'barbad', 'barbaadi', 'tabah', 'thank', 'thanks', 'thanku', 'water', 'waters', 'wheat', 'what', 'when', 'whom', 'rani', 'raat', 'raise', 'train', 'brain', 'again', 'gain', 'main', 'bari', 'bara',
   'barsi', 'barsa', 'baras', 'mausi', 'mosambi', 'today', 'toddy', 'thanda', 'hawai', 'garmin', 'kaise', 'kaisa', 'kaisi', 'hogya', 'hoga', 'rains', 'rainy']);
 const SPELL = { rian: 'rain', rainn: 'rain', he: 'hai', h: 'hai', hy: 'hai', kesa: 'kaisa', kesi: 'kaisi', kese: 'kaise', kya: 'kya', kia: 'kya', kl: 'kal', aj: 'aaj', wether: 'weather', whether: 'weather',
   // Phone speech-to-text hears "boun" (shall I sow) as "bond".
@@ -460,6 +466,25 @@ function classifyText(text, raw, ctx) {
     if (hit(SAFETY[sub], t, raw)) return { intent: 'safety', subtype: sub, sure: true };
   }
   if (hit(MOVE, t, raw)) return { intent: 'set_place', sure: true };
+  const bare = t.replace(/[?.!,]/g, ' ').replace(/\s+/g, ' ').trim();
+  // "ruko, ek minute": the caller needs a moment ("1 minute" is not rain that lasted a minute).
+  if (/^(?:(?:ruko|ruk jao|rukiye|ruko na|haan|ji|ek|bas|wait|hold on|thoda|zara)\s*)+(?:minute|min|second|sec|ruko|rukiye|wait)?$/.test(bare) && /\b(ruk\w*|wait|hold on|minute|second|sec)\b/.test(bare) && words.length <= 6) return { intent: 'greet', subtype: 'wait', sure: true };
+  // "sab barbaad ho gaya": a loss, said in pain. Heard first; the reason (hail, pests...) comes next.
+  if (/\b(sab barbaad|barbaad ho gay\w*|barbad ho gay\w*|sab khatam ho gay\w*|tabah ho gay\w*|kuch nahi bacha|bahut nuksaan ho gay\w*|bahut nuksan ho gay\w*|sab chala gaya|ruined|lost everything)\b/.test(t)
+    && !/\b(ole|ola|olavrishti|toofan|tufan|aandhi|baadh|badh|keed\w*|kida|sundi|illi|rog|bijli|aag|paani bhar\w*)\b/.test(t)) return { intent: 'greet', subtype: 'upset', sure: true };
+  // A person's illness ("mera beta bimar hai", "mujhe bukhar hai"): a doctor and 108, never a farm answer.
+  if (/\b(bimar|beemar|bukhar|bukhaar|fever|dard|chot|khansi|ulti|dast|tabiyat kharab|tabiyat theek nahi|sick|ill)\b/.test(t)
+    && /\b(mera beta|meri beti|mere bete|beta|beti|bachcha|bachche|baccha|bacche|bachchi|biwi|patni|pati|mummy|papa|maa|pitaji|dadi|dada|nani|nana|bhai|behen|mujhe|main|mere ghar|wife|son|daughter|child|i am|i have)\b/.test(t)
+    && !/\b(bhains|bhens|bhais|gaay|gay|gai|gau|bakri|bail|murgi|pashu|janwar|bachhda|bachhia|bachda|kutta|ghoda|oont|sheep|bhed|cow|buffalo|goat|fasal|paudh\w*|ped)\b/.test(t)) return { intent: 'greet', subtype: 'health', sure: true };
+  // "khet mein saanp nikla": not an emergency (a bite is, above), but what to do now.
+  if (hit(SAFETY.snakeSeen, t, raw)) return { intent: 'greet', subtype: 'snakeSeen', sure: true };
+  // "who am I talking to", "insaan ho ya machine?", "ChatGPT ho?": what MEGHNAAD is, briefly.
+  if (/\b(who am i talking|talking to|kisse baat|kis se baat|insaan ho|insan ho|machine ho|robot ho|ai ho|chatgpt|chat gpt|computer ho|asli insaan|real person|are you human|are you a robot|are you ai|are you real)\b/.test(t)) return { intent: 'greet', subtype: 'ai', sure: true };
+  // "mera naam Ramesh hai": greeted by name.
+  { const m = bare.match(/^(?:(?:hello|namaste|ji|haan)\s+)?(?:mera naam|my name is|maru naam|naam)\s+([a-z]{3,15})(?:\s+(?:[a-z]{3,15}))?(?:\s+(?:hai|che|chhe|he))?$/);
+    if (m && !NOT_PLACES.has(m[1])) return { intent: 'greet', subtype: 'person', name: m[1][0].toUpperCase() + m[1].slice(1), sure: true }; }
+  // "joke sunao", "kahani sunao": one farmer's joke, then back to work.
+  if (words.length <= 7 && /\b(joke|jokes|chutkula|chutkule|chutkala|majak|mazak|mazaak|hasao|hasaao|funny)\b/.test(t)) return { intent: 'greet', subtype: 'joke', sure: true };
   // The whole sentence is the name ("Meghnaad?", "hello Meghnaad ji"): an instant hello, not a question.
   if (/^(?:(?:hello|helo|haan|ji|arre|are|oye|o|namaste)\s+){0,2}(?:meghnaad|meghnad|meghnath|meghnaath|megh nad|meghna|megnad)(?:\s+(?:ji|bhai|hai|ho|hello|sun|suno|bolo|bol|aap))*$/.test(t.replace(/[?.!,]/g, ' ').trim())) return { intent: 'greet', subtype: 'name', sure: true };
   // The whole sentence is a line check ("sun rahe ho?": "sun" is not the weather here).
@@ -527,6 +552,11 @@ function classifyText(text, raw, ctx) {
   }
   if (hit(R.whatNow, t, raw)) {
     if (rainSaid && isPast) return { intent: 'rain_report', crop: cropIn(t, raw), question: null, sure: true };
+    // A standing-water field is rain that fell: the report first.
+    if (report.waterlogging != null && !isFuture) return { intent: 'rain_report', crop: cropIn(t, raw), question: null, sure: true };
+    // "tractor kharab ho gaya, kya karun" is not a sowing question: two or more words about something else.
+    const other = words.filter((w) => /^[a-z]{3,}$/.test(w) && !WHAT_NOW_FILLER.has(w)).length;
+    if (other >= 2 && !cropIn(t, raw) && !/\b(khet|kheti|fasal|buvai|bowai|buai|beej|bij|mitti|baarish|barish|varsad|sinchai|pak|vavni)\b/.test(t)) return { intent: 'handoff', subtype: 'farm', sure: true };
     return { intent: 'decision', crop: cropIn(t, raw), question: null, sure: true };
   }
   // "yeh galat hai": the farmer disputes an answer. Their own rain report beats any model, so ask for it,
@@ -622,6 +652,7 @@ const SAY = {
     distress: (n) => `${n}, aap akele nahi hain. Abhi Tele-MANAS ko ${TELE_MANAS} par call kijiye: muft hai, din-raat, aapki bhasha mein baat karte hain. Agar khatra abhi hai to ${EMERGENCY} par call kijiye, aur kisi apne ko paas bulaiye. Fasal aur karz ki mushkil ke raaste bhi hain; jab chahein, main bataunga.`,
     poison: (n) => `${n}, yeh emergency hai. Abhi ${AMBULANCE} par call kijiye, ambulance muft aati hai, aur turant aspatal le jaiye. Ulti mat karvaiye. Dawa ki bottle ya packet saath le jaiye.`,
     sprayIll: (n) => `${n}, spray ke baad chakkar ya ulti zehar ka asar ho sakta hai. Turant khet se bahar aaiye, kapde badaliye, haath-munh sabun aur saaf paani se dhoiye, aur ${AMBULANCE} par call kijiye. Dawa ka packet saath le jaiye.`,
+    snakeSeen: (n) => `${n}, saanp se door rahiye; use maarne ya pakadne ki koshish mat kijiye, rasta chhod dijiye. Kisi ko kaat le to turant ${AMBULANCE} par call kijiye aur seedhe aspatal jaiye.`,
     snake: (n) => `${n}, abhi ${AMBULANCE} par call kijiye aur seedhe aspatal jaiye; jhaad-phoonk mein samay mat gavaiye. Marij ko shaant aur sthir rakhiye, kaate hue hisse ko hilne mat dijiye.`,
     emergency: (n) => `${n}, abhi ${AMBULANCE} par call kijiye, ambulance muft aati hai. Madad aane tak marij ke paas rahiye.`,
     pest: (n, extra) => `${n}, keede ki khabar likh li hai. Kaunsi dawa aur kitni, yeh main nahi batata, galat dawa se nuksaan hota hai. Kisan Call Centre ${KCC} par muft salah lijiye, subah 6 se raat 10 baje tak.${extra}`,
@@ -641,6 +672,12 @@ const SAY = {
     unknown: (n) => `${n}, yeh main theek se samajh nahi paaya. Thoda aur bataiye. Main kheti, pashu, mausam, beej, yojana aur mandi ke sawaal mein madad karta hoon. Zaroorat ho to Kisan Call Centre ${KCC} par muft poochiye.`,
     listening: (n) => `Haan ${n}, main sun raha hoon. Boliye, kya jaanna hai?`,
     named: (n) => `Haan ji ${n}, main Meghnaad. Boliye, kya poochhna hai?`,
+    wait: () => 'Theek hai, main ruka hoon. Jab tayyar ho, boliye.',
+    upset: (n) => `${n}, sunkar bahut dukh hua. Bataiye kya hua: fasal, pashu, ya baarish? Nuksaan ke raaste hain, bima aur madad bhi; main saath mein dekhta hoon. Mann bahut bhaari ho to Tele-MANAS ${TELE_MANAS} par muft baat kijiye.`,
+    health: (n) => `${n}, insaan ki bimari mein main dawa ki salah nahi deta. Paas ke sarkari aspatal ya doctor ko dikhaiye; halat gambhir ho to ${AMBULANCE} par muft ambulance bulaiye.`,
+    ai: (n) => `${n}, main Meghnaad hoon, ek AI saathi, kisanon ke liye bana. Insaan nahi hoon, par kheti, pashu, mausam, yojana aur mandi ki baat samajhta hoon. Boliye.`,
+    person: (name) => `Namaste ${name} ji! Boliye, kya poochhna hai?`,
+    joke: () => 'Ek kisan ne mausam wale se poochha: kal baarish hogi? Jawab mila: shayad. Kisan bola: shayad toh mera bail bhi bata deta hai! Isiliye main pakka hisaab deta hoon. Boliye, kya poochhna hai?',
     moved: (n, where) => `Theek hai ${n}, ab aapki jagah ${where}. Ab jo poochhna ho, poochhiye.`,
     moveWhere: (n) => `${n}, kis jagah ki baat karun? Gaon ya jile ka naam boliye, jaise: mera gaon Rajkot.`,
     farm: (n) => `${n}, iska pakka jawab mere paas nahi hai. Kisan Call Centre ${KCC} par muft poochiye, subah 6 se raat 10 baje tak. Aapka sawaal maine likh liya hai.`,
@@ -687,6 +724,7 @@ const SAY = {
     distress: (n) => `${n}, you are not alone. Please call Tele-MANAS on ${TELE_MANAS} now: free, day and night, in your language. If you are in danger right now, call ${EMERGENCY}, and ask someone close to you to be with you. There are ways through crop loss and debt too; I will tell you whenever you want.`,
     poison: (n) => `${n}, this is an emergency. Call ${AMBULANCE} now, the ambulance is free, and go to the hospital at once. Do not make them vomit. Take the bottle or packet with you.`,
     sprayIll: (n) => `${n}, dizziness or vomiting after spraying can be poisoning. Leave the field now, change clothes, wash hands and face with soap and clean water, and call ${AMBULANCE}. Take the pesticide packet with you.`,
+    snakeSeen: (n) => `${n}, keep away from the snake; do not try to kill or catch it, give it a way out. If it bites anyone, call ${AMBULANCE} at once and go straight to the hospital.`,
     snake: (n) => `${n}, call ${AMBULANCE} now and go straight to the hospital; do not lose time on home remedies. Keep the person calm and still, and do not let them move the bitten limb.`,
     emergency: (n) => `${n}, call ${AMBULANCE} now, the ambulance is free. Stay with the person until help comes.`,
     pest: (n, extra) => `${n}, I have noted the insects. I don't name pesticides or doses; the wrong one does harm. Call the Kisan Call Centre on ${KCC}, free, 6 am to 10 pm.${extra}`,
@@ -706,6 +744,12 @@ const SAY = {
     unknown: (n) => `${n}, I didn't quite understand that. Tell me a little more. I help with farming, animals, weather, seeds, schemes and mandi questions. If needed, call the Kisan Call Centre on ${KCC}, free.`,
     listening: (n) => `Yes ${n}, I'm listening. Go ahead.`,
     named: (n) => `Yes ${n}, Meghnaad here. What would you like to ask?`,
+    wait: () => 'Sure, I will wait. Go ahead when you are ready.',
+    upset: (n) => `${n}, I am so sorry to hear that. Tell me what happened: the crop, the animals, or the rain? There are ways through a loss, insurance and help too; we will look together. If it feels too heavy, Tele-MANAS ${TELE_MANAS} is free to talk to.`,
+    health: (n) => `${n}, for a person's illness I don't give medicine advice. Please see a doctor or the nearest government hospital; if it is serious, call ${AMBULANCE} for a free ambulance.`,
+    ai: (n) => `${n}, I am Meghnaad, an AI helper made for farmers. Not a person, but I understand farming, animals, weather, schemes and mandi. Go ahead.`,
+    person: (name) => `Namaste ${name}! What would you like to ask?`,
+    joke: () => 'A farmer asked the weatherman: will it rain tomorrow? He said: maybe. The farmer said: maybe? My bullock could tell me that! That is why I give you real numbers. What would you like to ask?',
     moved: (n, where) => `Done, ${n}: your place is now ${where}. Ask me anything.`,
     moveWhere: (n) => `${n}, which place? Say your village or district, for example: my village is Rajkot.`,
     farm: (n) => `${n}, I don't have a sure answer to that. Ask the Kisan Call Centre on ${KCC}, free, 6 am to 10 pm. I have written down your question.`,
@@ -752,6 +796,7 @@ const SAY = {
     distress: (n) => `${n}, તમે એકલા નથી. હમણાં જ Tele-MANAS ને ${TELE_MANAS} પર ફોન કરો: મફત છે, દિવસ-રાત, તમારી ભાષામાં વાત કરે છે. જો હમણાં જોખમ હોય તો ${EMERGENCY} પર ફોન કરો અને કોઈ પોતાના માણસને પાસે બોલાવો. પાક અને દેવાની મુશ્કેલીના રસ્તા પણ છે; કહો ત્યારે હું બતાવીશ.`,
     poison: (n) => `${n}, આ ઇમરજન્સી છે. હમણાં જ ${AMBULANCE} પર ફોન કરો, એમ્બ્યુલન્સ મફત આવે છે, અને તરત દવાખાને લઈ જાઓ. ઊલટી ન કરાવો. દવાની બોટલ કે પેકેટ સાથે લઈ જાઓ.`,
     sprayIll: (n) => `${n}, છંટકાવ પછી ચક્કર કે ઊલટી ઝેરની અસર હોઈ શકે. તરત ખેતરની બહાર આવો, કપડાં બદલો, હાથ-મોં સાબુ અને ચોખ્ખા પાણીથી ધુઓ, અને ${AMBULANCE} પર ફોન કરો. દવાનું પેકેટ સાથે લઈ જાઓ.`,
+    snakeSeen: (n) => `${n}, સાપથી દૂર રહો; તેને મારવાની કે પકડવાની કોશિશ ન કરો, રસ્તો છોડી દો. કોઈને કરડે તો તરત ${AMBULANCE} પર ફોન કરો અને સીધા દવાખાને જાઓ.`,
     snake: (n) => `${n}, હમણાં જ ${AMBULANCE} પર ફોન કરો અને સીધા દવાખાને જાઓ; ભૂવા-દોરામાં સમય ન બગાડો. દર્દીને શાંત અને સ્થિર રાખો, કરડેલો ભાગ હલાવવા ન દો.`,
     emergency: (n) => `${n}, હમણાં જ ${AMBULANCE} પર ફોન કરો, એમ્બ્યુલન્સ મફત આવે છે. મદદ આવે ત્યાં સુધી દર્દી પાસે રહો.`,
     pest: (n, extra) => `${n}, જીવાતની વાત નોંધી લીધી છે. કઈ દવા અને કેટલી, એ હું નથી કહેતો; ખોટી દવાથી નુકસાન થાય. કિસાન કૉલ સેન્ટર ${KCC} પર મફત સલાહ લો, સવારે 6 થી રાત્રે 10 સુધી.${extra}`,
@@ -771,6 +816,12 @@ const SAY = {
     unknown: (n) => `${n}, એ હું બરાબર સમજ્યો નહીં. થોડું વધુ કહો. હું ખેતી, પશુ, હવામાન, બીજ, યોજના અને મંડીના સવાલમાં મદદ કરું છું. જરૂર હોય તો કિસાન કૉલ સેન્ટર ${KCC} પર મફત પૂછો.`,
     listening: (n) => `હા ${n}, હું સાંભળું છું. બોલો, શું જાણવું છે?`,
     named: (n) => `હા ${n}, હું મેઘનાદ. બોલો, શું પૂછવું છે?`,
+    wait: () => 'બરાબર, હું રાહ જોઉં છું. તૈયાર થાઓ ત્યારે બોલો.',
+    upset: (n) => `${n}, સાંભળીને બહુ દુઃખ થયું. કહો શું થયું: પાક, પશુ કે વરસાદ? નુકસાનના રસ્તા છે, વીમો અને મદદ પણ; આપણે સાથે જોઈએ. મન બહુ ભારે હોય તો ટેલી-માનસ ${TELE_MANAS} પર મફત વાત કરો.`,
+    health: (n) => `${n}, માણસની બીમારીમાં હું દવાની સલાહ નથી આપતો. નજીકના સરકારી દવાખાને કે ડૉક્ટરને બતાવો; ગંભીર હોય તો ${AMBULANCE} પર મફત એમ્બ્યુલન્સ બોલાવો.`,
+    ai: (n) => `${n}, હું મેઘનાદ છું, ખેડૂતો માટે બનેલો AI સાથી. માણસ નથી, પણ ખેતી, પશુ, હવામાન, યોજના અને મંડીની વાત સમજું છું. બોલો.`,
+    person: (name) => `નમસ્તે ${name}! બોલો, શું પૂછવું છે?`,
+    joke: () => 'એક ખેડૂતે હવામાનવાળાને પૂછ્યું: કાલે વરસાદ આવશે? જવાબ મળ્યો: કદાચ. ખેડૂત બોલ્યો: કદાચ તો મારો બળદ પણ કહી દે! એટલે હું પાક્કો હિસાબ આપું છું. બોલો, શું પૂછવું છે?',
     moved: (n, where) => `બરાબર ${n}, હવે તમારી જગ્યા ${where}. હવે જે પૂછવું હોય તે પૂછો.`,
     moveWhere: (n) => `${n}, કઈ જગ્યાની વાત કરું? ગામ કે જિલ્લાનું નામ બોલો, જેમ કે: મારું ગામ રાજકોટ.`,
     farm: (n) => `${n}, એનો પાક્કો જવાબ મારી પાસે નથી. કિસાન કૉલ સેન્ટર ${KCC} પર મફત પૂછો, સવારે 6 થી રાત્રે 10 સુધી. તમારો સવાલ મેં લખી લીધો છે.`,
@@ -993,7 +1044,7 @@ Reply with JSON only: {"answer": "..."}`;
 export const FARM_BANNED = /\b(ml|millilit\w*|mg|injection|tablet|syrup|dose|dosage|rupees?|rupaye|rs\.?|price|bhav|loan|subsidy|[a-z]*(?:cloprid|pyrifos|cozeb|dazim|methrin|conazole|mectin|thoxam|phosate|quat)|monocrotophos|mancozeb|carbendazim|acephate|dimethoate|quinalphos|profenofos|phorate|carbofuran|metalaxyl|oxychloride|paraquat|glyphosate|atrazine|pendimethalin)\b|₹/i;
 async function farmAnswer({ text, lang, f, place, crop, date, quick = false }) {
   if (!llmEnabled()) return null;
-  const reply = extractJson(await askLLM({ system: LLM_FARM_PROMPT, timeoutMs: quick ? 9_000 : 10_000,
+  const reply = extractJson(await askLLM({ system: LLM_FARM_PROMPT, timeoutMs: quick ? 12_000 : 10_000,
     user: JSON.stringify({ LANGUAGE: { en: 'English', gu: 'Gujarati (Gujarati script)', hi: 'Hinglish (Hindi in Roman letters)' }[lang],
       FARMER: { village: place.village, district: f.district ?? null, state: f.state ?? null, crop: CROPS[crop]?.names?.en ?? crop ?? null, date }, question: text }) }));
   const a = typeof reply?.answer === 'string' ? reply.answer.trim() : '';
@@ -1044,6 +1095,10 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
   const place = named ?? ctxPlace ?? home;
   const atHome = place.lat === home.lat && place.lon === home.lon;
 
+  if (cls.intent === 'unknown' && quick && String(text).trim().split(/\s+/).length <= 2) cls = { intent: 'prompt', sure: true };
+  // On a call, a plain farm question ("organic kheti ke baare mein batao") goes straight to the farm advisor: one AI
+  // call, not two.
+  if (cls.intent === 'unknown' && quick && salvage(text)?.subtype === 'farm') cls = { intent: 'handoff', subtype: 'farm', sure: false };
   if (cls.intent === 'unknown' && !llmEnabled()) cls = salvage(text) ?? cls;
   if (cls.intent === 'unknown' && llmEnabled()) {
     const facts = await factsFor({ f, place, date: day, live, crop: f.crop });
@@ -1088,6 +1143,12 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
       speech = L.listening(n);
     } else if (cls.intent === 'greet' && cls.subtype === 'name') {
       speech = L.named(n);
+    } else if (cls.intent === 'greet' && ['wait', 'upset', 'health', 'ai', 'joke', 'snakeSeen'].includes(cls.subtype)) {
+      speech = L[cls.subtype](n);
+      if (cls.subtype === 'health') sources = ['National ambulance service 108 (free)'];
+      if (cls.subtype === 'upset') sources = [`Tele-MANAS ${TELE_MANAS}`, `Kisan Call Centre ${KCC}`];
+    } else if (cls.intent === 'greet' && cls.subtype === 'person') {
+      speech = L.person(cls.name);
     } else if (['about', 'off_topic', 'greet', 'prompt', 'disagree'].includes(cls.intent)) {
       // A second plain greeting in a row gets a different line, not the same one again.
       speech = cls.intent !== 'greet' ? L[cls.intent](n)

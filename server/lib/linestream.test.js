@@ -2,7 +2,7 @@ import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { attachLineStream, setStreamForTest, wavOf, pcmOf, lineTurns, resetTurns } from './linestream.js';
-import { resetLine, lineStatus } from './exotel.js';
+import { resetLine, lineStatus, lineDefaultPlace } from './exotel.js';
 import { resetPhones } from './phone.js';
 import { realReports } from './reports.js';
 
@@ -18,6 +18,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 before(async () => {
   process.env.EXOTEL_HOOK_KEY = KEY;
+  await lineDefaultPlace();          // the village tables load once, before any call
   setStreamForTest({ pace: 1, stt: async () => ({ transcript: heardText }), tts: async (text) => { said.push(text); return { audio: wavOf(quiet(100)) }; } });
   server = createServer((_q, s) => s.end());
   attachLineStream(server);
@@ -144,6 +145,35 @@ test('the call log never keeps a cry for help', async () => {
     assert.ok(await until(() => said.some((t) => /14416/.test(t))));
   } finally {
     setStreamForTest({ stt: async () => ({ transcript: heardText }) });
+    c.ws.close();
+  }
+});
+
+test('the caller steers the call: again, slower, English; other languages get a polite answer; bye ends the call', async () => {
+  resetTurns();
+  const lines = [['kal baarish hogi?', 'hi-IN'], ['phir se bolo', 'hi-IN'], ['dheere bolo', 'hi-IN'], ['Will it rain tomorrow?', 'en-IN'], ['Naale male barutta?', 'kn-IN'], ['Dhanyavaad, bye', 'hi-IN']];
+  let n = 0;
+  const paces = [];
+  setStreamForTest({ stt: async () => { const [transcript, languageCode] = lines[n++]; return { transcript, languageCode }; },
+    tts: async (text, _rate, lang, pace) => { said.push(text); paces.push([text, lang ?? null, pace ?? 1]); return { audio: wavOf(quiet(100)) }; } });
+  const c = call();
+  await c.open;
+  const closed = new Promise((r) => c.ws.addEventListener('close', r));
+  send(c.ws, { event: 'start', stream_sid: 'S1', start: { stream_sid: 'S1', from: '09876543210' } });
+  await wait(100);
+  try {
+    for (let i = 0; i < lines.length; i += 1) { await speak(c.ws, Buffer.concat([tone(800), quiet(900)])); await wait(250); }
+    assert.ok(await until(() => lineTurns().length === 6, 15000), `turns: ${JSON.stringify(lineTurns().map((x) => [x.rules, x.heard]))} n=${n} said: ${said.join(" | ")}`);
+    const kinds = lineTurns().reverse().map((x) => x.rules);
+    assert.deepEqual(kinds, ['forecast', 'repeat', 'slower', 'forecast', 'other_language', 'done']);
+    assert.ok(said.some((x) => /^Ji, phir se\. Kisan bhai, Chital mein kal baarish/.test(x)), `said: ${said.join(' | ')}`);
+    assert.ok(paces.some(([x, , p]) => /dheere bolta hoon/.test(x) && p === 0.8), 'slower: pace 0.8');
+    assert.ok(paces.some(([x, lang]) => /tomorrow/i.test(x) && lang === 'en-IN'), `english: ${JSON.stringify(paces.slice(-4))}`);
+    assert.ok(said.some((x) => /Hindi aur English/.test(x)));
+    assert.ok(said.some((x) => /Kabhi bhi call kijiye|Call any time/.test(x)));
+    assert.ok(await Promise.race([closed.then(() => true), wait(3000).then(() => false)]), 'the call ends after goodbye');
+  } finally {
+    setStreamForTest({ stt: async () => ({ transcript: heardText }), tts: async (text) => { said.push(text); return { audio: wavOf(quiet(100)) }; } });
     c.ws.close();
   }
 });

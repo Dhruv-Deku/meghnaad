@@ -63,7 +63,7 @@ export function QR({ path, label }) {
 export function JoinNetwork({ number, line = false }) {
   // The last keypad-phone call the line heard: what was said and what the caller was told (never the number).
   const [call, setCall] = useState(null);
-  useEffect(() => onServerEvent('call', setCall), []);
+  useEffect(() => onServerEvent('call', (e) => { if (!e.phase || e.phase === 'answer') setCall(e); }), []);
   return (
     <aside className="join-net" aria-label="Join the rain network">
       <QR path="#/r" label="Scan: did it rain at your place?" />
