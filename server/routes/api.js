@@ -8,7 +8,7 @@ import { todayIST } from '../lib/live.js';
 import { addDays } from '../lib/calendar.js';
 import { parseReport, mergeLLMFields, LLM_PARSE_PROMPT } from '../parser/index.js';
 import { askLLM, extractJson, llmEnabled, llmQuota } from '../lib/llm.js';
-import { speechToText, textToSpeech, quota, sarvamEnabled, translate, VOICE_LANGS, ALL_LANGS } from '../lib/sarvam.js';
+import { speechToText, textToSpeech, quota, sarvamEnabled, sarvamKey, translate, VOICE_LANGS, ALL_LANGS } from '../lib/sarvam.js';
 import { toEnglish, fromEnglish, speaksNatively, canTranslate, knownLang } from '../lib/lang.js';
 import { phrase } from '../agents/phrase.js';
 import { runSabha } from '../agents/index.js';
@@ -31,10 +31,12 @@ import { seedCost } from '../lib/seedcost.js';
 import { schemeList, mandiAnswer, photoDiagnosis, PHOTO_TYPES } from '../lib/sidedesk.js';
 import { bridgeEnabled, bridgeKeyOk, inbound, pendingSms, ackSms, phoneStatus, askNeighbours } from '../lib/phone.js';
 import { saveRun, listRuns } from '../lib/speechtest.js';
+import { lineTurns } from '../lib/linestream.js';
+import { lineEnabled, hookKeyOk, greet, pressed, said, speakPrompt, answerCall, voiceMessage, audioFile, lineStatus } from '../lib/exotel.js';
 
 export const api = Router();
 
-const keys = () => ({ sarvam: Boolean(process.env.SARVAM_API_KEY), llm: Boolean(process.env.LLM_API_KEY) });
+const keys = () => ({ sarvam: sarvamEnabled(), llm: Boolean(process.env.LLM_API_KEY) });
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Ready-made demo stories. "monsoon-2015" replays the real June 2015 Amreli rain; "live"
@@ -47,8 +49,10 @@ const scenarios = () => [
 
 api.get('/config', (_req, res) => res.json({ ...keys(), today: todayIST(), scenarios: scenarios(),
   // The bridge phone's number, shown on the big screen for missed-call reports (only while the bridge is on).
-  phoneNumber: bridgeEnabled() ? (process.env.PHONE_BRIDGE_NUMBER || null) : null,
-  sarvamQuota: sarvamEnabled() ? quota() : null, llmModel: llmEnabled() ? (process.env.LLM_MODEL || 'muse-spark-1.3') : null, llmQuota: llmEnabled() ? llmQuota() : null,
+  phoneNumber: (lineEnabled() && process.env.PHONE_LINE_NUMBER) || (bridgeEnabled() && process.env.PHONE_BRIDGE_NUMBER) || null,
+  // A real phone line answers by voice (call and speak); the bridge phone only counts missed calls.
+  phoneLine: Boolean(lineEnabled() && process.env.PHONE_LINE_NUMBER),
+  sarvamQuota: sarvamEnabled() ? { ...quota(), key: sarvamKey() } : null, llmModel: llmEnabled() ? (process.env.LLM_MODEL || 'muse-spark-1.3') : null, llmQuota: llmEnabled() ? llmQuota() : null,
   // Every language Sarvam hears and translates; `voice` where it can also speak. Without Sarvam but with the LLM,
   // the 11 languages the browser can hear (the LLM translates); with neither, the three the rules read directly.
   languages: (sarvamEnabled() ? ALL_LANGS : llmEnabled() ? VOICE_LANGS : ['hi-IN', 'gu-IN', 'en-IN']).map((code) => ({ code, voice: !sarvamEnabled() || VOICE_LANGS.includes(code) })) }));
@@ -133,6 +137,45 @@ api.post('/phone/outbox/ack', bridge, (req, res) => {
   const ids = req.body?.ids;
   if (!Array.isArray(ids) || ids.some((i) => typeof i !== 'string')) return res.status(400).json({ error: 'ids must be a list of outbox ids' });
   res.json(ackSms(ids));
+});
+
+// Keypad phones on a real phone line (Exotel, docs/PHONE-LINE.md). Exotel cannot send a header, so the hook
+// key is part of every hook URL; without EXOTEL_HOOK_KEY in .env the line is off (501). Greeting hooks answer
+// text/plain (exactly, no charset) with a WAV URL or the text to read; Passthru hooks answer by status code.
+const line = (req, res, next) => {
+  if (!lineEnabled()) return res.status(501).json({ error: 'phone line off: set EXOTEL_HOOK_KEY' });
+  if (!hookKeyOk(req.params.key)) return res.status(401).json({ error: 'wrong hook key' });
+  next();
+};
+const hookParams = (req) => ({ ...req.query, ...(req.body && typeof req.body === 'object' ? req.body : {}) });
+const hookBase = (req) => `${(process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '')}/api/phone/exotel/${req.params.key}`;
+const plain = (res, body) => { res.setHeader('Content-Type', 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end(body); };
+const greeting = (fn) => async (req, res, next) => {
+  try { plain(res, await fn(hookParams(req), hookBase(req))); } catch (e) { next(e); }
+};
+const form = express.urlencoded({ extended: false, limit: '64kb' });
+api.get('/phone/exotel/status', (_req, res) => res.json(lineStatus()));
+// The private call log (what was heard, how it was understood, how long it took): only with the hook key.
+api.get('/phone/exotel/:key/turns', line, (_req, res) => res.json({ turns: lineTurns() }));
+api.get('/phone/exotel/:key/greet', line, greeting(greet));
+api.get('/phone/exotel/:key/say', line, greeting(said));
+api.get('/phone/exotel/:key/speak', line, greeting(speakPrompt));
+api.get('/phone/exotel/:key/answer', line, greeting(answerCall));
+api.all('/phone/exotel/:key/key', line, form, async (req, res, next) => {
+  try { const out = await pressed(hookParams(req), hookBase(req)); res.status(out.status).end(); } catch (e) { next(e); }
+});
+api.all('/phone/exotel/:key/voice', line, form, (req, res) => {
+  const { done: _done, ...out } = voiceMessage(hookParams(req));
+  res.status(200).json(out);
+});
+api.get('/phone/exotel/:key/audio/:file', line, async (req, res, next) => {
+  try {
+    const audio = await audioFile(req.params.file);
+    if (!audio) return res.status(404).end();
+    res.setHeader('Content-Type', 'audio/wav');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.end(audio);
+  } catch (e) { next(e); }
 });
 
 // The farmer's location: search towns and villages, or the nearest village to a GPS point.

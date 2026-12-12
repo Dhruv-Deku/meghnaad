@@ -60,15 +60,30 @@ export function QR({ path, label }) {
  * "Join the rain network", beside the map while real reports are shown: scan to report from a smartphone, or give
  * missed calls from any phone (1 light, 2 heavy, 3 very heavy). A neighbour's "haan" turns a drop green.
  */
-export function JoinNetwork({ number }) {
+export function JoinNetwork({ number, line = false }) {
+  // The last keypad-phone call the line heard: what was said and what the caller was told (never the number).
+  const [call, setCall] = useState(null);
+  useEffect(() => onServerEvent('call', setCall), []);
   return (
     <aside className="join-net" aria-label="Join the rain network">
       <QR path="#/r" label="Scan: did it rain at your place?" />
-      {number && (
+      {number && line && (
+        <p className="join-net-call">
+          Any phone, even a keypad one: call <strong>{number}</strong>
+          <span>Press 1 light · 2 heavy · 3 very heavy, or press nothing and speak: a report or a question</span>
+        </p>
+      )}
+      {number && !line && (
         <p className="join-net-call">
           Any phone: missed call <strong>{number}</strong>
           <span>1 ring light · 2 heavy · 3 very heavy. First SMS: GAON &lt;your village&gt;</span>
         </p>
+      )}
+      {call && (
+        <div className="join-net-heard" aria-live="polite">
+          <p><span>A keypad phone{call.village ? ` in ${call.village}` : ''} said</span>“{call.heard}”</p>
+          <p><span>It heard back</span>{call.answer}</p>
+        </div>
       )}
       <p className="join-net-key"><span className="dot is-blue" /> report <span className="dot is-green" /> confirmed by a neighbour</p>
     </aside>

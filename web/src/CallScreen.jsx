@@ -160,7 +160,13 @@ export default function CallScreen({ date, languages, place, onPlace, onReport, 
     clearFillers();
     if (!demoRef.current) fillerTimers.current = [setTimeout(say('first'), FIRST_MS), setTimeout(say('long'), LONG_MS)];
     postAsk({ ...state.ask, date, place }, apiOpts())
-      .then((result) => { clearFillers(); dispatch({ type: 'ASK_RESULT', result }); })
+      .then((result) => {
+        clearFillers();
+        // "jila badalkar Jalandhar kar do": the farmer's place changes, as if picked in the location search.
+        const np = result?.newPlace;
+        if (np && Number.isFinite(np.lat)) onPlace?.({ name: np.village, village: np.village, lat: np.lat, lon: np.lon, district: np.district ?? null, state: np.state ?? null });
+        dispatch({ type: 'ASK_RESULT', result });
+      })
       .catch(() => { clearFillers(); dispatch({ type: 'ASK_ERROR' }); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.askSeq, state.phase]);

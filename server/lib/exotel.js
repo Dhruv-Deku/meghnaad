@@ -1,0 +1,304 @@
+// Keypad phones on a real phone line (Exotel), no Android bridge phone needed (docs/PHONE-LINE.md).
+// The call flow built in Exotel's App Bazaar calls these hooks; every hook URL carries EXOTEL_HOOK_KEY,
+// because Exotel cannot send a header.
+//   greet   Greeting "text from URL": a waiting answer to the caller's last spoken message, then the menu
+//   key     Passthru (sync) after Gather: 1, 2 or 3 files light, heavy or very heavy rain on the caller's
+//           village (200 = Exotel's choice A: say it). No key means the caller wants to speak (302 = choice B).
+//   say     Greeting "text from URL": what the key press did
+//   speak   Greeting "text from URL": "speak after the beep", before the Voicemail applet
+//   voice   Passthru after Voicemail, or the Voicemail's own callback: the recording is fetched when Exotel has
+//           it (usually 1-5 minutes after the call), heard by Sarvam and answered by the same brain as the chat.
+//           The answer is spoken at the start of the caller's next call, or at once by a call back when the
+//           Exotel API keys are set (EXOTEL_SID, EXOTEL_API_KEY, EXOTEL_API_TOKEN, EXOTEL_CALLER_ID, EXOTEL_ANSWER_APP).
+//   answer  Greeting "text from URL" in the call-back flow: the waiting answer
+// Spoken lines are Sarvam's Hindi voice as 8 kHz WAV (the format Exotel plays), served by the audio hook;
+// without Sarvam, or when it is slow, the hook returns the text and Exotel reads it with its own voice.
+// Numbers stay on this server; the map, the reports and the stage only ever see a hash or nothing.
+import { createHash } from 'node:crypto';
+import { sarvamEnabled, textToSpeech, speechToText } from './sarvam.js';
+import { lineCaller, lineKey, lineText, cleanNumber, PHONE_SAY } from './phone.js';
+import { ask, searchPlaces } from './ask.js';
+import { broadcast } from './events.js';
+
+export const lineEnabled = () => Boolean(process.env.EXOTEL_HOOK_KEY);
+export const hookKeyOk = (key) => lineEnabled() && typeof key === 'string' && key === process.env.EXOTEL_HOOK_KEY;
+
+const WAV = { codec: 'wav', rate: 8000 };
+let speakWaitMs = 4000;          // Exotel waits for a greeting URL; past this it gets the text instead of the voice
+let retryMs = 15_000;            // recordings appear 1-5 minutes after the call (15 at peak)
+let tries = 60;
+let fetchAudio = fetchRecording; // replaced in tests
+// Roman Hinglish ("translit"): the word rules were built and tested on it.
+let hear = (audio, mime) => speechToText(audio, { lang: 'unknown', mode: 'translit', mime });
+
+// ---------- what the line says (Roman Hindi: Sarvam speaks it well, and Exotel's own voice can read it) ----------
+const LINE = {
+  menu: (v) => `Namaste, yeh Meghnaad hai. Aapka gaon: ${v}. Baarish hui ho to button dabaiye: ek, halki. Do, tez. Teen, moosladhaar. Kuch poochhna ya batana ho, to koi button mat dabaiye.`,
+  answerFirst: (a) => `Aapke pichhle sandesh ka jawab. ${a}`,
+  // Live (the Voicebot applet streams the call to lib/linestream.js): the caller just speaks after this line.
+  live: 'Boliye, main sun raha hoon. Baarish ki khabar dijiye, ya koi sawaal poochhiye.',
+  speak: (callBack) => `Beep ke baad boliye. Jaise: do ghante tez baarish hui. Ya: kal baarish hogi? Gaon badalna ho to boliye: mera gaon, aur gaon ka naam. Bolkar phone rakh dijiye. ${callBack ? 'Ek do minute mein hum call karke jawab sunayenge.' : 'Jawab agli call par sunayenge.'}`,
+  thanks: 'Dhanyavaad. Meghnaad.',
+  notHeard: 'Maaf kijiye, aapki baat samajh nahi aayi. Phir se call karke dheere boliye.',
+  noAnswer: 'Abhi aapke liye koi naya jawab nahi hai. Dhanyavaad.',
+};
+
+/** A phone hears a line once: no "MEGHNAAD:", no long bracketed hints about the app's buttons, at most about 25 seconds. */
+export function forPhone(text) {
+  let t = String(text ?? '').replace(/^MEGHNAAD:\s*/i, '').replace(/\s*\([^)]{60,}\)/g, '').replace(/\s+/g, ' ').trim()
+    .replace(/\bKVK\b/g, 'Krishi Vigyan Kendra');     // the voice reads "KVK" as "kiwi"
+  if (t.length > 420) {
+    const cut = t.slice(0, 420);
+    const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('। '), cut.lastIndexOf('? '));
+    t = end > 120 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}.`;
+  }
+  return t;
+}
+const langOf = (t) => (/[઀-૿]/.test(t) ? 'gu-IN' : 'hi-IN');
+
+// ---------- spoken lines: Sarvam's voice as a WAV URL, or the text for Exotel's own voice ----------
+const lines = new Map();         // id -> text (the audio hook speaks only lines this server chose)
+const idOfLine = (t) => createHash('sha1').update(t).digest('hex').slice(0, 20);
+
+function rememberLine(t) {
+  const id = idOfLine(t);
+  lines.delete(id);
+  lines.set(id, t);
+  if (lines.size > 500) lines.delete(lines.keys().next().value);
+  return id;
+}
+
+/** The greeting-URL body for a line: the WAV's URL when Sarvam has made it in time, else the text itself. */
+async function spoken(text, hookBase) {
+  const t = forPhone(text);
+  if (!sarvamEnabled() || !hookBase || !t) return t;
+  const id = rememberLine(t);
+  const made = textToSpeech(t, { lang: langOf(t), ...WAV });
+  made.catch(() => {});        // a late voice still lands in the disk cache for the next caller
+  try {
+    await Promise.race([made, new Promise((_, no) => setTimeout(() => no(new Error('slow')), speakWaitMs))]);
+    return `${hookBase}/audio/${id}.wav`;
+  } catch {
+    return t;
+  }
+}
+
+/** The audio hook: the WAV of a line this server chose to say (nothing else can be made to speak). */
+export async function audioFile(file) {
+  const t = lines.get(String(file ?? '').replace(/\.wav$/, ''));
+  if (!t || !sarvamEnabled()) return null;
+  return (await textToSpeech(t, { lang: langOf(t), ...WAV })).audio;
+}
+
+// ---------- callers ----------
+let place = null;
+async function defaultPlace() {
+  if (place) return place;
+  const found = (await searchPlaces(process.env.LINE_DEFAULT_PLACE || 'Chital'))[0];
+  if (found) place = { village: found.name, lat: found.lat, lon: found.lon, district: found.district ?? null, state: found.state ?? null };
+  return place;
+}
+export const lineDefaultPlace = () => defaultPlace();
+const fromOf = (p) => p.CallFrom ?? p.From ?? '';
+const sidOf = (p) => String(p.CallSid ?? '').slice(0, 64);
+
+// Exotel may ask a greeting URL twice (HEAD, then GET): one call gets one answer, and a waiting answer is used once.
+const memo = new Map();          // `${hook}:${CallSid}` -> { body, at }
+async function once(hook, p, make) {
+  const k = `${hook}:${sidOf(p)}`;
+  const now = Date.now();
+  for (const [key, v] of memo) if (now - v.at > 5 * 60e3) memo.delete(key);
+  if (sidOf(p) && memo.has(k)) return memo.get(k).body;
+  const body = await make();
+  if (sidOf(p)) memo.set(k, { body, at: now });
+  return body;
+}
+
+const afterKey = new Map();      // CallSid -> what the key press did
+const waiting = new Map();       // number -> { text, at }: the answer to a spoken message, until the next call
+const stats = { calls: 0, keys: 0, messages: 0, heard: 0, notHeard: 0, callBacks: 0, live: { calls: 0, heard: 0, notHeard: 0, keys: 0 } };
+/** Counts of the live conversation (lib/linestream.js). */
+export const noteLive = (k) => { stats.live[k] = (stats.live[k] ?? 0) + 1; };
+const takeAnswer = (num) => {
+  const w = waiting.get(num);
+  waiting.delete(num);
+  return w && Date.now() - w.at < 24 * 3600e3 ? w.text : null;
+};
+
+/** What the line knows about the caller's place, said before anything is asked: today's and tomorrow's rain. */
+export async function rainStatus(place) {
+  if (!place) return '';
+  try {
+    const r = await Promise.race([
+      ask({ farmerId: 'line', text: 'aaj aur kal baarish hogi?', lang: 'hi-IN', place, quick: true, quiet: true }),
+      new Promise((res) => setTimeout(() => res(null), 2500)),
+    ]);
+    return forPhone(String(r?.speech?.text ?? '').replace(/^Kisan bhai,\s*/i, ''));
+  } catch { return ''; }
+}
+
+export const HELLO = 'Namaste, yeh Meghnaad hai.';
+/** The opening after the hello: the rain at the caller's place, and that anything can be asked. */
+export async function welcomeBody(place) {
+  const status = await rainStatus(place);
+  return `${status} Kheti, pashu, mausam, yojana ya mandi, kuch bhi poochhiye. Aapke yahan baarish hui ho to woh bhi bataiye.`.replace(/\s+/g, ' ').trim();
+}
+/** The opening of a call: who this is, the rain at the caller's place, and that anything can be asked. */
+export const welcome = async (place) => `${HELLO} ${await welcomeBody(place)}`;
+
+/** greet: the waiting answer (if any), then the menu, on the caller's village. */
+export function greet(p = {}, hookBase = null) {
+  return once('greet', p, async () => {
+    stats.calls += 1;
+    const caller = lineCaller(fromOf(p), await defaultPlace());
+    const village = caller?.entry.place?.village ?? 'Chital';
+    const ans = caller ? takeAnswer(caller.num) : null;
+    const open = `${await welcome(caller?.entry.place)} Ya button dabaiye: ek, halki baarish. Do, tez. Teen, moosladhaar.`;
+    return spoken(ans ? `${LINE.answerFirst(forPhone(ans))} ${open}` : open || LINE.menu(village), hookBase);
+  });
+}
+
+/** key (sync Passthru after Gather): 200 = a key was pressed and handled, 302 = no key, take the voice branch. */
+export async function pressed(p = {}, hookBase = null) {
+  const digit = String(p.digits ?? '').replace(/\D/g, '').slice(0, 1);
+  if (!['1', '2', '3'].includes(digit)) return { status: 302 };
+  const caller = lineCaller(fromOf(p), await defaultPlace());
+  if (!caller) return { status: 302 };
+  const out = lineKey(caller.num, digit);
+  if (!out) return { status: 302 };
+  stats.keys += 1;
+  afterKey.set(sidOf(p), { text: out.text, at: Date.now() });
+  if (afterKey.size > 500) afterKey.delete(afterKey.keys().next().value);
+  spoken(out.text, hookBase).catch(() => {});      // start the voice now; `say` asks for it a moment later
+  return { status: 200, action: out.action };
+}
+
+/** say: what the key press did. */
+export const said = (p = {}, hookBase = null) => spoken(afterKey.get(sidOf(p))?.text ?? LINE.thanks, hookBase);
+
+export const callBackReady = () => ['EXOTEL_SID', 'EXOTEL_API_KEY', 'EXOTEL_API_TOKEN', 'EXOTEL_CALLER_ID', 'EXOTEL_ANSWER_APP']
+  .every((k) => Boolean(process.env[k]));
+
+/** speak: the prompt before the Voicemail applet's beep. */
+export const speakPrompt = (_p = {}, hookBase = null) =>
+  spoken(process.env.LINE_VOICE === 'message' ? LINE.speak(callBackReady()) : LINE.live, hookBase);
+
+/** answer (the call-back flow): the waiting answer for whichever leg of the call is the farmer. */
+export function answerCall(p = {}, hookBase = null) {
+  return once('answer', p, async () => {
+    for (const n of [p.CallTo, p.To, p.CallFrom, p.From]) {
+      const num = cleanNumber(n);
+      const ans = num ? takeAnswer(num) : null;
+      if (ans) return spoken(ans, hookBase);
+    }
+    return spoken(LINE.noAnswer, hookBase);
+  });
+}
+
+// ---------- spoken messages ----------
+const RECORDING_HOSTS = /(^|\.)(amazonaws\.com|exotel\.com|exotel\.in)$/i;
+const EXOTEL_HOSTS = /(^|\.)exotel\.(com|in)$/i;
+const api = () => `https://${process.env.EXOTEL_SUBDOMAIN || 'api.exotel.com'}/v1/Accounts/${process.env.EXOTEL_SID}`;
+const basic = () => `Basic ${Buffer.from(`${process.env.EXOTEL_API_KEY}:${process.env.EXOTEL_API_TOKEN}`).toString('base64')}`;
+const haveKeys = () => Boolean(process.env.EXOTEL_SID && process.env.EXOTEL_API_KEY && process.env.EXOTEL_API_TOKEN);
+
+/** One try at the recording: { audio, mime }, or null while Exotel hasn't got it yet. Only Exotel's own hosts. */
+export async function fetchRecording(url, callSid) {
+  let link = url;
+  if (!link && haveKeys() && callSid) {
+    const r = await fetch(`${api()}/Calls/${encodeURIComponent(callSid)}.json`, { headers: { authorization: basic() }, signal: AbortSignal.timeout(15_000) });
+    link = r.ok ? (await r.json().catch(() => ({})))?.Call?.RecordingUrl : null;
+  }
+  if (!link) return null;
+  const u = new URL(link);
+  if (u.protocol !== 'https:' || !RECORDING_HOSTS.test(u.hostname)) throw new Error('recording not on an Exotel host');
+  const headers = EXOTEL_HOSTS.test(u.hostname) && haveKeys() ? { authorization: basic() } : {};
+  const res = await fetch(u, { headers, signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) return null;
+  const audio = Buffer.from(await res.arrayBuffer());
+  if (audio.length > 8e6) throw new Error('recording too long');
+  return audio.length > 800 ? { audio, mime: res.headers.get('content-type') || 'audio/mpeg' } : null;
+}
+
+async function callBack(num) {
+  const sid = process.env.EXOTEL_SID;
+  const body = new URLSearchParams({ From: num.length === 10 ? `0${num}` : num, CallerId: process.env.EXOTEL_CALLER_ID,
+    Url: `http://my.exotel.com/${sid}/exoml/start_voice/${process.env.EXOTEL_ANSWER_APP}`, CallType: 'trans' });
+  const res = await fetch(`${api()}/Calls/connect.json`, { method: 'POST', body, signal: AbortSignal.timeout(15_000),
+    headers: { authorization: basic(), 'content-type': 'application/x-www-form-urlencoded' } });
+  if (!res.ok) throw new Error(`Exotel call back: HTTP ${res.status}`);
+  stats.callBacks += 1;
+}
+
+const heardCalls = new Set();    // each recording is heard once, whether Passthru or the callback tells us first
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * voice: a spoken message was left. Returns at once; the recording is heard when Exotel has it. Resolves `done`
+ * (for tests) with what was heard and answered.
+ */
+export function voiceMessage(p = {}) {
+  const callSid = sidOf(p);
+  const url = p.RecordingUrl ? String(p.RecordingUrl) : null;
+  if (!callSid || heardCalls.has(callSid)) return { ok: true, queued: false };
+  if (!url && !haveKeys()) return { ok: true, queued: false, why: 'no RecordingUrl, and no Exotel API keys to look it up' };
+  heardCalls.add(callSid);
+  if (heardCalls.size > 2000) heardCalls.delete(heardCalls.values().next().value);
+  stats.messages += 1;
+  const done = (async () => {
+    const caller = lineCaller(fromOf(p), await defaultPlace());
+    if (!caller) return { ok: false, why: 'no caller number' };
+    let got = null;
+    for (let i = 0; i < tries && !got; i += 1) {
+      try { got = await fetchAudio(url, callSid); } catch (e) { return { ok: false, why: e.message }; }
+      if (!got) await sleep(retryMs);
+    }
+    let transcript = '';
+    if (got) { try { transcript = String((await hear(got.audio, got.mime)).transcript ?? '').trim(); } catch { transcript = ''; } }
+    const out = transcript ? await lineText(caller.num, transcript) : null;
+    const text = out?.text ?? LINE.notHeard;
+    if (out) stats.heard += 1; else stats.notHeard += 1;
+    waiting.set(caller.num, { text, at: Date.now() });
+    // The stage shows what a keypad phone said and what it got back (never the number; never a cry for help).
+    if (out && out.intent !== 'safety') {
+      broadcast('call', { heard: transcript.slice(0, 200), answer: forPhone(text).slice(0, 300), village: caller.entry.place?.village ?? null, at: new Date().toISOString() });
+    }
+    if (callBackReady()) { try { await callBack(caller.num); } catch (e) { console.error(e.message); } }
+    return { ok: true, heard: transcript, answer: text, intent: out?.intent ?? null };
+  })().catch((e) => { console.error('voice message:', e.message); return { ok: false, why: e.message }; });
+  return { ok: true, queued: true, done };
+}
+
+/** Counts only, no numbers. */
+export const lineStatus = () => ({ enabled: lineEnabled(), voice: sarvamEnabled(), callBack: callBackReady(),
+  waitingAnswers: waiting.size, ...stats });
+
+/** Makes the fixed lines' voices once at start, so the first caller doesn't wait for them. */
+export async function warmLine() {
+  if (!lineEnabled() || !sarvamEnabled()) return;
+  const p = await defaultPlace();
+  const { LIVE_LINES } = await import('./linestream.js');
+  const live = Object.values(LIVE_LINES);
+  // Small talk is answered from these lines: made once now, so a "kaise ho" is answered at once.
+  for (const [text, context] of [['namaste', null], ['namaste', { intent: 'greet' }], ['kaise ho', null], ['main badhiya hoon', { intent: 'greet', subtype: 'how' }],
+    ['Meghnaad?', null], ['meri baat suno', null], ['kaun ho', null], ['haan', null]]) {
+    try { const r = await ask({ farmerId: 'line', text, lang: 'hi-IN', place: p, context, quick: true, quiet: true }); if (r.speech?.text) live.push(r.speech.text); } catch { /* skip */ }
+  }
+  live.push(PHONE_SAY.hi.done, PHONE_SAY.hi.whichCrop, HELLO);
+  for (const t of [LINE.menu(p?.village ?? 'Chital'), LINE.live, LINE.speak(callBackReady()), LINE.thanks, LINE.notHeard, LINE.noAnswer, ...live]) {
+    try { await textToSpeech(forPhone(t), { lang: 'hi-IN', ...WAV }); } catch { /* the line falls back to text */ }
+  }
+}
+
+/** For tests. */
+export function setLineForTest({ fetch: f, stt, retry, maxTries, speakWait } = {}) {
+  if (f) fetchAudio = f;
+  if (stt) hear = stt;
+  if (retry != null) retryMs = retry;
+  if (maxTries != null) tries = maxTries;
+  if (speakWait != null) speakWaitMs = speakWait;
+}
+export function resetLine() {
+  memo.clear(); afterKey.clear(); waiting.clear(); heardCalls.clear(); lines.clear();
+  for (const k of Object.keys(stats)) stats[k] = k === 'live' ? { calls: 0, heard: 0, notHeard: 0, keys: 0 } : 0;
+}

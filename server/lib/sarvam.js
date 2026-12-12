@@ -1,16 +1,28 @@
 // Sarvam AI speech (optional): speech-to-text (saaras) and text-to-speech (bulbul).
-// A daily call limit protects the free credits on a public link; spoken lines are cached on disk,
-// so the fixed questions and greetings are paid for once.
+// A daily call limit protects the free credits on a public link; spoken lines and translations are cached on disk,
+// so the fixed questions and greetings are paid for once. Both the cache and the day's count live in server/state
+// (the Docker volume): a rebuild or restart neither pays for them again nor resets the limit.
 import { createHash } from 'node:crypto';
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 
 const API = 'https://api.sarvam.ai';
-const CACHE = join(tmpdir(), 'meghnaad-tts');
+const STATE = join(dirname(fileURLToPath(import.meta.url)), '..', 'state');
+const CACHE = process.env.SARVAM_CACHE_DIR || join(STATE, 'sarvam-cache');
+const COUNT = join(STATE, 'sarvam-count.json');
+const keepCount = process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT;
 let day = '', used = 0;
+if (keepCount) { try { ({ day, used } = JSON.parse(readFileSync(COUNT, 'utf8'))); } catch { /* a new day */ } }
 
-export const sarvamEnabled = () => Boolean(process.env.SARVAM_API_KEY);
+// More keys take over in turn when one is refused or out of credit: SARVAM_API_KEY, SARVAM_API_KEY_BACKUP, then
+// SARVAM_API_KEYS (comma-separated).
+const sarvamKeys = () => [process.env.SARVAM_API_KEY, process.env.SARVAM_API_KEY_BACKUP,
+  ...String(process.env.SARVAM_API_KEYS ?? '').split(',').map((k) => k.trim())].filter(Boolean);
+let keyInUse = 0;
+export const sarvamEnabled = () => sarvamKeys().length > 0;
+/** Which key answers now: 'main', 'backup', or 'key 3', 'key 4'... (never the key itself). */
+export const sarvamKey = () => (keyInUse === 0 ? 'main' : keyInUse === 1 && process.env.SARVAM_API_KEY_BACKUP ? 'backup' : `key ${keyInUse + 1}`);
 
 export function quota() {
   const today = new Date().toISOString().slice(0, 10);
@@ -23,29 +35,42 @@ function spend() {
   const q = quota();
   if (q.left <= 0) { const e = new Error('daily Sarvam limit reached'); e.status = 429; e.expose = true; throw e; }
   used += 1;
+  if (keepCount) { try { mkdirSync(STATE, { recursive: true }); writeFileSync(COUNT, JSON.stringify({ day, used })); } catch { /* best effort */ } }
 }
 
+// Refused (401/403), out of credit (402) or rate-limited (429): the next key is tried; once the backup works, it stays in use.
+const SWITCH = new Set([401, 402, 403, 429]);
 async function call(path, init, timeoutMs) {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetch(`${API}${path}`, { ...init, signal: ctrl.signal,
-      headers: { 'api-subscription-key': process.env.SARVAM_API_KEY, ...(init.headers ?? {}) } });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) { const e = new Error(body?.error?.message ?? `Sarvam HTTP ${res.status}`); e.status = 502; e.expose = true; throw e; }
-    return body;
-  } finally {
-    clearTimeout(t);
+  const keys = sarvamKeys();
+  for (let i = Math.min(keyInUse, keys.length - 1); i < keys.length; i += 1) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(`${API}${path}`, { ...init, signal: ctrl.signal,
+        headers: { 'api-subscription-key': keys[i], ...(init.headers ?? {}) } });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) { keyInUse = i; return body; }
+      if (SWITCH.has(res.status) && i + 1 < keys.length) { console.error(`Sarvam key ${i + 1} refused (HTTP ${res.status}); trying the backup`); continue; }
+      const e = new Error(body?.error?.message ?? `Sarvam HTTP ${res.status}`); e.status = 502; e.expose = true; throw e;
+    } finally {
+      clearTimeout(t);
+    }
   }
+  const e = new Error('no Sarvam key'); e.status = 502; e.expose = true; throw e;
 }
+
+/** For tests: start again from the main key. */
+export const resetSarvamKey = () => { keyInUse = 0; };
 
 /** audio: Buffer; lang: BCP-47 or 'unknown'; mode: transcribe | codemix | translit | translate | verbatim */
 export async function speechToText(audio, { lang = 'unknown', mode = 'codemix', mime = 'audio/webm' } = {}) {
   spend();
   // Browsers record "audio/webm;codecs=opus"; Sarvam accepts the bare type only ("audio/webm").
   const type = String(mime || 'audio/webm').split(';')[0].trim().toLowerCase() || 'audio/webm';
+  // Phone-line recordings come as audio/mpeg: the file name must say .mp3.
+  const ext = { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/x-wav': 'wav', 'audio/wave': 'wav' }[type] ?? (type.split('/')[1] || 'webm');
   const form = new FormData();
-  form.append('file', new Blob([audio], { type }), `clip.${type.split('/')[1] || 'webm'}`);
+  form.append('file', new Blob([audio], { type }), `clip.${ext}`);
   form.append('model', 'saaras:v4');
   form.append('language_code', lang);
   form.append('mode', mode);
@@ -53,15 +78,19 @@ export async function speechToText(audio, { lang = 'unknown', mode = 'codemix', 
   return { transcript: j.transcript ?? '', languageCode: j.language_code ?? null, source: 'sarvam saaras:v4' };
 }
 
-/** Returns { audio: Buffer (mp3), cached }. Identical lines come from the disk cache for free. */
-export async function textToSpeech(text, { lang = 'hi-IN', speaker, pace = 1.0 } = {}) {
+/**
+ * Returns { audio: Buffer, cached }: mp3 at 22.05 kHz for browsers, or { codec: 'wav', rate: 8000 } for a phone
+ * line (16-bit mono PCM, what Exotel plays). Identical lines come from the disk cache for free.
+ */
+export async function textToSpeech(text, { lang = 'hi-IN', speaker, pace = 1.0, codec = 'mp3', rate = 22050 } = {}) {
   const model = process.env.SARVAM_TTS_MODEL || 'bulbul:v3';
-  const key = createHash('sha1').update(JSON.stringify([text, lang, speaker ?? '', pace, model])).digest('hex');
-  const file = join(CACHE, `${key}.mp3`);
+  const phone = codec !== 'mp3' || rate !== 22050;
+  const key = createHash('sha1').update(JSON.stringify([text, lang, speaker ?? '', pace, model, ...(phone ? [codec, rate] : [])])).digest('hex');
+  const file = join(CACHE, `${key}.${codec}`);
   if (existsSync(file)) return { audio: readFileSync(file), cached: true };
   spend();
   const j = await call('/text-to-speech', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ text, language_code: lang, model, pace, output_audio_codec: 'mp3', speech_sample_rate: 22050,
+    body: JSON.stringify({ text, language_code: lang, model, pace, output_audio_codec: codec, speech_sample_rate: rate,
       ...(speaker ? { speaker } : {}) }) }, 20_000);
   const b64 = j.audios?.[0];
   if (!b64) { const e = new Error('Sarvam returned no audio'); e.status = 502; e.expose = true; throw e; }

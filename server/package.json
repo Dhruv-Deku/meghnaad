@@ -5,13 +5,16 @@
   "description": "MEGHNAAD backend: voice rain reports, Megh Sabha agents, cached open data",
   "type": "module",
   "main": "index.js",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node --env-file-if-exists=../.env index.js",
     "dev": "node --watch --env-file-if-exists=../.env index.js",
     "test": "node --test"
   },
   "dependencies": {
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "ws": "^8.23.2"
   }
 }

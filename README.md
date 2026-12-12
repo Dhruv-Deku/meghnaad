@@ -42,6 +42,8 @@ the image, so the demo also works offline. Keys only upgrade the voice and the w
 | `SARVAM_API_KEY` | Sarvam speech-to-text and Indian voices | Browser Web Speech API |
 | `LLM_API_KEY` | Sentences the word rules can't place; warmer wording of the agents' lines; without Sarvam, translation for the 8 other spoken languages (slower: about 10-20 s an answer) | Helpline answer; template sentences; Hindi, Gujarati and English only |
 | `PHONE_BRIDGE_KEY` | Keypad phones: missed calls and SMS through an Android bridge phone ([docs/PHONE-BRIDGE.md](docs/PHONE-BRIDGE.md)) | Bridge off |
+| `EXOTEL_HOOK_KEY`, `PUBLIC_URL`, `PHONE_LINE_NUMBER` | Keypad phones on a real phone line: call and talk to MEGHNAAD live (Exotel Voicebot, [docs/PHONE-LINE.md](docs/PHONE-LINE.md)) | Line off |
+| `SARVAM_API_KEY_BACKUP`, `SARVAM_API_KEYS` | More Sarvam keys, used in turn when one is out of credit | One key |
 
 To use keys: `cp .env.example .env`, fill in what you have, and run `docker compose up` again.
 Features that need a missing key answer `501 {"error":"key not set"}` instead of failing. Sarvam and the

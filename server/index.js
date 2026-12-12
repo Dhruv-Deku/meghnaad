@@ -9,6 +9,8 @@ import { ensemble, forecast, nasaPower, todayIST } from './lib/live.js';
 import { addDays } from './lib/calendar.js';
 import { searchAll } from './lib/villages-india.js';
 import { warmTranslations } from './lib/ask.js';
+import { warmLine } from './lib/exotel.js';
+import { attachLineStream } from './lib/linestream.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const WEB_DIST = join(SERVER_DIR, '..', 'web', 'dist');
@@ -45,10 +47,12 @@ app.use((err, _req, res, _next) => {
   res.status(err.status ?? 500).json({ error: err.expose ? err.message : 'server error' });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   const k = [process.env.SARVAM_API_KEY && 'Sarvam', process.env.LLM_API_KEY && 'LLM'].filter(Boolean);
   console.log(`MEGHNAAD on http://localhost:${PORT}  (keys: ${k.length ? k.join(', ') : 'none, keyless mode'})`);
 });
+// The phone line's live conversation (Exotel Voicebot) arrives as a WebSocket on the same port.
+attachLineStream(server);
 
 // Live answers are cached for an hour (lib/live.js); fetch them now and every 50 minutes for the demo
 // farmer, so nobody waits 5-10 s for the first Megh Sabha. Offline or failing, the cached files answer.
@@ -65,4 +69,5 @@ if (process.env.MEGHNAAD_OFFLINE !== '1' && process.env.NODE_ENV !== 'test') {
   setInterval(warm, 50 * 60_000).unref();
   // LLM translation (no Sarvam key): the place hint in each spoken language, once, in the background.
   setTimeout(() => warmTranslations().catch(() => {}), 5000).unref();
+  setTimeout(() => warmLine().catch(() => {}), 8000).unref();
 }

@@ -687,7 +687,7 @@ export default function App() {
                   {realMode === 'loading' ? 'Loading real reports…' : `Real reports, last 7 days: ${realMode.count} from ${realMode.villages} ${realMode.villages === 1 ? 'village' : 'villages'}${realMode.confirmed ? `, ${realMode.confirmed} confirmed by neighbours` : ''}`}
                 </span>
               )}
-              {realMode && realMode !== 'loading' && <JoinNetwork number={config?.phoneNumber ?? null} />}
+              {realMode && realMode !== 'loading' && <JoinNetwork number={config?.phoneNumber ?? null} line={Boolean(config?.phoneLine)} />}
               <div className="desk-tools">
                 <button type="button" className={`tool-btn${!showPhone && callPhase === 'ringing' ? ' is-alert' : ''}`} aria-pressed={showPhone} onClick={() => setShowPhone((v) => !v)} title={showPhone ? 'Hide the phone (P)' : 'Show the phone (P)'}>
                   {!showPhone && callPhase === 'ringing' ? 'Phone ringing' : 'Phone'}

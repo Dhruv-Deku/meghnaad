@@ -1,0 +1,154 @@
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { attachLineStream, setStreamForTest, wavOf, pcmOf, lineTurns, resetTurns } from './linestream.js';
+import { resetLine, lineStatus } from './exotel.js';
+import { resetPhones } from './phone.js';
+import { realReports } from './reports.js';
+
+const KEY = 'test-hook-key';
+let server, port;
+const said = [];
+let heardText = 'do ghante tez baarish hui';
+
+// 8 kHz, 16-bit: a tone is "speech", zeros are silence.
+const tone = (ms, amp = 4000) => { const n = (8000 * ms) / 1000; const b = Buffer.alloc(n * 2); for (let i = 0; i < n; i += 1) b.writeInt16LE(Math.round(amp * Math.sin(i / 3)), i * 2); return b; };
+const quiet = (ms) => Buffer.alloc((8000 * ms) / 1000 * 2);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+before(async () => {
+  process.env.EXOTEL_HOOK_KEY = KEY;
+  setStreamForTest({ pace: 1, stt: async () => ({ transcript: heardText }), tts: async (text) => { said.push(text); return { audio: wavOf(quiet(100)) }; } });
+  server = createServer((_q, s) => s.end());
+  attachLineStream(server);
+  await new Promise((r) => server.listen(0, r));
+  port = server.address().port;
+});
+after(() => server.close());
+beforeEach(() => { said.length = 0; resetLine(); resetPhones(); });
+
+function call(path = `/api/phone/exotel/${KEY}/stream`) {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`);
+  const got = [];
+  ws.onmessage = (m) => got.push(JSON.parse(m.data));
+  return { ws, got, open: new Promise((r, no) => { ws.onopen = r; ws.onerror = no; }) };
+}
+const send = (ws, obj) => ws.send(JSON.stringify(obj));
+const speak = async (ws, pcm) => { for (let i = 0; i < pcm.length; i += 3200) { send(ws, { event: 'media', stream_sid: 'S1', media: { payload: pcm.subarray(i, i + 3200).toString('base64') } }); } };
+const until = async (fn, ms = 3000) => { const t = Date.now(); while (!fn() && Date.now() - t < ms) await wait(20); return fn(); };
+
+test('a wrong key is refused before any audio flows', async () => {
+  const c = call('/api/phone/exotel/nope/stream');
+  await assert.rejects(c.open);
+});
+
+test('greets when asked, hears a spoken report after a pause, files it and answers in the same call', async () => {
+  const c = call(`/api/phone/exotel/${KEY}/stream?greet=1`);
+  await c.open;
+  send(c.ws, { event: 'connected' });
+  send(c.ws, { event: 'start', stream_sid: 'S1', start: { stream_sid: 'S1', call_sid: 'C1', from: '09876543210', media_format: { encoding: 'raw', sample_rate: '8000' } } });
+  assert.ok(await until(() => said.includes('Namaste, yeh Meghnaad hai.') && said.some((t) => /kuch bhi poochhiye/.test(t)), 8000), 'the hello, then the welcome');
+  await wait(600);                                     // the greeting has played: the line listens again
+  await speak(c.ws, Buffer.concat([quiet(200), tone(900), quiet(1000)]));
+  assert.ok(await until(() => said.some((t) => /Chital ki khabar darj/.test(t))), `answer spoken; said: ${said.join(' | ')}`);
+  assert.ok(!said.some((t) => /Megh Sabha/.test(t)), 'no Megh Sabha line for a rain report');
+  assert.ok(c.got.some((m) => m.event === 'media' && m.stream_sid === 'S1' && Buffer.from(m.media.payload, 'base64').length % 320 === 0));
+  assert.ok(realReports({ days: 1 }).some((r) => r.channel === 'phone_call'));
+  assert.equal(lineStatus().live.heard, 1);
+  c.ws.close();
+});
+
+test('a cough is not a turn; a key press of 2 is a heavy-rain report', async () => {
+  const c = call();
+  await c.open;
+  send(c.ws, { event: 'start', stream_sid: 'S1', start: { stream_sid: 'S1', from: '09876543210' } });
+  await wait(100);
+  await speak(c.ws, Buffer.concat([tone(120), quiet(1000)]));
+  await wait(200);
+  assert.ok(!said.some((t) => /darj|samajh/.test(t)), 'nothing answered for a 120 ms sound');
+  send(c.ws, { event: 'dtmf', stream_sid: 'S1', dtmf: { digit: '2' } });
+  assert.ok(await until(() => said.some((t) => /tez baarish darj/.test(t))));
+  c.ws.close();
+});
+
+test('nothing understood: the caller is asked to say it again', async () => {
+  heardText = '';
+  const c = call();
+  await c.open;
+  send(c.ws, { event: 'start', stream_sid: 'S1', start: { stream_sid: 'S1', from: '09876543210' } });
+  await wait(100);
+  await speak(c.ws, Buffer.concat([tone(800), quiet(1000)]));
+  assert.ok(await until(() => said.some((t) => /samajh nahi aaya/.test(t))));
+  heardText = 'do ghante tez baarish hui';
+  c.ws.close();
+});
+
+test('speech while it is still thinking is kept and answered next; a slow answer gets a filler that names the topic', async () => {
+  let n = 0;
+  setStreamForTest({ filler: 50, slow: 400, stt: async () => { const first = n++ === 0; await wait(300); return { transcript: first ? 'meri bhains bimar hai main kya karoon' : 'kal baarish hogi?' }; } });
+  const c = call();
+  await c.open;
+  send(c.ws, { event: 'start', stream_sid: 'S1', start: { stream_sid: 'S1', from: '09876543210' } });
+  await wait(100);
+  await speak(c.ws, Buffer.concat([tone(800), quiet(900)]));
+  await speak(c.ws, Buffer.concat([tone(800), quiet(900)]));
+  try {
+    assert.ok(await until(() => said.some((t) => /pakka jawab/.test(t)) && said.some((t) => /kal baarish ki/.test(t)), 4000), `said: ${said.join(' | ')}`);
+    assert.ok(said.findIndex((t) => /pakka jawab/.test(t)) < said.findIndex((t) => /kal baarish ki/.test(t)), 'answered in the order spoken');
+    assert.ok(said.includes('Achha, pashu ke baare mein dekh raha hoon.'), `said: ${said.join(' | ')}`);
+    assert.ok(!said.some((t) => /Megh Sabha/.test(t)));
+  } finally {
+    setStreamForTest({ filler: 1000, slow: 0, stt: async () => ({ transcript: heardText }) });
+    c.ws.close();
+  }
+});
+
+test('small talk is answered at once, without a filler or "anything else?"; only a clear sowing question names the Megh Sabha', async () => {
+  resetTurns();
+  const lines = ['kaise ho', 'Meghnaad hai?', 'dhanyavaad', 'moongfali boun?'];
+  let n = 0;
+  setStreamForTest({ filler: 50, slow: 400, stt: async () => ({ transcript: lines[n++] }) });
+  const c = call();
+  await c.open;
+  send(c.ws, { event: 'start', stream_sid: 'S1', start: { stream_sid: 'S1', from: '09876543210' } });
+  await wait(100);
+  try {
+    for (let i = 0; i < lines.length; i += 1) { await speak(c.ws, Buffer.concat([tone(800), quiet(900)])); await wait(150); }
+    assert.ok(await until(() => lineTurns().length === 4, 8000), `turns: ${JSON.stringify(lineTurns())}`);
+    const turns = lineTurns().reverse();
+    assert.deepEqual(turns.map((t) => t.rules), ['greet', 'greet', 'done', 'decision']);
+    assert.deepEqual(turns.map((t) => t.heard), lines);
+    assert.ok(turns.slice(0, 3).every((t) => t.filler === null), 'no filler for small talk');
+    assert.match(turns[3].filler, /Megh Sabha/);
+    assert.ok(said.some((t) => /^Main badhiya hoon, Kisan bhai! Aap sunaiye/.test(t) && !/Aur kuch/.test(t)), `said: ${said.join(' | ')}`);
+    assert.ok(said.some((t) => /main Meghnaad\. Boliye/.test(t)));
+    assert.ok(said.some((t) => /theek hai ji/.test(t)));
+    assert.equal(said.filter((t) => /Megh Sabha/.test(t)).length, 1);
+  } finally {
+    setStreamForTest({ filler: 1000, slow: 0, stt: async () => ({ transcript: heardText }) });
+    c.ws.close();
+  }
+});
+
+test('the call log never keeps a cry for help', async () => {
+  resetTurns();
+  setStreamForTest({ stt: async () => ({ transcript: "I don't want to live anymore" }) });
+  const c = call();
+  await c.open;
+  send(c.ws, { event: 'start', stream_sid: 'S1', start: { stream_sid: 'S1', from: '09876543210' } });
+  await wait(100);
+  try {
+    await speak(c.ws, Buffer.concat([tone(800), quiet(900)]));
+    assert.ok(await until(() => lineTurns().length === 1));
+    assert.equal(lineTurns()[0].heard, '(not stored)');
+    assert.ok(await until(() => said.some((t) => /14416/.test(t))));
+  } finally {
+    setStreamForTest({ stt: async () => ({ transcript: heardText }) });
+    c.ws.close();
+  }
+});
+
+test('WAV in and out: the PCM survives the header', () => {
+  const pcm = tone(50);
+  assert.deepEqual(pcmOf(wavOf(pcm)), pcm);
+});
