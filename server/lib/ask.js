@@ -950,7 +950,7 @@ async function farmAnswer({ text, lang, f, place, crop, date }) {
  */
 export async function warmTranslations() {
   if (!llmEnabled()) return;
-  const hint = SAY.en.placeHint(farmer('ramesh').village).trim();
+  const hint = SAY.en.placeHint(farmer('ramesh').village).trim().replace(/^\(|\)$/g, '');   // as ask() translates it
   for (const lang of ['kn-IN', 'ta-IN', 'te-IN', 'ml-IN', 'mr-IN', 'bn-IN', 'pa-IN', 'od-IN']) {
     if (canTranslate(lang)) await fromEnglish(hint, lang);
   }
@@ -1091,8 +1091,10 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
     place: atHome ? null : place, ...(hintNow || ctx?.placeHinted ? { placeHinted: true } : {}) };
   // Translated as two short sentences at once: faster than one long one, and the hint is translated once and kept.
   if (speech && foreign) {
-    const [a, b] = await Promise.all([fromEnglish(speech, callLang), hint ? fromEnglish(hint, callLang) : '']);
-    speech = b ? `${a} ${b}` : a;
+    // The hint goes without its brackets (translation drops one of them) and gets them back after.
+    const bare = hint.replace(/^\(|\)$/g, '');
+    const [a, b] = await Promise.all([fromEnglish(speech, callLang), bare ? fromEnglish(bare, callLang) : '']);
+    speech = b ? `${a} (${b.replace(/^[\s(]+|[\s)]+$/g, '')})` : a;
   } else if (hint) speech += ` ${hint}`;
   const out = { intent: cls.intent, ...(cls.subtype ? { subtype: cls.subtype } : {}),
     ...(cls.intent === 'decision' || cls.question !== undefined ? { crop: cls.crop ?? null, question: cls.question ?? null } : {}),
