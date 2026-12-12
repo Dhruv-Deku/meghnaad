@@ -35,8 +35,8 @@ const GAUGE = [
   /^(?:बोतल|બોટલ)/u,
 ];
 
-const PAGE = { proof: '/proof', evidence: '/evidence', story: '/', home: '/', console: '/console', 'live console': '/console', 'how it decides': '/how', 'how it works': '/how' };
-const PAGES = '(proof|evidence|story|home|live console|console|how it decides|how it works)';
+const PAGE = { proof: '/proof', evidence: '/evidence', story: '/', home: '/', console: '/console', 'live console': '/console', method: '/how', 'how it decides': '/how', 'how it works': '/how' };
+const PAGES = '(proof|evidence|story|home|live console|console|method|how it decides|how it works)';
 
 const RULES = [
   [/^(let (the )?(megh )?sabha argue|let them argue|hear (them|the (megh )?sabha|the council|the debate)( argue)?)$/, () => ({ type: 'debate' })],

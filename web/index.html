@@ -53,8 +53,8 @@
         if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
       } catch (e) {}
-      // the console has its own layout: the kit stays off there from the first paint
-      if (/^\/console\/?$/.test(location.pathname) || /^#\/console/.test(location.hash)) document.querySelectorAll('[data-kit]').forEach(function (l) { l.disabled = true; l.media = 'not all'; });
+      // the console and the phone pages (#/r, #/judge, #/vote, #/gauge, #/doctor) have their own layout: the kit stays off there from the first paint
+      if (/^\/console\/?$/.test(location.pathname) || /^#\/(console|r|judge|vote|gauge|doctor)(?![a-z])/.test(location.hash)) document.querySelectorAll('[data-kit]').forEach(function (l) { l.disabled = true; l.media = 'not all'; });
       document.documentElement.classList.add('m-enter');
       setTimeout(function () { document.documentElement.classList.add('m-enter-done'); }, 700);
       document.documentElement.classList.add('mo-js');

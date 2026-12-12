@@ -102,9 +102,138 @@ const atmosphereShader = {
     }`,
 };
 
+// ---------- the space look: one sun, a day side and a night side ----------
+// The camera never turns, so view space and world space share their directions: the sun can be given as a
+// constant. The night map (NASA Earth at Night) glows only where the sun is down, with a soft dusk between.
+const SUN_DIR = new THREE.Vector3(-1.6, 0.6, 1.6).normalize();
+function nightSide(shader) {
+  shader.uniforms.uSun = { value: SUN_DIR };
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform vec3 uSun;')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= smoothstep(0.1, -0.2, dot(normal, uSun));');
+}
+
+// ---------- the rain grids over Saurashtra ----------
+// IMD's gridded rainfall has a value every 0.25° (cell edges at .125 and .375), forecast models such as ECMWF IFS
+// every 0.1° (edges at .05). Lines fade out with distance from Chital so the grid reads as a lens, not a net.
+const IMD_CELL = { step: 0.25, off: 0.125 };
+const FORECAST_CELL = { step: 0.1, off: 0.05 };
+const cellOf = ({ step, off }, x) => {
+  const lo = Math.floor((x - off) / step) * step + off;
+  return [lo, lo + step];
+};
+
+function gridGeometry({ step, off }, span, r) {
+  const pos = [];
+  const col = [];
+  const cosLat = Math.cos(CHITAL.lat * DEG);
+  const push = (lat, lon) => {
+    pos.push(...latLonToVec(lat, lon, r));
+    const d = Math.hypot(lat - CHITAL.lat, (lon - CHITAL.lon) * cosLat) / span;
+    const a = Math.max(0, 1 - d);
+    col.push(1, 1, 1, a);
+  };
+  const lat0 = cellOf({ step, off }, CHITAL.lat - span)[0];
+  const lon0 = cellOf({ step, off }, CHITAL.lon - span)[0];
+  const n = Math.ceil((2 * span) / step) + 1;
+  const seg = step / 2;
+  for (let i = 0; i <= n; i++) {
+    for (let j = 0; j < 2 * n; j++) {
+      const lat = lat0 + i * step;
+      const lon = lon0 + j * seg;
+      push(lat, lon); push(lat, lon + seg); // a parallel
+      const lon2 = lon0 + i * step;
+      const lat2 = lat0 + j * seg;
+      push(lat2, lon2); push(lat2 + seg, lon2); // a meridian
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  return g;
+}
+
+/** The one cell Chital falls in, as a curved patch just above the ground. */
+function cellGeometry(cell, r) {
+  const [lat0, lat1] = cellOf(cell, CHITAL.lat);
+  const [lon0, lon1] = cellOf(cell, CHITAL.lon);
+  return new THREE.SphereGeometry(r, 6, 6, (lon0 + 180) * DEG, (lon1 - lon0) * DEG, (90 - lat1) * DEG, (lat1 - lat0) * DEG);
+}
+
+/** The same cell's edge, as a closed line. */
+function cellEdge(cell, r) {
+  const [lat0, lat1] = cellOf(cell, CHITAL.lat);
+  const [lon0, lon1] = cellOf(cell, CHITAL.lon);
+  const pts = [[lat0, lon0], [lat0, lon1], [lat1, lon1], [lat1, lon0]].map(([la, lo]) => new THREE.Vector3(...latLonToVec(la, lo, r)));
+  return new THREE.BufferGeometry().setFromPoints(pts);
+}
+
+function RainGrids({ fade }) {
+  const imd = useMemo(() => gridGeometry(IMD_CELL, 3, 1.0015), []);
+  const fc = useMemo(() => gridGeometry(FORECAST_CELL, 1.4, 1.0016), []);
+  const imdCell = useMemo(() => cellGeometry(IMD_CELL, 1.0013), []);
+  const fcCell = useMemo(() => cellGeometry(FORECAST_CELL, 1.0014), []);
+  const imdEdge = useMemo(() => cellEdge(IMD_CELL, 1.0017), []);
+  const fcEdge = useMemo(() => cellEdge(FORECAST_CELL, 1.0018), []);
+  const mats = useRef([]);
+  useFrame(() => {
+    const f = fade.current;
+    const imdOn = f.imd * (1 - 0.65 * f.fc); // the coarse grid steps back while the fine one shows
+    const [a, b, c, d, e, g] = mats.current;
+    if (a) a.opacity = imdOn;
+    if (b) b.opacity = f.fc;
+    if (c) c.opacity = 0.6 * imdOn;
+    if (d) d.opacity = 0.8 * f.fc;
+    if (e) e.opacity = f.imd;
+    if (g) g.opacity = f.fc;
+  });
+  const set = (i) => (m) => { mats.current[i] = m; };
+  const glow = { transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending };
+  return (
+    <group renderOrder={2}>
+      <lineSegments geometry={imd}>
+        <lineBasicMaterial ref={set(0)} color="#9cc2ff" vertexColors {...glow} />
+      </lineSegments>
+      <lineSegments geometry={fc}>
+        <lineBasicMaterial ref={set(1)} color="#ffd27a" vertexColors {...glow} />
+      </lineSegments>
+      <mesh geometry={imdCell}>
+        <meshBasicMaterial ref={set(2)} color="#2f6bff" transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={fcCell}>
+        <meshBasicMaterial ref={set(3)} color="#ffa600" transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      <lineLoop geometry={imdEdge}>
+        <lineBasicMaterial ref={set(4)} color="#ffffff" transparent opacity={0} depthWrite={false} />
+      </lineLoop>
+      <lineLoop geometry={fcEdge}>
+        <lineBasicMaterial ref={set(5)} color="#fff3d6" transparent opacity={0} depthWrite={false} />
+      </lineLoop>
+    </group>
+  );
+}
+
+/** Ramesh's words, pinned to Chital once the flight lands. */
+function VoicePin({ base, show }) {
+  const el = useRef(null);
+  const pos = useMemo(() => new THREE.Vector3(...base).multiplyScalar(1.003), [base]);
+  useFrame(() => {
+    if (el.current) el.current.style.opacity = String(show.current);
+  });
+  return (
+    <Html position={pos} zIndexRange={[3, 1]} style={{ pointerEvents: 'none' }}>
+      <div ref={el} className="globe-voice" style={{ opacity: 0 }}>
+        <span className="globe-voice__said" lang="hi-Latn">“Do ghante moosladhaar hui. Khet mein paani bhar gaya.”</span>
+        <span className="globe-voice__read">Ramesh, Chital · read back as about 120 mm</span>
+      </div>
+    </Html>
+  );
+}
+
 function FallingDrops({ geometry, base, zoom }) {
   const refs = useRef([]);
   const ripple = useRef();
+  const dot = useRef();
   const still = useMemo(reducedMotion, []);
   const normal = useMemo(() => new THREE.Vector3(...base).normalize(), [base]);
   const quat = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), normal.clone().negate()), [normal]);
@@ -114,13 +243,14 @@ function FallingDrops({ geometry, base, zoom }) {
     const t = clock.elapsedTime;
     const z = zoom?.current ?? { scale: 1, show: true };
     if (group.current) group.current.visible = z.show;
-    const k = 1 / Math.pow(z.scale, 0.8);
+    const k = (1 / Math.pow(z.scale, 0.8)) * (1 - 0.75 * (z.near ?? 0)); // smaller as the camera dives in
     refs.current.forEach((m, i) => {
       if (!m) return;
       const p = still ? 0.5 : ((t * 0.55 + i / 3) % 1);
       m.position.copy(normal).multiplyScalar(1.0 + (1 - p) * 0.3);
       m.scale.setScalar(0.016 * k * (p < 0.92 ? 1 : (1 - p) / 0.08));
     });
+    if (dot.current) dot.current.scale.setScalar(1 - 0.75 * (z.near ?? 0));
     if (ripple.current) {
       const p = still ? 0.5 : (t * 0.55) % 1;
       ripple.current.scale.setScalar((0.008 + p * 0.04) * k);
@@ -138,7 +268,7 @@ function FallingDrops({ geometry, base, zoom }) {
         <ringGeometry args={[0.8, 1, 48]} />
         <meshBasicMaterial color="#5aa2ff" transparent depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
-      <mesh position={normal.clone().multiplyScalar(1.003)}>
+      <mesh ref={dot} position={normal.clone().multiplyScalar(1.003)}>
         <sphereGeometry args={[0.005, 16, 8]} />
         <meshBasicMaterial color="#ffffff" />
       </mesh>
@@ -175,7 +305,7 @@ function makeFeather(size = 256, edge = 0.07) {
   return featherTexture;
 }
 
-function DetailPatch({ dark }) {
+function DetailPatch({ dark, space }) {
   const small = useMemo(() => window.innerWidth < 900, []);
   const [day, night] = useTexture(small
     ? ['/textures/india-day-sm.jpg', '/textures/india-night-sm.jpg']
@@ -195,15 +325,16 @@ function DetailPatch({ dark }) {
   return (
     <mesh geometry={geometry} renderOrder={1}>
       <meshStandardMaterial
-        key={dark ? 'patch-dark' : 'patch-light'}
+        key={space ? 'patch-space' : dark ? 'patch-dark' : 'patch-light'}
         map={day}
         alphaMap={feather}
         transparent
         depthWrite={false}
-        color={dark ? '#6f7f9c' : '#ffffff'}
-        emissiveMap={dark ? night : null}
-        emissive={dark ? '#ffd9a0' : '#000000'}
-        emissiveIntensity={dark ? 1.4 : 0}
+        color={dark && !space ? '#6f7f9c' : '#ffffff'}
+        emissiveMap={dark || space ? night : null}
+        emissive={dark || space ? '#ffd9a0' : '#000000'}
+        emissiveIntensity={space ? 1.8 : dark ? 1.4 : 0}
+        onBeforeCompile={space ? nightSide : undefined}
         roughness={0.85}
         metalness={0}
       />
@@ -212,21 +343,23 @@ function DetailPatch({ dark }) {
 }
 
 /**
- * The Earth, flown by scroll: progress 0 is the whole planet turning beside the headline,
- * 0.35 brings India to the centre, 0.8 is close over Saurashtra with rain landing on Chital.
+ * The Earth, flown by scroll: progress 0 is the whole planet turning beside the headline, 0.3 brings India to the
+ * centre, 0.55 is over Saurashtra, 0.84 has dived to about 600 km across, where IMD's 27 km grid and then a forecast
+ * model's 9 km grid light up around Chital; from 0.86 the grids give way to rain landing on the village.
+ * `space` is the story page's opener: a starfield, a sun, and city lights on the night side.
  */
-function Earth({ dark, progress }) {
+function Earth({ dark, space, progress }) {
   // Phones and small screens get the 2K Earth: a quarter of the pixels, no visible loss at that size.
   const small = useMemo(() => window.innerWidth < 900, []);
-  const [day, night] = useTexture(small
+  const [day, nightMap] = useTexture(small
     ? ['/textures/earth-day.jpg', '/textures/earth-night.jpg']
     : ['/textures/earth-day-4k.jpg', '/textures/earth-night-4k.jpg']);
   const gl = useThree((st) => st.gl);
   useMemo(() => {
     const aniso = gl.capabilities.getMaxAnisotropy();
     day.anisotropy = aniso;
-    night.anisotropy = aniso;
-  }, [day, night, gl]);
+    nightMap.anisotropy = aniso;
+  }, [day, nightMap, gl]);
   const clouds = useMemo(() => makeCloudTexture(), []);
   const { scene: dropScene } = useGLTF('/models/raindrop.glb', false);
   const dropGeometry = useMemo(() => {
@@ -240,33 +373,45 @@ function Earth({ dark, progress }) {
   const cloudRef = useRef();
   const cloudMat = useRef();
   const smooth = useRef(progress ? progress.value : 0.5);
-  const zoom = useRef({ scale: 1, show: false });
+  const zoom = useRef({ scale: 1, show: false, near: 0 });
+  const fade = useRef({ imd: 0, fc: 0 });
+  const pin = useRef(0);
   const still = useMemo(reducedMotion, []);
   const narrow = useThree((st) => st.size.width < 700);
   const face = faceRotation(CHITAL.lat, CHITAL.lon);
   const marker = useMemo(() => latLonToVec(CHITAL.lat, CHITAL.lon, 1), []);
+  const night = dark || space;
   const atmosphere = useMemo(() => ({
     uColor: { value: new THREE.Color('#5aa2ff') },
     uPower: { value: 3.0 },
     uStrength: { value: 0.9 },
   }), []);
-  atmosphere.uStrength.value = dark ? 0.9 : 0.32;
-  const baseCloud = dark ? 0.3 : 0.6;
+  atmosphere.uStrength.value = space ? 1.0 : dark ? 0.9 : 0.32;
+  const baseCloud = space ? 0.42 : dark ? 0.3 : 0.6;
 
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime;
     const target = still ? 0.45 : (progress ? progress.value : 0.45);
     smooth.current += (target - smooth.current) * Math.min(1, delta * 5);
     const p = smooth.current;
-    const a = ease(0, 0.35, p); // turn India to the centre
-    const b = ease(0.35, 0.8, p); // fly in over Saurashtra
+    const a = ease(0, 0.3, p); // turn India to the centre
+    const b = ease(0.3, 0.55, p); // fly in over Saurashtra
+    const c = ease(0.55, 0.84, p); // dive to about 600 km across, onto the rain grids
     const scale = lerp(narrow ? 0.62 : 0.74, 1.45, a) + (3.1 - 1.45) * b;
+    const z = -Math.max(0, scale - 1) * 0.75 + c * 1.25;
     zoom.current.scale = scale;
-    zoom.current.show = a > 0.65;
+    zoom.current.near = c;
+    zoom.current.show = a > 0.65 && (!space || p < 0.48 || p > 0.84); // the rain steps aside while the grids show Chital's cell
     if (rig.current) {
       rig.current.scale.setScalar(scale);
-      rig.current.position.set(lerp(narrow ? 0 : 0.82, 0, a), lerp(narrow ? -0.5 : 0, 0, a), -Math.max(0, scale - 1) * 0.75);
+      rig.current.position.set(lerp(narrow ? 0 : 0.82, 0, a), lerp(narrow ? -0.5 : 0, 0, a), z);
     }
+    const out = 1 - ease(0.82, 0.88, p);
+    fade.current.imd = ease(0.5, 0.58, p) * out;
+    fade.current.fc = ease(0.66, 0.72, p) * out;
+    pin.current = ease(0.86, 0.92, p);
+    // How many km the view spans, top to bottom, at the ground facing the camera (the page's readout shows it).
+    if (progress) progress.viewKm = (2 * (CAM_Z - z - scale) * Math.tan((FOV / 2) * DEG) * 6371) / scale;
     if (tiltRef.current) tiltRef.current.rotation.x = face.x - lerp(0.3, 0, a);
     if (spin.current) {
       const drift = still ? 0 : t * 0.07;
@@ -283,24 +428,27 @@ function Earth({ dark, progress }) {
           <mesh>
             <sphereGeometry args={[1, 128, 96]} />
             <meshStandardMaterial
-              key={dark ? 'earth-dark' : 'earth-light'}
+              key={space ? 'earth-space' : dark ? 'earth-dark' : 'earth-light'}
               map={day}
-              color={dark ? '#6f7f9c' : '#ffffff'}
-              emissiveMap={dark ? night : null}
-              emissive={dark ? '#ffd9a0' : '#000000'}
-              emissiveIntensity={dark ? 1.4 : 0}
+              color={dark && !space ? '#6f7f9c' : '#ffffff'}
+              emissiveMap={night ? nightMap : null}
+              emissive={night ? '#ffd9a0' : '#000000'}
+              emissiveIntensity={space ? 1.8 : dark ? 1.4 : 0}
+              onBeforeCompile={space ? nightSide : undefined}
               roughness={0.85}
               metalness={0}
             />
           </mesh>
           <Suspense fallback={null}>
-            <DetailPatch dark={dark} />
+            <DetailPatch dark={dark} space={space} />
           </Suspense>
           <mesh ref={cloudRef} scale={1.012}>
             <sphereGeometry args={[1, 64, 48]} />
             <meshStandardMaterial ref={cloudMat} map={clouds} transparent opacity={baseCloud} depthWrite={false} />
           </mesh>
+          {space && <RainGrids fade={fade} />}
           {dropGeometry && <FallingDrops geometry={dropGeometry} base={marker} zoom={zoom} />}
+          {space && <VoicePin base={marker} show={pin} />}
         </group>
       </group>
       <mesh scale={1.12}>
@@ -311,22 +459,34 @@ function Earth({ dark, progress }) {
           side={THREE.BackSide}
           transparent
           depthWrite={false}
-          blending={dark ? THREE.AdditiveBlending : THREE.NormalBlending}
+          blending={night ? THREE.AdditiveBlending : THREE.NormalBlending}
         />
       </mesh>
     </group>
   );
 }
 
-function GlobeScene({ dark, progress }) {
+const CAM_Z = 3.2;
+const FOV = 38;
+
+function GlobeScene({ dark, space, progress }) {
   return (
     <>
-      <PerspectiveCamera makeDefault position={[0, 0, 3.2]} fov={38} />
-      <ambientLight intensity={dark ? 0.32 : 1.05} />
-      <directionalLight position={dark ? [-2.2, 1.6, 3] : [-1.3, 1.4, 3.2]} intensity={dark ? 1.6 : 2.0} />
-      {dark && <Stars radius={60} depth={30} count={3000} factor={3} saturation={0} fade speed={0.3} />}
+      <PerspectiveCamera makeDefault position={[0, 0, CAM_Z]} fov={FOV} />
+      {space ? (
+        <>
+          <ambientLight intensity={0.05} />
+          <directionalLight position={SUN_DIR.clone().multiplyScalar(5).toArray()} intensity={4.5} />
+        </>
+      ) : (
+        <>
+          <ambientLight intensity={dark ? 0.32 : 1.05} />
+          <directionalLight position={dark ? [-2.2, 1.6, 3] : [-1.3, 1.4, 3.2]} intensity={dark ? 1.6 : 2.0} />
+        </>
+      )}
+      {(dark || space) && <Stars radius={60} depth={30} count={space ? 5000 : 3000} factor={3} saturation={0} fade speed={0.3} />}
       <Suspense fallback={null}>
-        <Earth dark={dark} progress={progress} />
+        <Earth dark={dark} space={space} progress={progress} />
       </Suspense>
     </>
   );
@@ -336,7 +496,7 @@ function GlobeScene({ dark, progress }) {
  * Hero globe on a canvas of its own, flown by `progress` (.value runs 0 to 1 with the scroll).
  * It lives inside the pinned hero, so the hero's captions can sit above it.
  */
-export function GlobeCanvas({ dark, progress, className }) {
+export function GlobeCanvas({ dark, space, progress, className }) {
   // Stop drawing once the hero has scrolled away; start again when it comes back.
   const box = useRef(null);
   const [onScreen, setOnScreen] = useState(true);
@@ -349,7 +509,7 @@ export function GlobeCanvas({ dark, progress, className }) {
   return (
     <div ref={box} className={className}>
       <Canvas frameloop={onScreen ? 'always' : 'never'} dpr={[1, 1.75]} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}>
-        <GlobeScene dark={dark} progress={progress} />
+        <GlobeScene dark={dark} space={space} progress={progress} />
       </Canvas>
     </div>
   );

@@ -16,7 +16,8 @@ export function rainyBelt(month = Number(todayIST().slice(5, 7)) - 1) {
   const normals = cache('imd-district-normals.json')?.districts ?? {};
   const cents = cache('district-centroids.json')?.districts ?? {};
   return Object.entries(normals)
-    .filter(([name, d]) => cents[name] && (d.monthlyNormalMm?.[month] ?? 0) >= MIN_NORMAL_MM)
+    // the IMD tables carry one placeholder row ("DATA NOT AVAILABLE, Jammu & Kashmir"): not a district to name on stage
+    .filter(([name, d]) => cents[name] && !/^DATA NOT AVAILABLE/i.test(name) && (d.monthlyNormalMm?.[month] ?? 0) >= MIN_NORMAL_MM)
     .map(([name, d]) => ({ district: name, lat: cents[name][0], lon: cents[name][1], normalMm: d.monthlyNormalMm[month] }));
 }
 

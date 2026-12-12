@@ -109,6 +109,7 @@ export function SiteFooter({ line, sub }) {
             <div className="span-6 stack-5">
               <a className="nav__logo" href="/"><span className="mark" data-mark="ring" aria-hidden="true" />MEGHNAAD <span className="footer__hi" lang="hi">मेघनाद</span></a>
               <p className="footer__lede">Sow now or wait, asked by voice in 23 languages.</p>
+              <p className="footer__team">Built by team <strong>Deku_Developers</strong> for the Scaler × Wispr Flow “India Runs on Voice” hackathon.</p>
             </div>
             <div className="span-3 start-7 footer__col">
               <h3>Pages</h3>

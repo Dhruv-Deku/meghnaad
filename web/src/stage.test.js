@@ -29,6 +29,7 @@ describe('stage commands', () => {
   it('moves between pages and panels', () => {
     expect(stageCommand('Go to the proof page')).toEqual({ type: 'route', path: '/proof' });
     expect(stageCommand('Open the live console')).toEqual({ type: 'route', path: '/console' });
+    expect(stageCommand('Open the method page')).toEqual({ type: 'route', path: '/how' });
     expect(stageCommand('Back to the map')).toEqual({ type: 'close' });
     expect(stageCommand('Hide the phone')).toEqual({ type: 'phone', on: false });
     expect(stageCommand('Show the Megh Sabha')).toEqual({ type: 'sabha', on: true });

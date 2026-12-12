@@ -39,7 +39,7 @@ function Shell({ label, onClose, children, wide = false }) {
 /** A QR code for a link on this server, drawn as SVG. */
 export function QR({ path, label }) {
   const [svg, setSvg] = useState('');
-  const url = `${window.location.origin}${window.location.pathname}${path}`;
+  const url = `${window.location.origin}/${path}`; // the phone pages live at the root: /#/vote, whatever page the screen is on
   useEffect(() => {
     let alive = true;
     QRCode.toString(url, { type: 'svg', margin: 1, color: { dark: '#1c1d1a', light: '#fffdf8' } })

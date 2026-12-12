@@ -13,6 +13,7 @@ class ThreeBoundary extends Component {
 
 // three.js, fiber and drei load in their own chunk, after the page text is on screen.
 const stage = () => import('../three/Stage.jsx');
+const GlobeCanvas = lazy(() => stage().then((m) => ({ default: m.GlobeCanvas })));
 const ModelView = lazy(() => stage().then((m) => ({ default: m.ModelView })));
 export const Port3D = lazy(() => stage().then((m) => ({ default: m.Port3D })));
 export const PhoneCanvas = lazy(() => stage().then((m) => ({ default: m.PhoneCanvas })));
@@ -45,6 +46,18 @@ export function Model3D({ name, dark, webgl, className, progress }) {
     <ThreeBoundary fallback={still}>
       <Suspense fallback={<div className={className} aria-hidden="true" />}>
         <ModelView className={className} url={m.url} scale={m.scale} tilt={m.tilt} y={m.y} dark={dark} progress={progress} />
+      </Suspense>
+    </ThreeBoundary>
+  );
+}
+
+/** The Earth, flown from orbit to Chital by `progress` (.value runs 0 to 1 with the scroll). */
+export function Globe3D({ dark, space, webgl, progress }) {
+  if (!webgl) return <div className="globe-still" />;
+  return (
+    <ThreeBoundary fallback={<div className="globe-still" />}>
+      <Suspense fallback={<div className="globe-still" />}>
+        <GlobeCanvas className="globe-view" dark={dark} space={space} progress={progress} />
       </Suspense>
     </ThreeBoundary>
   );

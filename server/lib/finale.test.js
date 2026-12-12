@@ -37,6 +37,7 @@ test('Raining now: only wet districts, raining this hour first, then the wettest
   assert.deepEqual(rankWet(rows).map((r) => r.district), ['Raining now', 'Wet today', 'Wet yesterday']);
   const december = rainyBelt(11).map((d) => d.district);
   assert.ok(december.includes('Thanjavur') && !december.includes('Amreli'), 'December checks the northeast-monsoon belt');
+  assert.ok(!december.some((d) => /DATA NOT AVAILABLE/i.test(d)), 'the IMD placeholder row is never named as a district');
 });
 
 test('Seed cost: about 40 kg of pods and at least Rs 3,000 an acre, every figure sourced', () => {

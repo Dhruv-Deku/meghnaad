@@ -1,7 +1,47 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useKit } from '../kit.js';
+import { gsap, useGSAP, heroProgress, reducedMotion } from '../motion/motion.js';
 import StatesMap from './StatesMap.jsx';
 import { PrimaryButton, SiteFooter } from './Site.jsx';
+import { Globe3D } from './shared.jsx';
+
+// From orbit to the village: why a farmer's report sees what a satellite cannot. Each caption lands with its grid
+// on the globe (Stage.jsx: IMD 0.25°, then a forecast model's 0.1°, then rain on Chital).
+const ORBIT = [
+  { tag: 'IMD 0.25° gridded rainfall', big: 'Satellites see a 27 km box', small: 'IMD and NASA rain grids come in cells about 27 km wide. Chital is one blue square.' },
+  { tag: 'ECMWF 0.1° · GFS 0.25°', big: 'Forecast models see 9 to 25 km', small: 'On 38% of rainy days, a spot 15 km away gets over a quarter more or less rain.' },
+  { tag: 'Ramesh, 25 June 2015', big: 'MEGHNAAD sees the village', small: 'Chital, Amreli district. The farmer is the sensor.' },
+];
+const GRID_AT = [[0.5, 'IMD 0.25° · 27 km'], [0.66, 'Forecast 0.1° · 9 km'], [0.84, 'One field · the farmer']];
+
+/** A flight readout: where the camera is headed and how wide the view is, read from the globe each frame. */
+function OrbitHud() {
+  const view = useRef(null);
+  const grid = useRef(null);
+  useEffect(() => {
+    let raf = 0;
+    let lastView = '';
+    let lastGrid = '';
+    const tick = () => {
+      const km = heroProgress.viewKm;
+      const v = km ? `${(km > 2000 ? Math.round(km / 100) * 100 : Math.round(km / 10) * 10).toLocaleString('en-IN')} km` : '—';
+      const g = GRID_AT.reduce((s, [at, label]) => (heroProgress.value >= at ? label : s), '—');
+      if (view.current && v !== lastView) { view.current.textContent = v; lastView = v; }
+      if (grid.current && g !== lastGrid) { grid.current.textContent = g; lastGrid = g; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return (
+    <dl className="orbit-hud" aria-hidden="true">
+      <div><dt>Target</dt><dd>Chital, Amreli</dd></div>
+      <div><dt>Position</dt><dd>21.74° N · 71.23° E</dd></div>
+      <div><dt>View</dt><dd ref={view}>—</dd></div>
+      <div><dt>Rain grid</dt><dd ref={grid}>—</dd></div>
+    </dl>
+  );
+}
 
 // IMD daily rain at Amreli, 22 June to 22 July 2015 (GET /api/timemachine): sown on 26 June, then 27 dry days.
 const JUNE_2015 = [3.1, 11.6, 42.1, 123.1, ...Array(27).fill(0)];
@@ -45,10 +85,63 @@ const AGENTS = [
 export default function Home({ dark, webgl, onDemo }) {
   const root = useRef(null);
   useKit(root);
+  const still = reducedMotion();
+
+  // The Earth flies in from orbit to Chital while the section is pinned, and the three captions trade places.
+  useGSAP(() => {
+    if (still) { heroProgress.value = 0.45; return; }
+    heroProgress.value = 0;
+    const tl = gsap.timeline({
+      scrollTrigger: {
+        trigger: '.orbit', start: 'top top', end: '+=240%', scrub: 0.6, pin: true,
+        onUpdate: (s) => { heroProgress.value = s.progress; },
+      },
+    });
+    tl.to('.orbit-intro', { autoAlpha: 0, y: -60, ease: 'power1.in', duration: 0.16 }, 0.06)
+      .to('.orbit-cue', { autoAlpha: 0, duration: 0.04 }, 0)
+      .fromTo('.orbit-hud', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.08 }, 0.18);
+    // Each caption arrives with its grid on the globe: 0.5 IMD, 0.66 the forecast model, 0.84 the village.
+    const caps = gsap.utils.toArray('.orbit-cap');
+    caps.forEach((c, i) => {
+      const at = [0.5, 0.66, 0.84][i];
+      tl.fromTo(c, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.05, ease: 'power2.out' }, at);
+      if (i < caps.length - 1) tl.to(c, { autoAlpha: 0, y: -40, duration: 0.04, ease: 'power2.in' }, at + 0.11);
+    });
+    tl.to({}, { duration: 0.04 }, 0.96);
+  }, { scope: root });
 
   return (
     <>
       <main id="main" tabIndex={-1} ref={root} className="page home">
+      <section className={`orbit${still ? ' is-static' : ''}`} id="orbit" aria-labelledby="orbit-h">
+        <div className="orbit-stage" aria-hidden="true">
+          <Globe3D dark={dark} space webgl={webgl} progress={heroProgress} />
+        </div>
+        <div className="orbit-intro wrap">
+          <div className="section-head">
+            <p className="orbit-kicker">From orbit to one field in Amreli</p>
+            <h2 id="orbit-h">
+              <span className="orbit-line">Satellites see clouds.</span>{' '}
+              <span className="orbit-line orbit-line--rain">MEGHNAAD hears the rain.</span>
+            </h2>
+            <p className="t-lead orbit-lead">
+              A farmer’s voice, in Hindi, Gujarati or 21 other languages, turned into millimetres on the map. Scroll to fly in.
+            </p>
+          </div>
+        </div>
+        {!still && <OrbitHud />}
+        <div className="orbit-caps wrap">
+          {ORBIT.map((c) => (
+            <p key={c.big} className="orbit-cap">
+              <span className="orbit-cap__tag">{c.tag}</span>
+              <span className="orbit-cap__big">{c.big}</span>
+              <span className="orbit-cap__small">{c.small}</span>
+            </p>
+          ))}
+        </div>
+        {!still && <p className="orbit-cue" aria-hidden="true"><span>Scroll</span><i /></p>}
+      </section>
+
       <section className="hero hero--split" data-enter aria-labelledby="hero-h">
         <div className="wrap">
           <div className="hero-text grid hero__grid">
