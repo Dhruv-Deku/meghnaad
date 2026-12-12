@@ -8,9 +8,9 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { SERVER_DIR } from './data.js';
+import { SERVER_DIR, haversineKm } from './data.js';
 import { parseReport } from '../parser/index.js';
-import { addReport, neighbourCheck } from './reports.js';
+import { addReport, neighbourCheck, confirmReport } from './reports.js';
 import { broadcast } from './events.js';
 import { todayIST } from './live.js';
 import { ask, searchPlaces } from './ask.js';
@@ -67,6 +67,8 @@ const SAY = {
     filed: (v, i, mm) => `MEGHNAAD: ${v} mein ${i} baarish darj (lagbhag ${mm} mm, andaza). Dhanyavaad! Salah ke liye SMS: MOONGFALI BOUN?`,
     filedText: (v, what) => `MEGHNAAD: ${v} ki khabar darj: ${what}. Dhanyavaad! Galat ho to naya SMS bhejiye.`,
     busy: 'MEGHNAAD: ek minute mein bahut khabrein aayi. Thodi der baad bhejiye.',
+    confirmAsk: (v) => `MEGHNAAD: ${v} ke paas baarish ki khabar aayi. Aapke yahan bhi hui? 2 minute mein missed call: 1 baar = haan, 2 baar = nahi.`,
+    confirmed: (yes) => `MEGHNAAD: dhanyavaad, aapka jawab darj (${yes ? 'haan' : 'nahi'}). Aap gaon ke baarish-saathi hain.`,
   },
   gu: {
     register: 'MEGHNAAD: પહેલાં તમારું ગામ મોકલો, જેમ કે: ગામ ચિતલ',
@@ -75,6 +77,8 @@ const SAY = {
     filed: (v, i, mm) => `MEGHNAAD: ${v} માં ${i} વરસાદ નોંધ્યો (આશરે ${mm} mm, અંદાજ). આભાર! સલાહ માટે SMS: મગફળી વાવું?`,
     filedText: (v, what) => `MEGHNAAD: ${v} ની વાત નોંધી: ${what}. આભાર! ખોટું હોય તો નવો SMS મોકલો.`,
     busy: 'MEGHNAAD: એક મિનિટમાં ઘણા સંદેશ આવ્યા. થોડી વાર પછી મોકલો.',
+    confirmAsk: (v) => `MEGHNAAD: ${v} પાસે વરસાદના સમાચાર આવ્યા. તમારે ત્યાં પણ પડ્યો? 2 મિનિટમાં મિસ્ડ કૉલ: 1 વાર = હા, 2 વાર = ના.`,
+    confirmed: (yes) => `MEGHNAAD: આભાર, તમારો જવાબ નોંધ્યો (${yes ? 'હા' : 'ના'}). તમે ગામના વરસાદ-સાથી છો.`,
   },
 };
 const langOfText = (t) => (/[઀-૿]/.test(t) ? 'gu' : 'hi');
@@ -107,6 +111,41 @@ function fileReport(num, entry, { text = '', missedCalls = null }) {
   return { report, readBack, saved };
 }
 
+// ---------- neighbours confirm: "did it rain at yours too?" ----------
+// A new real report asks up to 3 registered phones within 15 km. For the next 2 minutes their missed calls are an
+// answer, not a report: 1 ring = yes, 2 = no (or an SMS "haan" / "nahi"). A yes turns the report green on the map.
+const NEIGHBOUR_KM = 15;
+let confirmMs = Number(process.env.PHONE_CONFIRM_MS) || 120_000;
+export const setConfirmMs = (ms) => { confirmMs = ms; };
+const waiting = new Map();      // number -> { reportId, until }
+
+/** Ask the nearest registered phones to confirm a new report. Returns how many were asked. */
+export function askNeighbours(report, { except = null } = {}) {
+  if (!report?.id || report.lat == null || report.simulated) return 0;
+  const near = [...phones.entries()]
+    .filter(([num, e]) => num !== except && e.place?.lat != null && idOf(num) !== report.farmerId)
+    .map(([num, e]) => ({ num, e, km: haversineKm(report.lat, report.lon, e.place.lat, e.place.lon) }))
+    .filter((x) => x.km <= NEIGHBOUR_KM && !(waiting.get(x.num)?.until > Date.now()))
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 3);
+  for (const { num, e } of near) {
+    waiting.set(num, { reportId: report.id, until: Date.now() + confirmMs });
+    sms(num, (SAY[e.lang] ?? SAY.hi).confirmAsk(report.village));
+  }
+  return near.length;
+}
+
+function answerConfirm(num, yes) {
+  const w = waiting.get(num);
+  waiting.delete(num);
+  const r = confirmReport(w.reportId, yes, idOf(num));
+  if (r) broadcast('report', r);
+  sms(num, (SAY[phones.get(num)?.lang] ?? SAY.hi).confirmed(yes));
+}
+const confirming = (num) => (waiting.get(num)?.until ?? 0) > Date.now();
+const YES = /^\s*(1|haan|han|ha|haa|yes|ji|hanji|હા|हाँ|हां)\s*[.!]?\s*$/iu;
+const NO = /^\s*(2|nahi|nahin|na|no|nathi|ના|નથી|नहीं|ना)\s*[.!]?\s*$/iu;
+
 // ---------- missed calls: 1, 2 or 3 within a minute make one report ----------
 let groupMs = Number(process.env.PHONE_GROUP_MS) || 45_000;
 export const setGroupMs = (ms) => { groupMs = ms; };
@@ -120,11 +159,14 @@ function finishGroup(num) {
   const entry = phones.get(num);
   if (!entry) return;
   const calls = Math.min(3, g.count);
+  // Asked to confirm a neighbour's report: the rings are the answer.
+  if (confirming(num)) return answerConfirm(num, calls === 1);
   const L = SAY[entry.lang] ?? SAY.hi;
   const out = fileReport(num, entry, { missedCalls: calls });
   if (out.error) return sms(num, L.busy);
   const level = { 1: 'light', 2: 'heavy', 3: 'downpour' }[calls];
   sms(num, L.filed(entry.place.village, INTENSITY[entry.lang]?.[level] ?? INTENSITY.hi[level], out.report.rainMm));
+  askNeighbours(out.saved, { except: num });
 }
 
 // The register reminder at most once in 10 minutes per number, so a stray caller isn't flooded with SMS.
@@ -158,7 +200,9 @@ async function answer(num, entry, text) {
     const out = fileReport(num, entry, { text });
     if (out.error) return sms(num, L.busy);
     const heard = String(out.readBack ?? '').replace(/^(Maine suna|I heard):\s*/i, '').replace(/\.?\s*(Sahi hai|Is that right)\?$/i, '');
-    return sms(num, L.filedText(entry.place.village, heard || `${out.report.rainMm ?? '?'} mm`));
+    sms(num, L.filedText(entry.place.village, heard || `${out.report.rainMm ?? '?'} mm`));
+    if (out.report.rainMm > 0) askNeighbours(out.saved, { except: num });
+    return undefined;
   }
   if (r.intent === 'decision') {
     const s = await runSabha({ farmerId, crop: r.crop ?? 'groundnut', question: r.question ?? 'sow', lang, place: entry.place });
@@ -189,6 +233,8 @@ export async function inbound({ from, kind, text = '' } = {}) {
     const body = String(text).trim().slice(0, 500);
     if (!body) return { ok: true, action: 'empty' };
     const lang = langOfText(body);
+    // "haan" / "nahi" (or 1 / 2) while asked to confirm a neighbour's report.
+    if (entry && confirming(num) && (YES.test(body) || NO.test(body))) { answerConfirm(num, YES.test(body)); return { ok: true, action: 'confirmed' }; }
     const reg = body.match(REGISTER);
     if (reg) { await register(num, reg[1].trim(), lang); return { ok: true, action: 'register' }; }
     if (!entry) { remind(num, lang); return { ok: true, action: 'asked_to_register' }; }
@@ -203,5 +249,5 @@ export const phoneStatus = () => ({ enabled: bridgeEnabled(), registered: phones
 
 /** For tests: forget everything. */
 export function resetPhones() {
-  phones.clear(); groups.forEach((g) => clearTimeout(g.timer)); groups.clear(); outbox = []; reminded.clear(); recent.clear(); recentAll = [];
+  phones.clear(); groups.forEach((g) => clearTimeout(g.timer)); groups.clear(); outbox = []; reminded.clear(); recent.clear(); recentAll = []; waiting.clear();
 }

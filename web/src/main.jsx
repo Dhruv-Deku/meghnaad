@@ -16,7 +16,11 @@ const kind = phoneKind();
 window.addEventListener('hashchange', () => { if (phoneKind() !== kind) window.location.reload(); });
 
 const root = createRoot(document.getElementById('root'));
-const page = kind
-  ? import('./PhonePage.jsx').then(({ default: PhonePage }) => <PhonePage kind={kind} />)
-  : import('./App.jsx').then(({ default: App }) => <App />);
+// #/speechtest: the real-speech test page (its own small bundle too).
+const speechTest = window.location.hash.split('?')[0] === '#/speechtest';
+const page = speechTest
+  ? import('./SpeechTestPage.jsx').then(({ default: SpeechTestPage }) => <SpeechTestPage />)
+  : kind
+    ? import('./PhonePage.jsx').then(({ default: PhonePage }) => <PhonePage kind={kind} />)
+    : import('./App.jsx').then(({ default: App }) => <App />);
 page.then((el) => root.render(<StrictMode>{el}</StrictMode>));

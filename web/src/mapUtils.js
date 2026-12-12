@@ -24,7 +24,9 @@ export function reportsToGeoJSON(reports) {
         r: dropRadius(r.rainMm),
         simulated: r.simulated ? 1 : 0,
         // Very low trust = what the Crowd agent would reject (e.g. "200 mm in 5 minutes").
-        suspect: r.trust != null && r.trust < 0.3 ? 1 : 0,
+        suspect: r.trust != null && r.trust < 0.3 && !r.confirmed ? 1 : 0,
+        // A neighbour said "haan, here too" by a missed call or SMS: drawn green.
+        confirmed: r.confirmed ? 1 : 0,
       },
     })),
   };

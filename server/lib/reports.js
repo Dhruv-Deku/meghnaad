@@ -70,7 +70,13 @@ const STORE = process.env.REPORTS_FILE ?? join(SERVER_DIR, 'state', 'reports.jso
 const persist = process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT && process.env.MEGHNAAD_OFFLINE !== '1';
 if (persist && existsSync(STORE)) {
   for (const line of readFileSync(STORE, 'utf8').split('\n')) {
-    try { if (line.trim()) live.push(JSON.parse(line)); } catch { /* skip a torn line */ }
+    try {
+      if (!line.trim()) continue;
+      const r = JSON.parse(line);
+      // A later line with the same id is the same report, updated (a neighbour confirmed it): it replaces the first.
+      const at = live.findIndex((x) => x.id === r.id);
+      if (at >= 0) live[at] = r; else live.push(r);
+    } catch { /* skip a torn line */ }
   }
 }
 
@@ -96,6 +102,28 @@ export function addReport(r) {
     } catch (e) { console.error('report not saved to disk:', e.message); }
   }
   return entry;
+}
+
+// Who confirmed what, kept apart from the report so the public report never lists phone ids.
+const confirmedBy = new Map();      // report id -> Set of confirmer ids
+/**
+ * A neighbour's answer to "did it rain at yours too?": counts yes and no once per neighbour. More yes than no marks
+ * the report confirmed and raises its trust. Returns the updated report, or null if it is unknown.
+ */
+export function confirmReport(id, yes, by) {
+  const r = live.find((x) => x.id === id);
+  if (!r) return null;
+  const seen = confirmedBy.get(id) ?? new Set();
+  if (seen.has(by)) return r;
+  seen.add(by);
+  confirmedBy.set(id, seen);
+  r.confirms = { yes: (r.confirms?.yes ?? 0) + (yes ? 1 : 0), no: (r.confirms?.no ?? 0) + (yes ? 0 : 1) };
+  r.confirmed = r.confirms.yes > r.confirms.no;
+  if (r.confirmed) r.trust = Math.max(r.trust ?? 0, 0.9);
+  if (persist && r.source) {
+    try { appendFileSync(STORE, `${JSON.stringify(r)}\n`); } catch (e) { console.error('confirmation not saved to disk:', e.message); }
+  }
+  return r;
 }
 
 /** Reports real people sent from the field or the judges' phones, newest first, over the last `days` days. */

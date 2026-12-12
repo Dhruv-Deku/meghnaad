@@ -56,6 +56,25 @@ export function QR({ path, label }) {
   );
 }
 
+/**
+ * "Join the rain network", beside the map while real reports are shown: scan to report from a smartphone, or give
+ * missed calls from any phone (1 light, 2 heavy, 3 very heavy). A neighbour's "haan" turns a drop green.
+ */
+export function JoinNetwork({ number }) {
+  return (
+    <aside className="join-net" aria-label="Join the rain network">
+      <QR path="#/r" label="Scan: did it rain at your place?" />
+      {number && (
+        <p className="join-net-call">
+          Any phone: missed call <strong>{number}</strong>
+          <span>1 ring light · 2 heavy · 3 very heavy. First SMS: GAON &lt;your village&gt;</span>
+        </p>
+      )}
+      <p className="join-net-key"><span className="dot is-blue" /> report <span className="dot is-green" /> confirmed by a neighbour</p>
+    </aside>
+  );
+}
+
 export function SeedBag({ onClose }) {
   const [s, setS] = useState(null);
   const [err, setErr] = useState(null);

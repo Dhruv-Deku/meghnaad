@@ -31,7 +31,7 @@ import { gsap, ScrollTrigger, scrollToTop, reducedMotion } from './motion/motion
 import { useTheme } from './theme.js';
 import StageBar from './StageBar.jsx';
 import { stageWanted } from './stage.js';
-import { SeedBag, VotePanel, RainingNow, GaugeReading } from './StageOverlays.jsx';
+import { SeedBag, VotePanel, RainingNow, GaugeReading, JoinNetwork } from './StageOverlays.jsx';
 import { getRealReports, revealVote, closeVote } from './stageApi.js';
 
 function useOnline() {
@@ -304,7 +304,7 @@ export default function App() {
     if (realMode !== 'loading') return undefined;
     let alive = true;
     getRealReports(7)
-      .then((d) => { if (!alive) return; setReports(d.reports); setRealMode({ count: d.count, villages: d.villages }); })
+      .then((d) => { if (!alive) return; setReports(d.reports); setRealMode({ count: d.count, villages: d.villages, confirmed: d.confirmed ?? 0 }); })
       .catch((err) => { if (alive) { toast(`Real reports: ${err.message}`); setRealMode(null); } });
     return () => { alive = false; };
   }, [realMode, toast]);
@@ -316,7 +316,8 @@ export default function App() {
     if (r?.source && realModeRef.current && realModeRef.current !== 'loading') { setRealMode('loading'); return; }
     if (!r || r.lat == null || (r.date && r.date !== scenario.date)) return;
     if (currentRef.current?.report?.id === r.id) return;
-    setReports((rs) => (rs.some((x) => x.id === r.id) ? rs : [...rs, r]));
+    // A report seen again is an update (a neighbour confirmed it): redraw it, green.
+    setReports((rs) => (rs.some((x) => x.id === r.id) ? rs.map((x) => (x.id === r.id ? { ...x, ...r } : x)) : [...rs, r]));
   }) : undefined), [scenario.date, consoleSeen]);
 
   // One marker per call: the full report replaces the provisional missed-call drop.
@@ -683,9 +684,10 @@ export default function App() {
               {usingMock && <span className="mock-tag" title="The server didn't answer, so the console is using bundled demo data.">Mock data</span>}
               {realMode && (
                 <span className="real-tag" role="status">
-                  {realMode === 'loading' ? 'Loading real reports…' : `Real reports, last 7 days: ${realMode.count} from ${realMode.villages} ${realMode.villages === 1 ? 'village' : 'villages'}`}
+                  {realMode === 'loading' ? 'Loading real reports…' : `Real reports, last 7 days: ${realMode.count} from ${realMode.villages} ${realMode.villages === 1 ? 'village' : 'villages'}${realMode.confirmed ? `, ${realMode.confirmed} confirmed by neighbours` : ''}`}
                 </span>
               )}
+              {realMode && realMode !== 'loading' && <JoinNetwork number={config?.phoneNumber ?? null} />}
               <div className="desk-tools">
                 <button type="button" className={`tool-btn${!showPhone && callPhase === 'ringing' ? ' is-alert' : ''}`} aria-pressed={showPhone} onClick={() => setShowPhone((v) => !v)} title={showPhone ? 'Hide the phone (P)' : 'Show the phone (P)'}>
                   {!showPhone && callPhase === 'ringing' ? 'Phone ringing' : 'Phone'}

@@ -67,3 +67,31 @@ test('acknowledged messages leave the outbox; bad events are refused', async () 
   assert.equal((await inbound({ from: 'x', kind: 'missed' })).status, 400);
   assert.equal((await inbound({ from: NUM, kind: 'fax' })).status, 400);
 });
+
+test('a neighbour within 15 km is asked to confirm; one ring turns the report confirmed', async () => {
+  const { setConfirmMs } = await import('./phone.js');
+  setConfirmMs(5000);
+  await inbound({ from: '9111111111', kind: 'sms', text: 'GAON CHITAL' });     // the reporter
+  await inbound({ from: '9222222222', kind: 'sms', text: 'GAON CHITAL' });     // the neighbour
+  ackSms(pendingSms().map((m) => m.id));
+  await inbound({ from: '9111111111', kind: 'sms', text: 'do ghante tez baarish hui' });
+  const ask = pendingSms().find((m) => m.to === '9222222222');
+  assert.match(ask?.text ?? '', /1 baar = haan/);
+  assert.ok(!pendingSms().some((m) => m.to === '9111111111' && /haan/.test(m.text)), 'the reporter is not asked to confirm themselves');
+  await inbound({ from: '9222222222', kind: 'missed' });                       // one ring = yes
+  await wait(150);
+  assert.match(lastSms(), /jawab darj \(haan\)/);
+  const r = realReports({ days: 1 }).find((x) => x.channel === 'sms' && x.confirmed);
+  assert.ok(r, 'the report is confirmed');
+  assert.deepEqual(r.confirms, { yes: 1, no: 0 });
+  assert.ok(r.trust >= 0.9);
+  assert.ok(!JSON.stringify(r).includes('9222222222'));
+});
+
+test('a neighbour can answer by SMS too: "nahi" counts as no', async () => {
+  await inbound({ from: '9333333333', kind: 'sms', text: 'GAON CHITAL' });
+  await inbound({ from: '9444444444', kind: 'sms', text: 'GAON CHITAL' });
+  await inbound({ from: '9333333333', kind: 'sms', text: 'aadha ghanta halki baarish hui' });
+  assert.equal((await inbound({ from: '9444444444', kind: 'sms', text: 'nahi' })).action, 'confirmed');
+  assert.match(lastSms(), /\(nahi\)/);
+});

@@ -29,7 +29,8 @@ import { currentVote, openVote, castVote, revealVote, closeVote } from '../lib/v
 import { rainingNow } from '../lib/rainingnow.js';
 import { seedCost } from '../lib/seedcost.js';
 import { schemeList, mandiAnswer, photoDiagnosis, PHOTO_TYPES } from '../lib/sidedesk.js';
-import { bridgeEnabled, bridgeKeyOk, inbound, pendingSms, ackSms, phoneStatus } from '../lib/phone.js';
+import { bridgeEnabled, bridgeKeyOk, inbound, pendingSms, ackSms, phoneStatus, askNeighbours } from '../lib/phone.js';
+import { saveRun, listRuns } from '../lib/speechtest.js';
 
 export const api = Router();
 
@@ -45,6 +46,8 @@ const scenarios = () => [
 ];
 
 api.get('/config', (_req, res) => res.json({ ...keys(), today: todayIST(), scenarios: scenarios(),
+  // The bridge phone's number, shown on the big screen for missed-call reports (only while the bridge is on).
+  phoneNumber: bridgeEnabled() ? (process.env.PHONE_BRIDGE_NUMBER || null) : null,
   sarvamQuota: sarvamEnabled() ? quota() : null, llmModel: llmEnabled() ? (process.env.LLM_MODEL || 'muse-spark-1.3') : null, llmQuota: llmEnabled() ? llmQuota() : null,
   // Every language Sarvam hears and translates; `voice` where it can also speak. Without Sarvam but with the LLM,
   // the 11 languages the browser can hear (the LLM translates); with neither, the three the rules read directly.
@@ -105,6 +108,8 @@ api.post('/report', async (req, res) => {
   Object.assign(report, { id: saved.id, date: day, village: place.village, lat: place.lat, lon: place.lon, villageCandidates: place.candidates,
     villageFacts: villageFacts(place.village), lightning: lightningAt(place.lat, place.lon) });
   broadcast('report', saved);
+  // A real report from a phone in the field or the hall asks the nearest registered keypad phones to confirm it.
+  if (source && report.rainMm > 0) askNeighbours(saved);
   res.json({ report, readBack, clarify, crowd: check });
 });
 
@@ -168,7 +173,7 @@ api.get('/reports/real', (req, res) => {
   const source = req.query.source;
   if (source != null && !SOURCES.includes(source)) return res.status(400).json({ error: `source must be one of ${SOURCES.join(', ')}` });
   const reports = realReports({ days, source });
-  res.json({ days, count: reports.length, villages: new Set(reports.map((r) => r.village)).size, reports });
+  res.json({ days, count: reports.length, villages: new Set(reports.map((r) => r.village)).size, confirmed: reports.filter((r) => r.confirmed).length, reports });
 });
 
 // Beat the Sabha: the stage opens a vote on a real past day, phones vote sow or wait, the stage reveals.
@@ -237,6 +242,14 @@ api.post('/sabha', async (req, res, next) => {
     next(e);
   }
 });
+
+// The real-speech test (web #/speechtest): sentences read aloud on a phone; runs are kept and listed.
+api.post('/speechtest', (req, res) => {
+  const out = saveRun(req.body ?? {});
+  if (out.error) return res.status(400).json(out);
+  res.json(out);
+});
+api.get('/speechtest', (_req, res) => res.json({ runs: listRuns() }));
 
 api.get('/scoreboard', (_req, res) => res.json(scoreboard()));
 api.get('/facts', (_req, res) => res.json(facts()));

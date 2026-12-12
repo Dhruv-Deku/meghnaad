@@ -59,3 +59,11 @@ describe('findVillageFeature', () => {
     expect(findVillageFeature(null, 'Chital')).toBe(null);
   });
 });
+
+describe('confirmed reports', () => {
+  it('a report a neighbour confirmed is drawn confirmed, never as suspect', () => {
+    const fc = reportsToGeoJSON([{ id: 'a', lat: 21.7, lon: 71.2, rainMm: 30, trust: 0.05, confirmed: true }, { id: 'b', lat: 21.7, lon: 71.3, rainMm: 30, trust: 0.9 }]);
+    expect(fc.features[0].properties).toMatchObject({ confirmed: 1, suspect: 0 });
+    expect(fc.features[1].properties.confirmed).toBe(0);
+  });
+});

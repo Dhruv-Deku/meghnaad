@@ -46,3 +46,15 @@ only a hash of the number.
 - Replies cost the bridge SIM's normal SMS rate.
 - Missed calls carry only light / heavy / very heavy. A spoken conversation on a keypad phone needs a real phone
   line (IVR from Exotel, Plivo or similar), which needs business KYC.
+
+## Neighbours confirm (the network on stage)
+
+Every new real report with rain (a missed call, an SMS, or the QR report page) asks up to 3 registered phones within
+15 km: "Chital ke paas baarish ki khabar aayi. Aapke yahan bhi hui? 1 baar = haan, 2 baar = nahi." For 2 minutes
+their missed calls (or an SMS "haan" / "nahi") are the answer, not a new report. More yes than no marks the report
+confirmed: its drop turns green on the map and its trust rises to 0.9.
+
+On stage, say "show the real farmers": the map shows this week's real reports, the count with how many neighbours
+confirmed, and a panel with the QR code and, if `PHONE_BRIDGE_NUMBER` is set in `.env`, the number to give missed
+calls to. For the hall: everyone registers with `GAON ELECTRONIC CITY` (or any nearby place), so they are each
+other's neighbours.

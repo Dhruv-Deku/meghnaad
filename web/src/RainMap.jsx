@@ -94,7 +94,7 @@ function addOverlays(map, { reports, villages, india }) {
       paint: {
         // Sized by rain, and by zoom: small dots over India, full drops over the villages.
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, ['*', ['get', 'r'], 0.4], 6, ['*', ['get', 'r'], 0.85], 9, ['*', ['get', 'r'], 1.9]],
-        'circle-color': '#1f6fd1',
+        'circle-color': ['case', ['==', ['get', 'confirmed'], 1], '#2f9e5b', '#1f6fd1'],
         'circle-blur': 1,
         'circle-opacity': ['case', ['==', ['get', 'simulated'], 1], 0.18, 0.3],
       },
@@ -105,7 +105,7 @@ function addOverlays(map, { reports, villages, india }) {
       source: 'reports',
       paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, ['*', ['get', 'r'], 0.22], 6, ['*', ['get', 'r'], 0.45], 9, ['get', 'r']],
-        'circle-color': '#1f6fd1',
+        'circle-color': ['case', ['==', ['get', 'confirmed'], 1], '#2f9e5b', '#1f6fd1'],
         'circle-opacity': ['case', ['==', ['get', 'simulated'], 1], 0.55, 0.9],
         'circle-stroke-width': ['case', ['==', ['get', 'suspect'], 1], 2.5, ['==', ['get', 'simulated'], 1], 1, 0],
         'circle-stroke-color': ['case', ['==', ['get', 'suspect'], 1], '#c8372d', '#ffffff'],
@@ -190,7 +190,8 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
       note.className = Number(p.suspect) ? 'is-fake' : '';
       note.textContent = Number(p.suspect)
         ? 'Flagged as fake: the Crowd agent rejects it'
-        : Number(p.simulated) ? 'Simulated report for the demo' : 'Farmer report';
+        : Number(p.simulated) ? 'Simulated report for the demo'
+          : Number(p.confirmed) ? 'Farmer report, confirmed by a neighbour' : 'Farmer report';
       el.append(title, rain, note);
       new maplibregl.Popup({ offset: 14, className: 'drop-popup', maxWidth: '260px' })
         .setLngLat(f.geometry.coordinates)
