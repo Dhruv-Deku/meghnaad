@@ -133,3 +133,25 @@ test('the bottle gauge: marks are 10 mm, cm in a bottle is rain, cm in the soil 
   assert.equal(r.readBack, 'I heard: 3 marks (30 mm) of rain. Is that right?');
   assert.equal(parseReport({ text: 'bottle mein 3 nishaan' }).readBack, 'Maine suna: 3 nishaan (30 mm) baarish. Sahi hai?');
 });
+
+test('a denied intensity is not rain that fell: "no heavy rain, just drizzle"', () => {
+  const { report, readBack } = parseReport({ text: 'no heavy rain, just a little drizzle for ten minutes', lang: 'en-IN' });
+  assert.deepEqual(report.parts, [{ durationMin: 10, intensity: 'light' }]);
+  assert.equal(report.intensity, 'light');
+  assert.doesNotMatch(readBack, /heavy/);
+  const hi = parseReport({ text: 'baarish tez nahi thi, halki thi, aadha ghanta', lang: 'hi-IN' }).report;
+  assert.ok(hi.parts.every((p) => p.intensity === 'light'));
+});
+
+test('rain over several days asks for the total, not an hour count; "3 days ago" is one rain', () => {
+  const hi = parseReport({ text: 'teen din se lagataar baarish ho rahi hai', lang: 'hi-IN' });
+  assert.equal(hi.report.multiDay, 3);
+  assert.equal(hi.report.rainMm, null);
+  assert.match(hi.clarify, /kul kitni/);
+  const en = parseReport({ text: 'it has been raining for three days', lang: 'en-IN' });
+  assert.equal(en.report.multiDay, 3);
+  assert.match(en.clarify, /how much rain in all/);
+  const ago = parseReport({ text: 'teen din pehle do ghante baarish hui', lang: 'hi-IN' }).report;
+  assert.equal(ago.multiDay, undefined);
+  assert.equal(ago.durationMin, 120);
+});

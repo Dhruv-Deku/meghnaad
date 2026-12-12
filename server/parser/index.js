@@ -132,6 +132,20 @@ function waterloggingOf(segments) {
   return null;
 }
 
+// "no heavy rain, just drizzle", "baarish tez nahi thi": an intensity the farmer denies is not rain that fell.
+const DENIED_INTENSITY = /\b(?:no|not|nahi|nahin|nathi)\s+(?:very\s+|bahut\s+|zyada\s+)?(?:heavy|hard|strong|big|tez|bhaari|bhari|moosladhaar|musladhar|zordar|jordar)\b|\b(?:heavy|tez|bhaari|moosladhaar|zordar|jordar)\s+(?:baarish\s+|barish\s+|varsad\s+|rain\s+)?(?:nahi|nahin|nathi)\b/;
+// "teen din se lagataar baarish", "raining for two days": rain over days, so the total matters, not an hour count.
+// ("teen din pehle" / "three days ago" is one past rain, not rain over days.)
+const DAY_WORDS = { ek: 1, one: 1, do: 2, be: 2, two: 2, teen: 3, tin: 3, tran: 3, three: 3, char: 4, chaar: 4, four: 4, paanch: 5, panch: 5, five: 5, chhe: 6, six: 6, saat: 7, seven: 7 };
+const MULTI_DAY = /\b(\d{1,2}|ek|one|do|be|two|teen|tin|tran|three|char|chaar|four|paanch|panch|five|chhe|six|saat|seven)\s+(?:din|dino|dinon|divas|days?)\s+(?:se|thi|from|of|tak)\b|\b(?:since|for)\s+(\d{1,2}|two|three|four|five|six|seven)\s+days?\b|\b(\d{1,2}|do|be|two|teen|tin|three|char|chaar|four|paanch|five)\s+(?:din|divas|days?)\s+(?:\w+\s+)?(?:lagataar|lagatar|lagaatar|satat|continuous\w*|nonstop|non-stop)\b/;
+function multiDayOf(t) {
+  const m = t.match(MULTI_DAY);
+  if (!m) return null;
+  const w = m[1] ?? m[2] ?? m[3];
+  const n = /^\d+$/.test(w) ? Number(w) : DAY_WORDS[w];
+  return n >= 2 && n <= 30 ? n : null;
+}
+
 /**
  * @param {{ text?: string, missedCalls?: number, lang?: string }} input
  * @returns {{ report, readBack, clarify }}
@@ -147,7 +161,7 @@ export function parseReport({ text = '', missedCalls = null, lang = 'hi-IN' } = 
   for (const seg of segments) {
     const durationMin = durationOf(seg);
     const intensity = intensityOf(seg);
-    if (durationMin != null || intensity) (durationMin == null && noRainSaid(seg) ? denied : parts).push({ durationMin, intensity });
+    if (durationMin != null || intensity) (durationMin == null && (noRainSaid(seg) || DENIED_INTENSITY.test(seg)) ? denied : parts).push({ durationMin, intensity });
   }
   const callIntensity = MISSED_CALLS[missedCalls] ?? null;
   const main = parts.find((p) => p.intensity)?.intensity ?? callIntensity;
@@ -168,10 +182,12 @@ export function parseReport({ text = '', missedCalls = null, lang = 'hi-IN' } = 
   const durationMin = timed.length ? timed.reduce((a, p) => a + p.durationMin, 0) : null;
   // A measured amount the farmer says beats any estimate from duration x intensity.
   const amount = amountOf(segments, bottle);
+  // Rain over several days: no 30-minute guess; the follow-up question asks for the total.
+  const multiDay = !timed.length ? multiDayOf(t) : null;
   const rainMm = amount ? amount.mm
     : timed.length && timed.every((p) => p.intensity)
       ? round1(timed.reduce((a, p) => a + (p.durationMin / 60) * RATE[p.intensity], 0))
-      : main ? round1(0.5 * RATE[main]) : null;            // no duration yet: assume 30 min, mark provisional
+      : main && !multiDay ? round1(0.5 * RATE[main]) : null;  // no duration yet: assume 30 min, mark provisional
   const provisional = !amount && !timed.length;
 
   const { soilClass, soilDepthCm } = soilOf(amount ? t.replace(amount.match, ' ') : t);
@@ -187,6 +203,7 @@ export function parseReport({ text = '', missedCalls = null, lang = 'hi-IN' } = 
     durationMin, intensity: main, rainMm, amountSaid: amount?.said ?? null, provisional, soilClass, soilDepthCm, waterlogging,
     confidence, original: text, parts, source: 'rule-parser',
     flags: plausibilityFlags(rainMm, durationMin),
+    ...(multiDay ? { multiDay } : {}),
   };
   return { report, readBack: readBack(report, lang), clarify: clarify(report, lang) };
 }
@@ -240,6 +257,7 @@ export function readBack(r, lang = 'hi-IN') {
   const L = lang.startsWith('en') ? EN : HI;
   const bits = [];
   if (r.noRain) bits.push(L === EN ? 'no rain today' : 'aaj baarish nahi hui');
+  if (r.multiDay) bits.push(L === EN ? `rain for ${r.multiDay} days` : `${r.multiDay} din se lagataar baarish`);
   if (r.amountSaid) {
     const mm = r.amountSaid.endsWith(' mm') ? '' : ` (${r.rainMm} mm)`;
     bits.push(L === EN ? `${r.amountSaid}${mm} of rain` : `${r.amountSaid}${mm} baarish`);
@@ -261,6 +279,8 @@ export function readBack(r, lang = 'hi-IN') {
 
 export function clarify(r, lang = 'hi-IN') {
   const en = lang.startsWith('en');
+  if (r.multiDay && !r.amountSaid) return en ? `Over those ${r.multiDay} days, about how much rain in all? For example "two inches", or the marks in your bottle.`
+    : `In ${r.multiDay} dinon mein kul kitni baarish hui hogi? Jaise "do inch", ya bottle ke nishaan.`;
   if (r.durationMin == null && !r.amountSaid) return en ? 'How long did it rain? Less than an hour, or more?' : 'Baarish kitni der hui? Ek ghante se kam ya zyada?';
   if (!r.intensity && !r.amountSaid) return en ? 'Was it light, heavy, or a downpour?' : 'Halki thi, tez thi, ya moosladhaar?';
   if (!r.soilClass) return en ? 'How wet is the soil? About one hand-span deep?' : 'Mitti kitni geeli hai? Ek bitta?';

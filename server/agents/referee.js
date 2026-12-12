@@ -36,8 +36,10 @@ export function referee(ctx, { sat, phy, crowd, folk }) {
     const win = rules.sowWindow;
     if (!inWindow(date, win)) {
       const before = date.slice(5) < win.from;
-      return before ? ['wait', daysUntil(date, win.from), 'out_of_season', 'Crop calendar']
-        : ['too_late', 0, 'window_closed', 'Crop calendar'];
+      if (before) return ['wait', daysUntil(date, win.from), 'out_of_season', 'Crop calendar'];
+      // Just past the best window, some crops can still go in late (wheat: a late-sown variety, lower yield).
+      if (rules.lateWindow && date.slice(5) <= rules.lateWindow.to) return ['sow', 0, 'late_sowing', 'Crop calendar'];
+      return ['too_late', 0, 'window_closed', 'Crop calendar'];
     }
     if (rules.rainfed) {
       if (!phy.soilReady) return ['wait', 3, 'soil_not_ready', 'Physics'];

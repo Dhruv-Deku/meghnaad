@@ -43,6 +43,13 @@ test('groundnut in November is too late; jeera in June is out of season', () => 
   assert.ok(early.waitDays > 100);
 });
 
+test('wheat just after its window can still be sown late; after mid-December it is too late', () => {
+  const late = referee(ctx('wheat', { date: '2026-12-13', mode: 'live' }), { ...quiet, phy: { outlook: {} } });
+  assert.deepEqual([late.advice, late.reason], ['sow', 'late_sowing']);
+  const over = referee(ctx('wheat', { date: '2026-12-20', mode: 'live' }), { ...quiet, phy: { outlook: {} } });
+  assert.deepEqual([over.advice, over.reason], ['too_late', 'window_closed']);
+});
+
 test('jeera: dry week -> sow; rain coming -> wait', () => {
   const live = { date: '2026-11-10', mode: 'live' };
   assert.equal(referee(ctx('jeera', live), { ...quiet, phy: { rainChance5: 0, outlook: { tminC: 15 } } }).advice, 'sow');

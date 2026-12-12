@@ -8,6 +8,7 @@ import { api } from './routes/api.js';
 import { ensemble, forecast, nasaPower, todayIST } from './lib/live.js';
 import { addDays } from './lib/calendar.js';
 import { searchAll } from './lib/villages-india.js';
+import { warmTranslations } from './lib/ask.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const WEB_DIST = join(SERVER_DIR, '..', 'web', 'dist');
@@ -62,4 +63,6 @@ setTimeout(() => searchAll('chital', { limit: 1 }), 0);
 if (process.env.MEGHNAAD_OFFLINE !== '1' && process.env.NODE_ENV !== 'test') {
   warm();
   setInterval(warm, 50 * 60_000).unref();
+  // LLM translation (no Sarvam key): the place hint in each spoken language, once, in the background.
+  setTimeout(() => warmTranslations().catch(() => {}), 5000).unref();
 }

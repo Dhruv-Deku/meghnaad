@@ -18,6 +18,7 @@ export function speak(ctx, ref, phy) {
   const HI = {
     out_of_season: `${n} bhai, abhi ${crop} bone ka samay nahi hai. Iska mausam ${month} mein shuru hota hai.`,
     window_closed: `${n} bhai, ${crop} bone ka sahi samay nikal gaya hai. Koi aur fasal ke liye KVK se salah lijiye.`,
+    late_sowing: `${n} bhai, ${crop} bone ka sabse achha samay nikal gaya, par pichhli bowai abhi bhi ho sakti hai. Pichhli bowai wali kism lijiye, upaj thodi kam aayegi. Kism ke liye KVK se poochiye.`,
     soil_not_ready: `${n} bhai, mitti mein abhi nami kam hai. Do hafte mein sirf ${phy.rain14} mm baarish hui, kam se kam ${min} mm chahiye. Teen din ruko, main phir check karunga.`,
     dry_spell_risk: fromArchive
       ? `${n} bhai, mitti mein nami hai, par us din ${allRuns ? 'dono mausam forecast' : 'ek mausam forecast'} agle saat din sookha dikha ${allRuns ? 'rahe the' : 'raha tha'}. ${cap(hn(w))} din ruko, main khud call karunga.`
@@ -43,6 +44,7 @@ export function speak(ctx, ref, phy) {
   const EN = {
     out_of_season: `${n}, it is not ${crop} sowing time yet. The season starts in ${month}.`,
     window_closed: `${n}, the sowing window for ${crop} has passed. Ask your KVK about another crop.`,
+    late_sowing: `${n}, the best time to sow ${crop} has passed, but late sowing still works until mid-December. Choose a late-sown variety and expect a somewhat lower yield; ask your KVK which variety.`,
     soil_not_ready: `${n}, the soil is still too dry: only ${phy.rain14} mm in two weeks, and ${crop} needs at least ${min} mm. Wait three days and I will check again.`,
     dry_spell_risk: fromArchive
       ? `${n}, the soil is moist, but ${allRuns ? 'both forecasts' : 'one of the two forecasts'} made that day showed a dry week ahead. Wait ${w} days, I will call you.`

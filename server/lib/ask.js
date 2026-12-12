@@ -23,7 +23,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { normalise, parseReport } from '../parser/index.js';
-import { farmer } from './data.js';
+import { farmer, cache } from './data.js';
 import { forecast, archivedForecast, todayIST, nasaPower, fetchJson } from './live.js';
 import { askLLM, extractJson, llmEnabled } from './llm.js';
 import { broadcast } from './events.js';
@@ -125,6 +125,23 @@ const HANDOFF = {
   agronomy: rule('gehrai|gahrai|gehraai|depth|deep should|beej dar|seed rate|kitna beej|kitne beej|kitni beej|beej kitna|doori|duri|spacing|kaunsi kism|kaun si kism|konsi kism|variety|varieties|kism|jaati|jati|bij kitna',
     ['गहराई', 'बीज दर', 'कितना बीज', 'दूरी', 'किस्म', 'ઊંડાઈ', 'કેટલું બિયારણ', 'અંતર', 'જાત']),
   insurance: rule('bima|beema|insurance|claim|muavza|muavja|compensation|pmfby|fasal bima|vimo', ['बीमा', 'मुआवजा', 'मुआवज़ा', 'વીમો', 'વળતર']),
+};
+
+// Life first. Checked before anything else, answered with the emergency number, and never logged with the
+// farmer's words. Thoughts of ending one's life take precedence over poison ("zeher kha ke mar jaunga").
+export const TELE_MANAS = '14416';         // Tele-MANAS, Ministry of Health: free, 24x7, in Indian languages
+export const AMBULANCE = '108';
+export const EMERGENCY = '112';
+const SAFETY = {
+  distress: rule("jeene ka (?:mann|man|mood) nahi|jeena nahi (?:chahta|chahti|hai)|jeene ki (?:ichha|icchha|wajah) nahi|mar (?:jaun|jaunga|jaungi|jaoon|jaana chahta|jana chahta|jaana chahti|jaye to accha|jaana behtar)|marna chahta|marna chahti|marne ka (?:mann|man|vichar)|khudkushi|khudkhushi|aatmahatya|atmahatya|aapghaat|apghat|suicide|kill myself|end my life|want to die|wanna die|(?:don'?t|don t|dont|do not) (?:want|wish) to live|(?:don'?t|don t|dont|do not) feel like living|no (?:reason|wish|will|desire) to live|tired of (?:life|living)|end it all|zindagi khatam kar|jaan de (?:doon|dunga|dungi|du)|faansi|fansi|phansi laga|jeevvu nathi|jivvu nathi|jivavu nathi|mari jaish|mari javu che",
+    ['आत्महत्या', 'खुदकुशी', 'ख़ुदकुशी', 'जीने का मन नहीं', 'जीना नहीं चाहता', 'मर जाऊं', 'मर जाऊँ', 'मरना चाहता', 'फांसी', 'फाँसी', 'આપઘાત', 'આત્મહત્યા', 'જીવવું નથી', 'મરી જઈશ']),
+  poison: rule('(?:keetnashak|kitnashak|keet nashak|pesticide|insecticide|zeher|zehar|jahar|zahar|zer|poison|sulphas|celphos|chuha maar|rat poison|khet ki dawa|spray (?:wali|ki) dawa|keede (?:ki|maar) dawa|dawa ki bottle) (?:\\w+ ){0,3}(?:pi|pee|pii|piya|pi liya|pee liya|pi li|pi gaya|pi gayi|kha|khaa|kha liya|kha li|kha gaya|kha gayi|nigal\\w*|drank|drunk|swallowed|ate|consumed|pidhu|pidhi|pi gayo|pi gai|khadhu|khai gayo)|(?:drank|swallowed|ate|consumed) (?:\\w+ ){0,2}(?:pesticide|insecticide|poison)',
+    ['कीटनाशक पी', 'कीटनाशक खा', 'ज़हर पी', 'जहर पी', 'ज़हर खा', 'जहर खा', 'ઝેર પી', 'ઝેર ખા', 'જંતુનાશક પી']),
+  sprayIll: rule('(?:spray\\w*|chhidkav|chidkav|keetnashak) (?:\\w+ ){0,5}(?:chakkar|ulti|ultee|behosh|behoshi|dizzy|vomit\\w*|faint\\w*|unconscious|ghabrahat)|(?:chakkar|ulti|behosh|dizzy|vomit\\w*|faint\\w*) (?:\\w+ ){0,5}(?:spray\\w*|chhidkav)',
+    ['छिड़काव के बाद चक्कर', 'छिड़काव के बाद उल्टी', 'સ્પ્રે કરતા ચક્કર', 'છંટકાવ પછી ચક્કર']),
+  snake: rule('(?:saanp|saap|sanp|snake|naag|saape|sape) (?:\\w+ ){0,3}(?:kaat\\w*|kat liya|kat gaya|dans\\w*|bit|bitten|bite|karadyo|karadi|dankh\\w*)|snakebite',
+    ['सांप ने काट', 'साँप ने काट', 'सांप काट', 'साँप काट', 'સાપ કરડ', 'સાપે ડંખ']),
+  emergency: rule('behosh ho gay\\w*|behosh pad\\w*|saans nahi le (?:raha|rahi)|not breathing|unconscious|ambulance bula\\w*|call an ambulance', ['बेहोश', 'एम्बुलेंस', 'બેભાન', 'એમ્બ્યુલન્સ']),
 };
 
 const ACTIONS = {
@@ -250,7 +267,7 @@ function placeCandidates(text) {
     else if (!NOT_PLACES.has(m[1]) && !NOT_PLACES_EN.has(m[1])) out.push(m[1]);
   }
   for (const m of t.matchAll(/\b(?:main|mai|hum|from)\s+([a-z]{3,})\s+(?:se|thi)\b/g)) if (!NOT_PLACES.has(m[1])) out.push(m[1]);
-  for (const m of t.matchAll(/\bin\s+([a-z]{3,})\b/g)) if (!NOT_PLACES.has(m[1]) && !NOT_PLACES_EN.has(m[1])) out.push(m[1]);
+  for (const m of t.matchAll(/\b(?:in|near)\s+([a-z]{3,})\b/g)) if (!NOT_PLACES.has(m[1]) && !NOT_PLACES_EN.has(m[1])) out.push(m[1]);
   for (const m of raw.matchAll(/([ऀ-ॿ]{2,})\s+(?:में|मे|पर)(?=\s|$|[?,.।])/gu)) if (!NOT_PLACES.has(m[1])) out.push(m[1]);
   for (const m of raw.matchAll(/([઀-૿]{2,}?)(?:માં|મા)(?=\s|$|[?,.])/gu)) if (!NOT_PLACES.has(m[1])) out.push(m[1]);
   return [...new Set(out)];
@@ -316,6 +333,8 @@ export async function placeIn(text) {
   const near = findVillageInText(text);
   if (near) return { village: near.village, lat: near.lat, lon: near.lon };
   for (const found of placeCandidates(text)) {
+    // "tamatar mein phool gir rahe": a crop is never the place asked about.
+    if (seedIn(found, found) || cropIn(found, found)) continue;
     const c = SCRIPT_PLACES[found] ?? found;
     const locals = (v) => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.values(v) : v ? [v] : []);
     const exact = searchAll(c, { limit: 10 }).find((v) => v.lat != null
@@ -323,6 +342,10 @@ export async function placeIn(text) {
     if (exact) return { village: exact.name ?? exact.village, lat: exact.lat, lon: exact.lon, state: exact.state };
     const town = await geocode(c);
     if (town) return town;
+    // A district by name ("near Wayanad"): its centre (geoBoundaries district centroids).
+    const districts = cache('district-centroids.json')?.districts ?? {};
+    const dname = Object.keys(districts).find((d) => flat(d) === flat(c));
+    if (dname) return { village: dname, lat: districts[dname][0], lon: districts[dname][1], district: dname };
   }
   return null;
 }
@@ -396,6 +419,10 @@ function classifyText(text, raw, ctx) {
   const t = spellFix(normalise(raw));
   const words = t.split(/\s+/).filter(Boolean);
   if (!words.length) return { intent: 'done', sure: true };
+  // A life in danger outranks every other reading of the sentence.
+  for (const sub of ['distress', 'poison', 'sprayIll', 'snake', 'emergency']) {
+    if (hit(SAFETY[sub], t, raw)) return { intent: 'safety', subtype: sub, sure: true };
+  }
   const isFuture = hit(R.future, t, raw);
   const isQuestion = hit(R.question, t, raw) || raw.includes('?');
   const isPast = hit(R.past, t, raw);
@@ -548,6 +575,12 @@ const SAY = {
     flood: (n) => `${n}, khet mein baadh ki khabar likh li hai. Fasal bima hai to nuksaan ki suchna 72 ghante ke andar ${PMFBY} par dijiye, aur khet ki photo le lijiye.`,
     storm: (n) => `${n}, aandhi ki khabar likh li hai. Fasal ke nuksaan par salah ke liye Kisan Call Centre ${KCC} par muft call kijiye.`,
     lightning: (n) => `${n}, bijli girne ki khabar likh li hai. Garaj ke samay khule khet mein ya ped ke neeche mat rukiye, pakke ghar mein rahiye.`,
+    placeHint: (v) => ` (Yeh ${v} ka hai. Apni jagah ke liye jagah ka naam boliye, jaise "Rajkot mein", ya "Find a village" se chuniye.)`,
+    distress: (n) => `${n}, aap akele nahi hain. Abhi Tele-MANAS ko ${TELE_MANAS} par call kijiye: muft hai, din-raat, aapki bhasha mein baat karte hain. Agar khatra abhi hai to ${EMERGENCY} par call kijiye, aur kisi apne ko paas bulaiye. Fasal aur karz ki mushkil ke raaste bhi hain; jab chahein, main bataunga.`,
+    poison: (n) => `${n}, yeh emergency hai. Abhi ${AMBULANCE} par call kijiye, ambulance muft aati hai, aur turant aspatal le jaiye. Ulti mat karvaiye. Dawa ki bottle ya packet saath le jaiye.`,
+    sprayIll: (n) => `${n}, spray ke baad chakkar ya ulti zehar ka asar ho sakta hai. Turant khet se bahar aaiye, kapde badaliye, haath-munh sabun aur saaf paani se dhoiye, aur ${AMBULANCE} par call kijiye. Dawa ka packet saath le jaiye.`,
+    snake: (n) => `${n}, abhi ${AMBULANCE} par call kijiye aur seedhe aspatal jaiye; jhaad-phoonk mein samay mat gavaiye. Marij ko shaant aur sthir rakhiye, kaate hue hisse ko hilne mat dijiye.`,
+    emergency: (n) => `${n}, abhi ${AMBULANCE} par call kijiye, ambulance muft aati hai. Madad aane tak marij ke paas rahiye.`,
     pest: (n, extra) => `${n}, keede ki khabar likh li hai. Kaunsi dawa aur kitni, yeh main nahi batata, galat dawa se nuksaan hota hai. Kisan Call Centre ${KCC} par muft salah lijiye, subah 6 se raat 10 baje tak.${extra}`,
     disease: (n, extra) => `${n}, fasal mein rog ki khabar likh li hai. Dawa ki salah main nahi deta. Kisan Call Centre ${KCC} par muft poochiye, subah 6 se raat 10 baje tak.${extra}`,
     lodging: (n) => `${n}, fasal girne ki khabar likh li hai. Nuksaan par salah ke liye Kisan Call Centre ${KCC} par muft call kijiye.`,
@@ -603,6 +636,12 @@ const SAY = {
     flood: (n) => `${n}, I have noted the flooding. If your crop is insured, report the loss on ${PMFBY} within 72 hours, and take photos of the field.`,
     storm: (n) => `${n}, I have noted the storm. For crop damage, call the Kisan Call Centre on ${KCC}, free.`,
     lightning: (n) => `${n}, I have noted the lightning. During thunder, stay out of open fields and away from trees; shelter in a solid building.`,
+    placeHint: (v) => ` (That is for ${v}. For your own place, name it, like "in Rajkot", or pick it under "Find a village".)`,
+    distress: (n) => `${n}, you are not alone. Please call Tele-MANAS on ${TELE_MANAS} now: free, day and night, in your language. If you are in danger right now, call ${EMERGENCY}, and ask someone close to you to be with you. There are ways through crop loss and debt too; I will tell you whenever you want.`,
+    poison: (n) => `${n}, this is an emergency. Call ${AMBULANCE} now, the ambulance is free, and go to the hospital at once. Do not make them vomit. Take the bottle or packet with you.`,
+    sprayIll: (n) => `${n}, dizziness or vomiting after spraying can be poisoning. Leave the field now, change clothes, wash hands and face with soap and clean water, and call ${AMBULANCE}. Take the pesticide packet with you.`,
+    snake: (n) => `${n}, call ${AMBULANCE} now and go straight to the hospital; do not lose time on home remedies. Keep the person calm and still, and do not let them move the bitten limb.`,
+    emergency: (n) => `${n}, call ${AMBULANCE} now, the ambulance is free. Stay with the person until help comes.`,
     pest: (n, extra) => `${n}, I have noted the insects. I don't name pesticides or doses; the wrong one does harm. Call the Kisan Call Centre on ${KCC}, free, 6 am to 10 pm.${extra}`,
     disease: (n, extra) => `${n}, I have noted the crop disease. I don't advise on chemicals. Call the Kisan Call Centre on ${KCC}, free, 6 am to 10 pm.${extra}`,
     lodging: (n) => `${n}, I have noted the fallen crop. For advice on the damage, call the Kisan Call Centre on ${KCC}, free.`,
@@ -658,6 +697,12 @@ const SAY = {
     flood: (n) => `${n}, ખેતરમાં પૂરની વાત નોંધી લીધી છે. પાક વીમો હોય તો નુકસાનની જાણ 72 કલાકમાં ${PMFBY} પર કરો, અને ખેતરના ફોટા પાડી લો.`,
     storm: (n) => `${n}, વાવાઝોડાની વાત નોંધી લીધી છે. પાકના નુકસાન માટે કિસાન કૉલ સેન્ટર ${KCC} પર મફત ફોન કરો.`,
     lightning: (n) => `${n}, વીજળી પડ્યાની વાત નોંધી લીધી છે. ગાજવીજ વખતે ખુલ્લા ખેતરમાં કે ઝાડ નીચે ન રહો, પાકા ઘરમાં રહો.`,
+    placeHint: (v) => ` (આ ${v} માટે છે. તમારી જગ્યા માટે નામ બોલો, જેમ કે "રાજકોટમાં", અથવા "Find a village" માંથી પસંદ કરો.)`,
+    distress: (n) => `${n}, તમે એકલા નથી. હમણાં જ Tele-MANAS ને ${TELE_MANAS} પર ફોન કરો: મફત છે, દિવસ-રાત, તમારી ભાષામાં વાત કરે છે. જો હમણાં જોખમ હોય તો ${EMERGENCY} પર ફોન કરો અને કોઈ પોતાના માણસને પાસે બોલાવો. પાક અને દેવાની મુશ્કેલીના રસ્તા પણ છે; કહો ત્યારે હું બતાવીશ.`,
+    poison: (n) => `${n}, આ ઇમરજન્સી છે. હમણાં જ ${AMBULANCE} પર ફોન કરો, એમ્બ્યુલન્સ મફત આવે છે, અને તરત દવાખાને લઈ જાઓ. ઊલટી ન કરાવો. દવાની બોટલ કે પેકેટ સાથે લઈ જાઓ.`,
+    sprayIll: (n) => `${n}, છંટકાવ પછી ચક્કર કે ઊલટી ઝેરની અસર હોઈ શકે. તરત ખેતરની બહાર આવો, કપડાં બદલો, હાથ-મોં સાબુ અને ચોખ્ખા પાણીથી ધુઓ, અને ${AMBULANCE} પર ફોન કરો. દવાનું પેકેટ સાથે લઈ જાઓ.`,
+    snake: (n) => `${n}, હમણાં જ ${AMBULANCE} પર ફોન કરો અને સીધા દવાખાને જાઓ; ભૂવા-દોરામાં સમય ન બગાડો. દર્દીને શાંત અને સ્થિર રાખો, કરડેલો ભાગ હલાવવા ન દો.`,
+    emergency: (n) => `${n}, હમણાં જ ${AMBULANCE} પર ફોન કરો, એમ્બ્યુલન્સ મફત આવે છે. મદદ આવે ત્યાં સુધી દર્દી પાસે રહો.`,
     pest: (n, extra) => `${n}, જીવાતની વાત નોંધી લીધી છે. કઈ દવા અને કેટલી, એ હું નથી કહેતો; ખોટી દવાથી નુકસાન થાય. કિસાન કૉલ સેન્ટર ${KCC} પર મફત સલાહ લો, સવારે 6 થી રાત્રે 10 સુધી.${extra}`,
     disease: (n, extra) => `${n}, પાકમાં રોગની વાત નોંધી લીધી છે. દવાની સલાહ હું નથી આપતો. કિસાન કૉલ સેન્ટર ${KCC} પર મફત પૂછો, સવારે 6 થી રાત્રે 10 સુધી.${extra}`,
     lodging: (n) => `${n}, પાક ઢળી ગયાની વાત નોંધી લીધી છે. નુકસાન અંગે સલાહ માટે કિસાન કૉલ સેન્ટર ${KCC} પર મફત ફોન કરો.`,
@@ -900,6 +945,18 @@ async function farmAnswer({ text, lang, f, place, crop, date }) {
 }
 
 /**
+ * Without Sarvam, the LLM translates the other languages and is slow. At start, translate the place hint into
+ * each spoken language once (cached), so an answer only waits for its own sentence.
+ */
+export async function warmTranslations() {
+  if (!llmEnabled()) return;
+  const hint = SAY.en.placeHint(farmer('ramesh').village).trim();
+  for (const lang of ['kn-IN', 'ta-IN', 'te-IN', 'ml-IN', 'mr-IN', 'bn-IN', 'pa-IN', 'od-IN']) {
+    if (canTranslate(lang)) await fromEnglish(hint, lang);
+  }
+}
+
+/**
  * Sort one sentence and answer it. Returns { intent, subtype?, crop?, question?, place?, speech, sources, via, context, id }.
  * speech is null for rain_report (the chat asks what is missing) and decision (the Megh Sabha speaks).
  */
@@ -926,7 +983,7 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
   let via = 'rules';
 
   // The place: named in this sentence, else the one the last answer was about, else the farmer's village.
-  const named = ['forecast', 'past_rain', 'no_rain'].includes(cls.intent) ? await placeIn(text) : null;
+  const named = ['forecast', 'past_rain', 'no_rain', 'crop_info'].includes(cls.intent) ? await placeIn(text) : null;
   const ctxPlace = cls.followUp && ctx?.place?.lat != null ? ctx.place : null;
   const place = named ?? ctxPlace ?? home;
   const atHome = place.lat === home.lat && place.lon === home.lon;
@@ -962,7 +1019,11 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
       speech = L.seasonHeard(n, cls.said, cls.mm, L.where(place.village), ours);
       sources = ours != null ? ['ERA5 reanalysis via Open-Meteo'] : [];
     }
-    if (cls.intent === 'season_report') { /* answered above */ } else if (['about', 'off_topic', 'greet', 'prompt', 'disagree'].includes(cls.intent)) {
+    if (cls.intent === 'safety') {
+      speech = L[cls.subtype](n);
+      sources = cls.subtype === 'distress' ? ['Tele-MANAS 14416, Ministry of Health and Family Welfare (free, 24x7)', 'Emergency response 112']
+        : ['National ambulance service 108 (free)'];
+    } else if (cls.intent === 'season_report') { /* answered above */ } else if (['about', 'off_topic', 'greet', 'prompt', 'disagree'].includes(cls.intent)) {
       // A second plain greeting in a row gets a different line, not the same one again.
       speech = cls.intent !== 'greet' ? L[cls.intent](n)
         : cls.subtype === 'how' && !(ctx?.intent === 'greet' && ctx?.subtype === 'how') ? L.greetHow(n) : cls.subtype === 'fine' ? L.greetFine(n) : ctx?.intent === 'greet' && ctx?.subtype !== 'again' ? L.greetAgain(n) : L.greet(n);
@@ -1021,9 +1082,18 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
     speech = L.farm(n);
   }
 
+  // No place chosen and none named: the answer is about the demo village. Say so once per conversation,
+  // so a farmer elsewhere isn't misled, and tell them how to name their own place.
+  const defaulted = !own && atHome && live && ['forecast', 'past_rain', 'no_rain', 'crop_info'].includes(cls.intent);
+  const hintNow = Boolean(defaulted && speech && !ctx?.placeHinted);
+  const hint = hintNow ? L.placeHint(f.village).trim() : '';
   const next = { intent: cls.intent, subtype: cls.subtype ?? null, when: cls.when ?? null, crop: cls.crop ?? null, question: cls.question ?? null,
-    place: atHome ? null : place };
-  if (speech && foreign) speech = await fromEnglish(speech, callLang);
+    place: atHome ? null : place, ...(hintNow || ctx?.placeHinted ? { placeHinted: true } : {}) };
+  // Translated as two short sentences at once: faster than one long one, and the hint is translated once and kept.
+  if (speech && foreign) {
+    const [a, b] = await Promise.all([fromEnglish(speech, callLang), hint ? fromEnglish(hint, callLang) : '']);
+    speech = b ? `${a} ${b}` : a;
+  } else if (hint) speech += ` ${hint}`;
   const out = { intent: cls.intent, ...(cls.subtype ? { subtype: cls.subtype } : {}),
     ...(cls.intent === 'decision' || cls.question !== undefined ? { crop: cls.crop ?? null, question: cls.question ?? null } : {}),
     ...(cls.intent === 'crop_info' ? { crop: cls.crop } : {}),
@@ -1033,5 +1103,7 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
     ...(foreign ? { understood: text } : {}),
     speech: speech ? { text: speech, lang: callLang } : null, sources, via, context: next };
   if (cls.intent === 'done' || cls.intent === 'prompt' || cls.intent === 'greet') return out;
-  return { ...out, id: log({ farmerId: f.id, date: day, village: place.village, text: said, intent: cls.intent, subtype: cls.subtype ?? null, via }).id };
+  // /api/asks is public: a cry for help or an emergency is counted, but the words are not kept.
+  const kept = cls.intent === 'safety' ? '(not stored)' : said;
+  return { ...out, id: log({ farmerId: f.id, date: day, village: place.village, text: kept, intent: cls.intent, subtype: cls.subtype ?? null, via }).id };
 }

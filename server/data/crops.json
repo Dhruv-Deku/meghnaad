@@ -109,6 +109,9 @@
         "to": "12-10",
         "best": "11-15"
       },
+      "lateWindow": {
+        "to": "12-15"
+      },
       "earlySowing": {
         "until": "11-15",
         "tminMax": 13,
@@ -120,6 +123,11 @@
           "rule": "In South Saurashtra, early wheat sowing in the first fortnight of November suits days with minimum 12-13 C and maximum 30-31 C (variety GW-366).",
           "source": "Junagadh Agricultural University, agro-meteorology recommendations (2010-11)",
           "url": "https://www.jau.in/storage/document/dynamic_document//agro_meteo_recommendation_20260508_1519.pdf"
+        },
+        {
+          "rule": "Late-sown wheat goes in 25-30 days after timely sowing (first fortnight of November), so until about mid-December, with a late-sown variety and a lower yield.",
+          "source": "Journal of Wheat Research (ICAR-IIWBR), late-sown wheat study",
+          "url": "https://epubs.icar.org.in/index.php/JWR/article/download/135083/55161/421851"
         },
         {
           "rule": "15 November sowing gave the highest grain yield at Anand, followed by 30 November.",

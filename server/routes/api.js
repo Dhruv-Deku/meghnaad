@@ -29,6 +29,7 @@ import { currentVote, openVote, castVote, revealVote, closeVote } from '../lib/v
 import { rainingNow } from '../lib/rainingnow.js';
 import { seedCost } from '../lib/seedcost.js';
 import { schemeList, mandiAnswer, photoDiagnosis, PHOTO_TYPES } from '../lib/sidedesk.js';
+import { bridgeEnabled, bridgeKeyOk, inbound, pendingSms, ackSms, phoneStatus } from '../lib/phone.js';
 
 export const api = Router();
 
@@ -45,9 +46,9 @@ const scenarios = () => [
 
 api.get('/config', (_req, res) => res.json({ ...keys(), today: todayIST(), scenarios: scenarios(),
   sarvamQuota: sarvamEnabled() ? quota() : null, llmModel: llmEnabled() ? (process.env.LLM_MODEL || 'muse-spark-1.3') : null, llmQuota: llmEnabled() ? llmQuota() : null,
-  // Every language Sarvam hears and translates; `voice` where it can also speak. Without Sarvam, the three
-  // the rules read directly.
-  languages: (sarvamEnabled() ? ALL_LANGS : ['hi-IN', 'gu-IN', 'en-IN']).map((code) => ({ code, voice: !sarvamEnabled() || VOICE_LANGS.includes(code) })) }));
+  // Every language Sarvam hears and translates; `voice` where it can also speak. Without Sarvam but with the LLM,
+  // the 11 languages the browser can hear (the LLM translates); with neither, the three the rules read directly.
+  languages: (sarvamEnabled() ? ALL_LANGS : llmEnabled() ? VOICE_LANGS : ['hi-IN', 'gu-IN', 'en-IN']).map((code) => ({ code, voice: !sarvamEnabled() || VOICE_LANGS.includes(code) })) }));
 
 // Reports from real phones (a farmer in the field, a judge in the hall) are tagged with their source and
 // limited per phone, and overall, so a QR code on a big screen can't flood the map.
@@ -105,6 +106,28 @@ api.post('/report', async (req, res) => {
     villageFacts: villageFacts(place.village), lightning: lightningAt(place.lat, place.lon) });
   broadcast('report', saved);
   res.json({ report, readBack, clarify, crowd: check });
+});
+
+// Keypad phones, through the Android bridge phone (docs/PHONE-BRIDGE.md). Every call needs the shared
+// X-Bridge-Key; without PHONE_BRIDGE_KEY in .env the bridge is off (501).
+const bridge = (req, res, next) => {
+  if (!bridgeEnabled()) return res.status(501).json({ error: 'phone bridge off: set PHONE_BRIDGE_KEY' });
+  if (!bridgeKeyOk(req.get('x-bridge-key'))) return res.status(401).json({ error: 'wrong bridge key' });
+  next();
+};
+api.get('/phone/status', (_req, res) => res.json(phoneStatus()));
+api.post('/phone/inbound', bridge, async (req, res, next) => {
+  try {
+    const out = await inbound(req.body ?? {});
+    if (out.error) return res.status(out.status ?? 400).json({ error: out.error });
+    res.json(out);
+  } catch (e) { next(e); }
+});
+api.get('/phone/outbox', bridge, (_req, res) => res.json(pendingSms()));
+api.post('/phone/outbox/ack', bridge, (req, res) => {
+  const ids = req.body?.ids;
+  if (!Array.isArray(ids) || ids.some((i) => typeof i !== 'string')) return res.status(400).json({ error: 'ids must be a list of outbox ids' });
+  res.json(ackSms(ids));
 });
 
 // The farmer's location: search towns and villages, or the nearest village to a GPS point.
