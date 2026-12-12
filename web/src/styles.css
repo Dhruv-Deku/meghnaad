@@ -750,6 +750,7 @@ kbd {
 .ph-line { padding: 8px 0 10px; border-bottom: 1px solid var(--rule); }
 .ph-line.is-farmer { padding-left: 12px; border-left: 2px solid var(--rain); }
 .ph-line.is-interim { opacity: 0.6; }
+.ph-line.is-waiting { opacity: 0.65; font-style: italic; }
 .ph-line-meta { display: flex; gap: 8px; font: 500 12px var(--mono); color: var(--muted); }
 .ph-line-lang { margin-left: 4px; font-weight: 400; }
 .ph-line p { margin: 4px 0 0; font-size: 18px; line-height: 1.4; }

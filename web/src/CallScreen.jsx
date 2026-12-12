@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { callReducer, initialCallState, promptFor, needsListen } from './callFlow.js';
 import { speak, listen, stopSpeaking, LISTEN_CAP_MS } from './voice.js';
+import { fillerFor, FIRST_MS, LONG_MS } from './filler.js';
 import { postReport, postAsk, postTranslate } from './api.js';
 import { FARMER, offeredLanguages } from './farmer.js';
 import { DEMO } from './demoScript.js';
@@ -41,6 +42,9 @@ export default function CallScreen({ date, languages, place, onPlace, onReport, 
   const voiceProblemRef = useRef(null);
   const [voiceNote, setVoiceNote] = useState(null);
   const [typed, setTyped] = useState('');
+  const [waiting, setWaiting] = useState(null);           // the "one moment" line while an answer is on its way
+  const fillerTimers = useRef([]);
+  const clearFillers = () => { fillerTimers.current.forEach(clearTimeout); fillerTimers.current = []; setWaiting(null); };
   const [answeredAt, setAnsweredAt] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const demoRef = useRef(demo);
@@ -142,14 +146,25 @@ export default function CallScreen({ date, languages, place, onPlace, onReport, 
   }, [state.submitSeq, state.phase]);
 
   // Whatever the farmer said first is sorted by the server: rain report, question, damage, or something else.
+  // A slow answer (forecast call, translation, LLM) never leaves the chat silent: a short line after 1.2 s, another
+  // after 8 s, spoken in a voice chat; the answer interrupts it. The scripted demo keeps its own timing.
   useEffect(() => {
     if (state.phase !== 'routing' || askedSeq.current === state.askSeq) return;
     askedSeq.current = state.askSeq;
+    const lang = state.lang;
+    const say = (stage) => () => {
+      const line = fillerFor(lang, stage);
+      setWaiting(line);
+      if (state.voice && !voiceProblemRef.current) speak(line, lang).catch(() => {});
+    };
+    clearFillers();
+    if (!demoRef.current) fillerTimers.current = [setTimeout(say('first'), FIRST_MS), setTimeout(say('long'), LONG_MS)];
     postAsk({ ...state.ask, date, place }, apiOpts())
-      .then((result) => dispatch({ type: 'ASK_RESULT', result }))
-      .catch(() => dispatch({ type: 'ASK_ERROR' }));
+      .then((result) => { clearFillers(); dispatch({ type: 'ASK_RESULT', result }); })
+      .catch(() => { clearFillers(); dispatch({ type: 'ASK_ERROR' }); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.askSeq, state.phase]);
+  useEffect(() => () => fillerTimers.current.forEach(clearTimeout), []);
 
   // A sow / irrigate / spray / frost / harvest question: the Megh Sabha answers it for that crop.
   useEffect(() => {
@@ -370,6 +385,12 @@ export default function CallScreen({ date, languages, place, onPlace, onReport, 
                     <p lang={b.lang}>{b.text}</p>
                   </li>
                 ))}
+                {waiting && (
+                  <li className="ph-line is-meghnaad is-waiting" aria-live="polite">
+                    <span className="ph-line-meta">MEGHNAAD</span>
+                    <p lang={state.lang}>{waiting}</p>
+                  </li>
+                )}
                 {listening && interim && (
                   <li className="ph-line is-farmer is-interim">
                     <span className="ph-line-meta">{FARMER.name}<span className="ph-line-lang">Listening in {LANG_NAMES[state.lang] ?? state.lang}</span></span>
