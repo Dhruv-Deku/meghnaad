@@ -1,0 +1,36 @@
+{
+ "testYears": "2015-2025",
+ "places": 194,
+ "rules": {
+  "first rain (today)": {
+   "farmerSeasons": 2086,
+   "seedLost": 565,
+   "seedLostPct": 27.1,
+   "sownAtWindowEnd": 0,
+   "avgDaysLate": 0.0
+  },
+  "soil rule only": {
+   "farmerSeasons": 2086,
+   "seedLost": 571,
+   "seedLostPct": 27.4,
+   "sownAtWindowEnd": 52,
+   "avgDaysLate": 5.2
+  },
+  "MEGHNAAD (soil + usual onset)": {
+   "farmerSeasons": 2086,
+   "seedLost": 557,
+   "seedLostPct": 26.7,
+   "sownAtWindowEnd": 53,
+   "avgDaysLate": 6.6
+  }
+ },
+ "meghnaadUnsown": {
+  "seasons": 53,
+  "firstRainWouldHaveLost": 36,
+  "pct": 67.9
+ },
+ "definitions": {
+  "forcedSowing": "a farmer still waiting when the window (10 Jun - 7 Aug) closes sows on 7 Aug",
+  "seedLost": ">= 10 consecutive days < 2.5 mm starting within 20 days of sowing"
+ }
+}

@@ -16,7 +16,21 @@ From `GET /api/accuracy`: IMD rain, 194 places, rule chosen on 1995-2014 and tes
 | Soil rule only | 25.7% | 2.5% | 4.4 |
 | MEGHNAAD | **25.0%** | 2.5% | 5.9 |
 
-The gain is real but modest: 2.1 points, about 1 lost sowing in 13 saved. With 2024-2025 archived forecasts it is
+**Corrected 12 Dec (`server/scripts/backtest-unsown.py`, `data/cache/backtest-unsown.json`).** The table above counts
+a season the rule never sows as "no seed lost". When a farmer still waiting as the window closes sows on 7 August
+anyway, as farmers do:
+
+| Rule | Seed lost | Sown at the window's end | Days later |
+| --- | --- | --- | --- |
+| Sow on the first big rain (today's habit) | 27.1% | 0 | 0 |
+| Soil rule only | 27.4% | 52 | 5.2 |
+| MEGHNAAD | **26.7%** | 53 | 6.6 |
+
+Of the 53 seasons MEGHNAAD's rule never sowed, sowing on the first rain would have lost 36. So most of the 2.1-point
+gain below was not sowing at all; the real gain from history alone is 0.4 points (8 of 2,086 farmer-seasons). The
+value has to come from live forecasts and real reports, which this backtest cannot score.
+
+The gain is real but modest: 2.1 points, about 1 lost sowing in 13 saved (counting never-sown seasons as safe; see above). With 2024-2025 archived forecasts it is
 mixed: better in 2024 (10.4% vs 13.0%), worse in 2025 (17.6% vs 16.6%). Say this plainly if asked.
 
 Inputs, measured:
