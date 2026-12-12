@@ -163,12 +163,12 @@ function usePlay(playing, setPlaying, index, setIndex, last) {
 const sabhaFor = (date) => postSabha({ farmerId: FARMER.id, crop: 'groundnut', question: 'sow', date }, { allowMock: false });
 
 /**
- * The June 2015 false start (GET /api/timemachine): IMD rain bars with the satellite's rain as violet
+ * The June 2015 false start (GET /api/timemachine): IMD rain bars with the satellite's rain as teal
  * outlines, satellite topsoil moisture on the right axis, the storm, "Sowed here" and "Seed died", a day
  * slider with what MEGHNAAD would have said, the Physics agent's "wetter than" share on two days, and
  * a greenness strip. Loads when first opened; a new `jumpToken` jumps back to the sowing day.
  */
-function Replay2015({ active, jumpToken }) {
+function Replay2015({ active, jumpToken, compact = false }) {
   const [tm, setTm] = useState(null);
   const [sat, setSat] = useState(null);
   const [ndvi, setNdvi] = useState(null);
@@ -227,9 +227,9 @@ function Replay2015({ active, jumpToken }) {
 
   return (
     <div className="tm">
-      <p className="panel-sub">{summaryText(tm)}</p>
+      {!compact && <p className="panel-sub">{summaryText(tm)}</p>}
 
-      <div className={`tm-verdict ${verdict.falseStart ? 'is-wait' : ''}`} aria-live="polite">
+      {!compact && <div className={`tm-verdict ${verdict.falseStart ? 'is-wait' : ''}`} aria-live="polite">
         {verdict.falseStart ? (
           <>
             <p className="tm-verdict-main">{verdict.text}</p>
@@ -238,7 +238,7 @@ function Replay2015({ active, jumpToken }) {
         ) : (
           <p className="tm-verdict-day">{verdict.text}</p>
         )}
-      </div>
+      </div>}
 
       <Chart tm={tm} index={index} sat={sat} />
 
@@ -251,16 +251,16 @@ function Replay2015({ active, jumpToken }) {
 
       <Controls index={index} last={last} setIndex={setIndex} playing={playing} setPlaying={setPlaying} valueText={valueText} />
 
-      <dl className="tm-day">
+      {!compact && <dl className="tm-day">
         <div><dt>Day</dt><dd>{formatDay(day.date)}</dd></div>
         <div><dt>Rain, IMD</dt><dd>{day.rainMm ?? '—'} mm</dd></div>
         {satDay && <div><dt>Rain, satellite</dt><dd>{satDay.rainMm ?? '—'} mm</dd></div>}
         {satDay?.sm != null
           ? <div><dt>Topsoil, satellite</dt><dd>{satDay.sm} m³/m³</dd></div>
           : <div><dt>Soil moisture</dt><dd>{day.soil == null ? '—' : `${Math.round(day.soil * 100)}%`}</dd></div>}
-      </dl>
+      </dl>}
 
-      {(june || july || tm.storm) && (
+      {!compact && (june || july || tm.storm) && (
         <ul className="tm-notes">
           {tm.storm && <li>{stormLine(tm.storm)}.</li>}
           {june && <li>25 June: topsoil wetter than {june.pct}% of the previous {june.years} years at that week.</li>}
@@ -268,7 +268,7 @@ function Replay2015({ active, jumpToken }) {
         </ul>
       )}
 
-      {ndvi && <NdviStrip ndvi={ndvi} year={2015} />}
+      {!compact && ndvi && <NdviStrip ndvi={ndvi} year={2015} />}
     </div>
   );
 }
@@ -361,6 +361,7 @@ function Season2025({ active, date = '2025-05-22' }) {
   );
 }
 
-export default function TimeMachine({ active, jumpToken = 0, year = 2015 }) {
-  return year === 2025 ? <Season2025 active={active} /> : <Replay2015 active={active} jumpToken={jumpToken} />;
+/** compact: the chart, its key and the player only, for the story pages (the console shows the day's numbers and notes). */
+export default function TimeMachine({ active, jumpToken = 0, year = 2015, compact = false }) {
+  return year === 2025 ? <Season2025 active={active} /> : <Replay2015 active={active} jumpToken={jumpToken} compact={compact} />;
 }

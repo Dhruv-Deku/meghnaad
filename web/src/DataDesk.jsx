@@ -1,6 +1,6 @@
 // The console's Data desk: every number MEGHNAAD holds about a district, drawn. One district at a time
 // (the farmer's by default), then all of India, the day's reports, and a 3D view of the neighbourhood.
-// Colour keeps its meaning: rain blue, dry amber, heat and lightning red, satellite violet.
+// Colour keeps its meaning: rain blue, dry amber, heat and lightning red, satellite teal.
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getDistrictsCached } from './api.js';
 import { DISTRICT_LAYERS, DEFAULT_LAYER, layerById, formatValue, normName, yearWithData } from './mapLayers.js';

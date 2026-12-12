@@ -13,7 +13,6 @@ class ThreeBoundary extends Component {
 
 // three.js, fiber and drei load in their own chunk, after the page text is on screen.
 const stage = () => import('../three/Stage.jsx');
-const GlobeCanvas = lazy(() => stage().then((m) => ({ default: m.GlobeCanvas })));
 const ModelView = lazy(() => stage().then((m) => ({ default: m.ModelView })));
 export const Port3D = lazy(() => stage().then((m) => ({ default: m.Port3D })));
 export const PhoneCanvas = lazy(() => stage().then((m) => ({ default: m.PhoneCanvas })));
@@ -48,33 +47,5 @@ export function Model3D({ name, dark, webgl, className, progress }) {
         <ModelView className={className} url={m.url} scale={m.scale} tilt={m.tilt} y={m.y} dark={dark} progress={progress} />
       </Suspense>
     </ThreeBoundary>
-  );
-}
-
-export function Globe3D({ dark, webgl, progress }) {
-  if (!webgl) return <div className="globe-still" />;
-  return (
-    <ThreeBoundary fallback={<div className="globe-still" />}>
-      <Suspense fallback={<div className="globe-still" />}>
-        <GlobeCanvas className="globe-view" dark={dark} progress={progress} />
-      </Suspense>
-    </ThreeBoundary>
-  );
-}
-
-/** Closing band on every story page: one big line and the way into the console. */
-export function Cta({ line, onDemo, secondary, next }) {
-  return (
-    <section className="cta" aria-labelledby="cta-title">
-      <div className="wrap">
-        <h2 id="cta-title" className="cta-title" data-reveal>{line}</h2>
-        <div className="actions">
-          <a className="btn btn-primary btn-lg" href="#/console">Open the live console</a>
-          {onDemo && <button type="button" className="btn btn-secondary btn-lg" onClick={onDemo}>Watch the demo</button>}
-          {secondary}
-        </div>
-        {next && <a className="next-link" href={next.href}>{next.label}</a>}
-      </div>
-    </section>
   );
 }

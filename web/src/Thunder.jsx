@@ -6,7 +6,8 @@ import { speak, listen, hasRecognition } from './voice.js';
  * Thunder counter. Tap at the flash and again at the thunder, or say "bijli" then "garja".
  * Distance = seconds × 0.343 km. Under 8 km MEGHNAAD speaks a Hindi warning and the screen flashes red.
  */
-export default function Thunder() {
+/** heading: 'h2' in the console's sheet, 'h3' under a page section's own h2. */
+export default function Thunder({ heading: Heading = 'h2' }) {
   const [phase, setPhase] = useState('idle'); // idle | counting | result
   const [seconds, setSeconds] = useState(0);
   const [voiceOn, setVoiceOn] = useState(false);
@@ -74,7 +75,7 @@ export default function Thunder() {
 
   return (
     <section className="thunder" aria-labelledby="thunder-title">
-      <h2 id="thunder-title" className="panel-title">Thunder distance</h2>
+      <Heading id="thunder-title" className="panel-title">Thunder distance</Heading>
       <p className="panel-sub">Tap at the flash, tap again at the thunder. Or say “bijli”, then “garja”.</p>
 
       <div className="thunder-row">

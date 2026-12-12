@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useKit } from '../kit.js';
+import { PrimaryButton, SiteFooter } from './Site.jsx';
 import { getFacts, getScoreboard, getAccuracy, getDistrictsCached } from '../api.js';
 import { friendlyError } from '../errors.js';
 import { notifyError } from '../notify.js';
@@ -73,21 +75,34 @@ export function orderFacts(local) {
   return { lead, rest, india: byId.get('false_start_india') };
 }
 
-function WhyPanel() {
-  const { data, error, retry } = useData(getFacts);
+function useFacts() { return useData(getFacts); }
+
+/** The four facts the story leans on, large, for the hero's frame. */
+function LeadFacts({ facts }) {
+  const { data, error, retry } = facts;
   if (!data) return <Loading error={error} retry={retry} what="facts" />;
-  const { lead, rest, india } = orderFacts(data.local);
+  const { lead, india } = orderFacts(data.local);
+  return (
+    <ul className="fact-grid fact-grid--lead">
+      {lead.map((f) => (
+        <FactTile key={f.id} fact={f} extra={f.id === 'false_start_amreli' && india ? <span className="fact-vs"> vs <Reading value={india.value} unit={india.unit} /> for India</span> : null} />
+      ))}
+    </ul>
+  );
+}
+
+function LocalFacts({ facts }) {
+  const { data, error, retry } = facts;
+  if (!data) return <Loading error={error} retry={retry} what="facts" />;
+  return <ul className="fact-grid">{orderFacts(data.local).rest.slice(0, 8).map((f) => <FactTile key={f.id} fact={f} />)}</ul>;
+}
+
+function NationalFacts({ facts }) {
+  const { data, error, retry } = facts;
+  if (!data) return <Loading error={error} retry={retry} what="facts" />;
   return (
     <>
-      <ul className="facts is-lead">
-        {lead.map((f) => (
-          <FactTile key={f.id} fact={f} extra={f.id === 'false_start_amreli' && india ? <span className="fact-vs"> vs <Reading value={india.value} unit={india.unit} /> for India</span> : null} />
-        ))}
-      </ul>
-      <h2 className="proof-h3">Amreli and Saurashtra</h2>
-      <ul className="facts">{rest.map((f) => <FactTile key={f.id} fact={f} />)}</ul>
-      <h2 className="proof-h3">India</h2>
-      <ul className="facts">{(data.national ?? []).map((f) => <FactTile key={f.id} fact={f} />)}</ul>
+      <ul className="fact-grid">{(data.national ?? []).slice(0, 8).map((f) => <FactTile key={f.id} fact={f} />)}</ul>
       {data.note && <p className="proof-note">{data.note}</p>}
     </>
   );
@@ -161,7 +176,7 @@ function LightningProfile({ district }) {
   const peakHour = l.hourlySharePct?.indexOf(Math.max(...l.hourlySharePct)) ?? -1;
   return (
     <section className="lp">
-      <h2 className="proof-h3">When lightning strikes in {district}</h2>
+      <h3 className="proof-h3">When lightning strikes in {district}</h3>
       <p className="proof-lead">{lightningLine(district, l)}</p>
       <p className="lp-cap">Share of the year's flashes, by month</p>
       <Bars values={l.monthlySharePct} labels={MONTHS} peak={peakMonth} label={`Lightning by month in ${district}`} />
@@ -179,7 +194,7 @@ function LightningProfile({ district }) {
 function ThunderPanel() {
   return (
     <>
-      <Thunder />
+      <Thunder heading="h3" />
       <LightningProfile district={FARMER.district} />
     </>
   );
@@ -202,7 +217,7 @@ function AccuracyPanel() {
     <>
       {sow && (
         <section className="acc">
-          <h2 className="proof-h3">Sowing advice, {sow.places} places, {sow.testYears} ({sow.firstRain?.farmerSeasons} farmer-seasons)</h2>
+          <h3 className="proof-h3">Sowing advice, {sow.places} places, {sow.testYears} ({sow.firstRain?.farmerSeasons} farmer-seasons)</h3>
           <table className="acc-table">
             <thead><tr><th scope="col">Rule</th><th scope="col">Seed lost</th><th scope="col">Never sowed</th><th scope="col">Days later</th></tr></thead>
             <tbody>
@@ -225,7 +240,7 @@ function AccuracyPanel() {
       )}
       {forecasts && (
         <section className="acc">
-          <h2 className="proof-h3">Forecasts, {forecasts.places} places, {forecasts.years?.join(' and ')} monsoons</h2>
+          <h3 className="proof-h3">Forecasts, {forecasts.places} places, {forecasts.years?.join(' and ')} monsoons</h3>
           <table className="acc-table">
             <thead><tr><th scope="col">Model and question</th><th scope="col">Right</th><th scope="col">Caught</th><th scope="col">False alarms</th></tr></thead>
             <tbody>
@@ -246,7 +261,7 @@ function AccuracyPanel() {
       )}
       {satellite && (
         <section className="acc">
-          <h2 className="proof-h3">Satellite rain at Amreli, {satellite.period}</h2>
+          <h3 className="proof-h3">Satellite rain at Amreli, {satellite.period}</h3>
           <ul className="facts is-small">
             <li className="fact"><span className="fact-value"><Reading value={satellite.rainDaysCaughtPct} unit="%" /></span><span className="fact-text">of the days the gauges had rain, the satellite saw rain too</span></li>
             <li className="fact"><span className="fact-value"><Reading value={satellite.bigRainDaysCaughtPct} unit="%" /></span><span className="fact-text">of the days the gauges had 50 mm or more, it saw over 25 mm</span></li>
@@ -256,7 +271,7 @@ function AccuracyPanel() {
       )}
       {speech?.languages && (
         <section className="acc">
-          <h2 className="proof-h3">Speech to text ({speech.model})</h2>
+          <h3 className="proof-h3">Speech to text ({speech.model})</h3>
           <table className="acc-table">
             <thead><tr><th scope="col">Language</th><th scope="col">Words wrong</th><th scope="col">Clips</th></tr></thead>
             <tbody>
@@ -272,43 +287,52 @@ function AccuracyPanel() {
   );
 }
 
-const TABS = [
-  { id: 'why', label: 'Why MEGHNAAD', Panel: WhyPanel },
-  { id: 'accuracy', label: 'Is it accurate?', Panel: AccuracyPanel },
-  { id: 'folk', label: 'Folk scoreboard', Panel: FolkPanel },
-  { id: 'thunder', label: 'Thunder', Panel: ThunderPanel },
-];
+function Part({ id, title, line, h = 1, children }) {
+  return (
+    <section className="section" id={id} style={{ '--h': h }} aria-labelledby={`${id}-h`}>
+      <div className="wrap">
+        <div className="section-head">
+          <h2 id={`${id}-h`}>{title}</h2>
+          {line && <p className="muted">{line}</p>}
+        </div>
+        {children}
+      </div>
+    </section>
+  );
+}
 
 export default function Proof() {
-  const [tab, setTab] = useState('why');
-  const { Panel } = TABS.find((t) => t.id === tab);
-  // Arrow keys, Home and End move between tabs (the WAI-ARIA tabs pattern).
-  const onTabKey = (e) => {
-    const i = TABS.findIndex((t) => t.id === tab);
-    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
-    if (next == null) return;
-    e.preventDefault();
-    const t = TABS[(next + TABS.length) % TABS.length];
-    setTab(t.id);
-    document.getElementById(`proof-tab-${t.id}`)?.focus();
-  };
+  const root = useRef(null);
+  useKit(root);
+  const facts = useFacts();
   return (
-    <div className="page proof">
-      <header className="proof-head wrap">
-        <h1>Proof</h1>
-        <p className="body-lg">Every number here comes from MEGHNAAD's server with its source. Tap a number to see where it came from.</p>
-        <div className="proof-tabs" role="tablist" aria-label="Proof" onKeyDown={onTabKey}>
-          {TABS.map((t) => (
-            <button key={t.id} type="button" role="tab" id={`proof-tab-${t.id}`} aria-selected={tab === t.id} aria-controls="proof-panel"
-              tabIndex={tab === t.id ? 0 : -1} onClick={() => setTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </header>
-      <section className="proof-panel wrap" id="proof-panel" role="tabpanel" aria-labelledby={`proof-tab-${tab}`}>
-        <Panel />
-      </section>
-    </div>
+    <>
+      <main id="main" tabIndex={-1} ref={root} className="page proof">
+        <section className="hero hero--split" data-enter aria-labelledby="hero-h">
+          <div className="wrap">
+            <div className="hero-text grid hero__grid">
+              <div className="hero__text span-5" data-moment="liquid-type">
+                <p className="hero__kicker"><span className="dot" aria-hidden="true" />Click a figure to see its source</p>
+                <h1 id="hero-h" className="mo-lt__type">Sowing advice, scored against measured rain</h1>
+                <p className="hero__lead">
+                  Every number here comes from MEGHNAAD’s server: what it gets right, where it helps only a little, and how folk sayings
+                  score against measured rain.
+                </p>
+                <div className="btn-row"><PrimaryButton /></div>
+              </div>
+              <div className="hero__media span-6 start-7 hero-frame">
+                <LeadFacts facts={facts} />
+              </div>
+            </div>
+          </div>
+        </section>
+        <Part id="amreli" title="Amreli and Saurashtra in figures"><LocalFacts facts={facts} /></Part>
+        <Part id="india" title="India’s rain-fed farms in figures"><NationalFacts facts={facts} /></Part>
+        <Part id="accuracy" h={2} title="MEGHNAAD’s accuracy, weak spots included" line="Measured on past seasons the rules never saw. Where MEGHNAAD helps only a little, the table says so."><AccuracyPanel /></Part>
+        <Part id="folk" h={2} title="Folk sayings scored on 2010–2025 rain"><FolkPanel /></Part>
+        <Part id="thunder" h={2} title="MEGHNAAD’s thunder timer and lightning hours"><ThunderPanel /></Part>
+      </main>
+      <SiteFooter line="Every figure on this page is in the console too" sub="Open the Data desk there for the district behind each number." />
+    </>
   );
 }
