@@ -83,7 +83,9 @@ export default function Thunder({ heading: Heading = 'h2' }) {
           {phase === 'counting' ? 'Thunder heard' : 'Flash seen'}
         </button>
         <output className={`thunder-readout ${danger ? 'is-danger' : ''}`} aria-live="polite">
-          {phase === 'idle' && <span className="thunder-num">—</span>}
+          {/* the box says what it will hold before the first tap: a bare dash read as a broken value */}
+          <span className="thunder-label">{phase === 'counting' ? 'Since the flash' : 'How far'}</span>
+          {phase === 'idle' && <span className="thunder-num is-idle">— km</span>}
           {phase === 'counting' && <span className="thunder-num">{seconds.toFixed(1)} s</span>}
           {phase === 'result' && (
             <>

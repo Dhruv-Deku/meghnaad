@@ -167,7 +167,14 @@ export default function CallScreen({ date, languages, place, onPlace, onReport, 
   }, [state.phase, state.submitSeq, state.report, onConfirmed]);
 
   useEffect(() => {
-    logRef.current?.scrollTo?.({ top: logRef.current.scrollHeight, behavior: 'smooth' });
+    const log = logRef.current;
+    if (!log) return;
+    // On a phone the chat is the page (the log doesn't scroll itself): bring the newest line into view instead.
+    if (typeof getComputedStyle === 'function' && getComputedStyle(log).overflowY === 'visible') {
+      if (bubbles.length) log.querySelector('.ph-lines > li:last-child')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
+    log.scrollTo?.({ top: log.scrollHeight, behavior: 'smooth' });
   }, [bubbles, interim]);
 
 
@@ -322,7 +329,7 @@ export default function CallScreen({ date, languages, place, onPlace, onReport, 
           <p className="ph-inc-sub">About your {state.missedCalls} missed call{state.missedCalls > 1 ? 's' : ''}. Answer to report the rain.</p>
           <div className="ph-inc-actions">
             <span className="ph-round-wrap">
-              <button type="button" className="ph-round is-decline" onClick={pressRed} aria-label="Hang up">
+              <button type="button" className="ph-round is-decline" onClick={pressRed} aria-label="Decline">
                 <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M12 9c-1.6 0-3.15.25-4.6.72v3.1a1 1 0 0 1-.56.9 11.5 11.5 0 0 0-2.66 1.85 1 1 0 0 1-1.41 0L.29 13.08a1 1 0 0 1 0-1.41A16.9 16.9 0 0 1 12 7c4.4 0 8.4 1.7 11.71 4.67a1 1 0 0 1 0 1.41l-2.48 2.49a1 1 0 0 1-1.41 0 11.3 11.3 0 0 0-2.67-1.85 1 1 0 0 1-.56-.9v-3.1A15 15 0 0 0 12 9Z" /></svg>
               </button>
               Decline
@@ -407,7 +414,7 @@ export default function CallScreen({ date, languages, place, onPlace, onReport, 
               id="typed-answer"
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
-              placeholder={canStart ? 'Kuch bhi likhiye: baarish, sawaal, nuksaan' : 'Jawab likhiye'}
+              placeholder={canStart ? 'Kuch bhi likhiye…' : 'Jawab likhiye…'}
               lang={state.lang}
               autoComplete="off"
             />

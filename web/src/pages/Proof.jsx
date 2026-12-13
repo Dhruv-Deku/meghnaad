@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useKit } from '../kit.js';
-import { PrimaryButton, SiteFooter } from './Site.jsx';
+import { PrimaryButton, SiteFooter, SkyFrame } from './Site.jsx';
 import { getFacts, getScoreboard, getAccuracy, getDistrictsCached } from '../api.js';
 import { friendlyError } from '../errors.js';
 import { notifyError } from '../notify.js';
@@ -35,11 +35,29 @@ function Loading({ error, what, retry }) {
     return (
       <div className="proof-error" role="alert">
         <p>{error}</p>
-        {retry && <button type="button" className="btn btn-secondary" onClick={retry}>Try again</button>}
+        {retry && <button type="button" className="btn btn--secondary" onClick={retry}>Try again</button>}
       </div>
     );
   }
   return <div className="proof-skeleton" role="status" aria-label={`Loading ${what}`}><span /><span /><span /></div>;
+}
+
+const MONTH = '(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)';
+
+/**
+ * The server's notes as a reader expects them: "≥ 20 mm" and "under 2.5 mm" for ">= 20 mm" and "< 2.5 mm", en dashes
+ * in ranges ("2015–2025", "10 Jun–7 Aug", "June–September", "Jun–Sep"). capital: start with a capital letter.
+ */
+export function tidyText(text, { capital = false } = {}) {
+  if (typeof text !== 'string') return text;
+  const t = text
+    .replace(/>=\s*/g, '≥ ')
+    .replace(/<=\s*/g, '≤ ')
+    .replace(/(^|[\s(])<\s*(?=\d)/g, '$1under ')
+    .replace(/\b(\d{4})-(\d{4})\b/g, '$1–$2')
+    .replace(/\b(\d{1,2} [A-Z][a-z]{2}) - (\d{1,2} [A-Z][a-z]{2})\b/g, '$1–$2')
+    .replace(new RegExp(`\\b(${MONTH})-(${MONTH})\\b`, 'g'), '$1–$2');
+  return capital ? t.charAt(0).toUpperCase() + t.slice(1) : t;
 }
 
 const isNumber = (v) => typeof v === 'number' || /^-?[\d.]+$/.test(String(v));
@@ -47,11 +65,15 @@ const isNumber = (v) => typeof v === 'number' || /^-?[\d.]+$/.test(String(v));
 /** A fact as a big number; the tile opens its source and note. */
 function FactTile({ fact, extra }) {
   const [open, setOpen] = useState(false);
+  // "million (about 14.6 crore)": the aside after the unit is set like "vs 9% for India", not in the figure's mono
+  const aside = /^(.*?)\s*\((.+)\)$/.exec(fact.unit ?? '');
+  const unit = aside ? aside[1] : fact.unit;
   return (
     <li className={`fact${open ? ' is-open' : ''}`}>
       <button type="button" className="fact-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <span className="fact-value">
-          {isNumber(fact.value) ? <Reading value={fact.value} unit={fact.unit} /> : <span className="reading">{fact.value} <small>{fact.unit}</small></span>}
+          {isNumber(fact.value) ? <Reading value={Number(fact.value)} unit={unit} /> : <span className="reading">{fact.value} <small>{unit}</small></span>}
+          {aside && <span className="fact-vs"> {aside[2]}</span>}
           {extra}
         </span>
         <span className="fact-text">{fact.text}</span>
@@ -103,26 +125,33 @@ function NationalFacts({ facts }) {
   return (
     <>
       <ul className="fact-grid">{(data.national ?? []).slice(0, 8).map((f) => <FactTile key={f.id} fact={f} />)}</ul>
-      {data.note && <p className="proof-note">{data.note}</p>}
+      {data.note && <p className="proof-note">{tidyText(data.note, { capital: true })}</p>}
     </>
   );
 }
 
 const STATUS = { sign_never_appeared: 'The sign never appeared in these years', not_testable: 'Not testable with measured data' };
 
+const FOLK_FIRST = 4;
+
 function FolkPanel() {
   const { data, error, retry } = useData(getScoreboard);
+  const [all, setAll] = useState(false);
   if (!data) return <Loading error={error} retry={retry} what="the folk scoreboard" />;
+  // the scored sayings first (they carry the bars), then the ones the data could not test; four until asked for more,
+  // so the section stays near one screen
+  const rows = [...data.rows].sort((a, b) => (a.status === 'scored' ? 0 : 1) - (b.status === 'scored' ? 0 : 1));
+  const shown = all ? rows : rows.slice(0, FOLK_FIRST);
   return (
     <>
-      <p className="proof-lead">Folk sayings scored against measured rain in {data.place}, {data.years}.</p>
-      <ul className="folk-rows">
-        {data.rows.map((r) => {
+      <ul className="folk-rows" id="folk-list">
+        {shown.map((r) => {
           const scored = r.status === 'scored';
           return (
             <li key={r.id} className={`folk-row${scored ? '' : ' is-untested'}`}>
-              <p className="folk-saying"><em>{r.meaning}</em></p>
-              <p className="folk-poet">{r.poet}{r.outcome ? `. Counted as right when: ${r.outcome}` : ''}</p>
+              {/* upright, in quotation marks: a sentence-long italic line was hard to read */}
+              <p className="folk-saying">“{r.meaning}”</p>
+              <p className="folk-poet">{r.poet}{r.outcome ? `. Counted as right when: ${tidyText(r.outcome)}` : ''}</p>
               {scored ? (
                 <div className="folk-bars" role="img" aria-label={`Right ${r.hitRatePct}% of ${r.timesSignAppeared} times, against ${r.baseRatePct}% on an ordinary day`}>
                   <div className="folk-bar"><span className="folk-label">After the sign ({r.timesRight} of {r.timesSignAppeared})</span><span className="folk-track"><span className="folk-fill is-hit" style={{ width: `${r.hitRatePct}%` }} /></span><Reading value={r.hitRatePct} unit="%" /></div>
@@ -134,6 +163,11 @@ function FolkPanel() {
           );
         })}
       </ul>
+      {rows.length > FOLK_FIRST && (
+        <button type="button" className="btn btn--secondary folk-more" aria-expanded={all} aria-controls="folk-list" onClick={() => setAll((a) => !a)}>
+          {all ? `Show the first ${FOLK_FIRST}` : `Show all ${rows.length} sayings`}
+        </button>
+      )}
     </>
   );
 }
@@ -151,14 +185,23 @@ export function lightningLine(district, l) {
   return `${parts.join(' ')}${peak ? `, peaking ${peak}` : ''}.`;
 }
 
-/** Small bars; tone 'danger' (lightning, the default) or 'rain' (rain normals). The peak bar carries the colour. */
-export function Bars({ values, labels, peak, label, tone = 'danger' }) {
+/**
+ * Small bars; tone 'danger' (lightning, the default) or 'rain' (rain normals). The peak carries the colour and its
+ * value, and so does any bar within 15% of it (Amreli's September and October lightning are 24% and 21%: marking
+ * one alone overstated the peak). unit: written after each marked value.
+ */
+export function Bars({ values, labels, peak, label, tone = 'danger', unit = tone === 'rain' ? ' mm' : '%' }) {
   const max = Math.max(1, ...values);
+  const marked = (v, i) => i === peak || (peak != null && peak >= 0 && v >= max * 0.85);
   return (
     <div className={`lp-bars tone-${tone}`} role="img" aria-label={label}>
       {values.map((v, i) => (
         <span key={i} className="lp-col">
-          <span className={`lp-bar${i === peak ? ' is-peak' : ''}`} style={{ height: `${(v / max) * 100}%` }} />
+          {/* the bars share the column above the tick (20px); the tallest takes 85% of it, so its value fits above.
+              The value is placed out of the flow, so a marked bar is never squeezed shorter than its neighbours */}
+          <span className={`lp-bar${marked(v, i) ? ' is-peak' : ''}`} style={{ height: `calc((100% - 20px) * ${((v / max) * 0.85).toFixed(4)})` }}>
+            {marked(v, i) && <span className="lp-val" aria-hidden="true">{Math.round(v)}{unit}</span>}
+          </span>
           <span className="lp-tick">{labels[i]}</span>
         </span>
       ))}
@@ -186,7 +229,7 @@ function LightningProfile({ district }) {
           <Bars values={l.hourlySharePct} labels={l.hourlySharePct.map((_, h) => (h % 6 === 0 ? String(h) : ''))} peak={peakHour} label={`Lightning by hour in ${district}`} />
         </>
       )}
-      <p className="proof-source">NASA TRMM LIS climatology, 1998-2013; {l.flashesPerKm2Year} flashes per km² a year{l.indiaRank ? `, rank ${l.indiaRank} in India` : ''}</p>
+      <p className="proof-source">NASA TRMM LIS climatology, 1998–2013; {l.flashesPerKm2Year} flashes per km² a year{l.indiaRank ? `, rank ${l.indiaRank} in India` : ''}</p>
     </section>
   );
 }
@@ -208,10 +251,14 @@ const RULES = [
   ['oldReplayRule', 'Old rule: wait while history says risky'],
 ];
 
-function AccuracyPanel() {
-  const { data, error, retry } = useData(getAccuracy);
+/** part 'advice': the sowing rules and the forecasts; part 'inputs': the satellite and speech-to-text it reads from. */
+function AccuracyPanel({ accuracy, part }) {
+  const { data, error, retry } = accuracy;
   if (!data) return <Loading error={error} retry={retry} what="accuracy" />;
-  const { speech, satellite, forecasts, sowingAdvice: sow } = data;
+  const advice = part === 'advice';
+  const { speech, satellite, forecasts, sowingAdvice: sow } = advice
+    ? { sowingAdvice: data.sowingAdvice, forecasts: data.forecasts }
+    : { satellite: data.satellite, speech: data.speech };
   const fc = (m) => forecasts?.[m];
   return (
     <>
@@ -233,7 +280,7 @@ function AccuracyPanel() {
           </table>
           {sow.definitions && (
             <p className="proof-note">
-              First rain: {sow.definitions.firstRain}. Seed lost: {sow.definitions.seedLost}. Rule chosen on {sow.trainYears}, tested on {sow.testYears}. {sow.source}.
+              First rain: {tidyText(sow.definitions.firstRain)}. Seed lost: {tidyText(sow.definitions.seedLost)}. Rule chosen on {tidyText(sow.trainYears)}, tested on {tidyText(sow.testYears)}. {tidyText(sow.source)}.
             </p>
           )}
         </section>
@@ -256,17 +303,17 @@ function AccuracyPanel() {
                 )))}
             </tbody>
           </table>
-          <p className="proof-note">{forecasts.source}.</p>
+          <p className="proof-note">{tidyText(forecasts.source)}.</p>
         </section>
       )}
       {satellite && (
         <section className="acc">
-          <h3 className="proof-h3">Satellite rain at Amreli, {satellite.period}</h3>
+          <h3 className="proof-h3">Satellite rain at Amreli, {tidyText(satellite.period)}</h3>
           <ul className="facts is-small">
             <li className="fact"><span className="fact-value"><Reading value={satellite.rainDaysCaughtPct} unit="%" /></span><span className="fact-text">of the days the gauges had rain, the satellite saw rain too</span></li>
             <li className="fact"><span className="fact-value"><Reading value={satellite.bigRainDaysCaughtPct} unit="%" /></span><span className="fact-text">of the days the gauges had 50 mm or more, it saw over 25 mm</span></li>
           </ul>
-          <p className="proof-note">{satellite.source}.</p>
+          <p className="proof-note">{tidyText(satellite.source)}.</p>
         </section>
       )}
       {speech?.languages && (
@@ -280,7 +327,7 @@ function AccuracyPanel() {
               ))}
             </tbody>
           </table>
-          <p className="proof-note">{speech.note} {speech.source}.</p>
+          <p className="proof-note">{tidyText(speech.note)} {tidyText(speech.source)}.</p>
         </section>
       )}
     </>
@@ -305,6 +352,7 @@ export default function Proof() {
   const root = useRef(null);
   useKit(root);
   const facts = useFacts();
+  const accuracy = useData(getAccuracy);
   return (
     <>
       <main id="main" tabIndex={-1} ref={root} className="page proof">
@@ -312,7 +360,6 @@ export default function Proof() {
           <div className="wrap">
             <div className="hero-text grid hero__grid">
               <div className="hero__text span-5" data-moment="liquid-type">
-                <p className="hero__kicker"><span className="dot" aria-hidden="true" />Click a figure to see its source</p>
                 <h1 id="hero-h" className="mo-lt__type">Sowing advice, scored against measured rain</h1>
                 <p className="hero__lead">
                   Every number here comes from MEGHNAAD’s server: what it gets right, where it helps only a little, and how folk sayings
@@ -320,17 +367,24 @@ export default function Proof() {
                 </p>
                 <div className="btn-row"><PrimaryButton /></div>
               </div>
-              <div className="hero__media span-6 start-7 hero-frame">
+              <SkyFrame seed={5} params={{ horizon: 0.58, side: -1, hillY: 0.1 }}>
                 <LeadFacts facts={facts} />
-              </div>
+                <p className="sky-card__note">Click a figure to see its source</p>
+              </SkyFrame>
             </div>
           </div>
         </section>
-        <Part id="amreli" title="Amreli and Saurashtra in figures"><LocalFacts facts={facts} /></Part>
-        <Part id="india" title="India’s rain-fed farms in figures"><NationalFacts facts={facts} /></Part>
-        <Part id="accuracy" h={2} title="MEGHNAAD’s accuracy, weak spots included" line="Measured on past seasons the rules never saw. Where MEGHNAAD helps only a little, the table says so."><AccuracyPanel /></Part>
-        <Part id="folk" h={2} title="Folk sayings scored on 2010–2025 rain"><FolkPanel /></Part>
-        <Part id="thunder" h={2} title="MEGHNAAD’s thunder timer and lightning hours"><ThunderPanel /></Part>
+        {/* one section for both sets of figures: apart, each filled under half its screen */}
+        <Part id="figures" title="Amreli and India in figures">
+          <h3 className="proof-h3" id="amreli">Amreli and Saurashtra</h3>
+          <LocalFacts facts={facts} />
+          <h3 className="proof-h3" id="india">India’s rain-fed farms</h3>
+          <NationalFacts facts={facts} />
+        </Part>
+        <Part id="accuracy" title="MEGHNAAD’s accuracy, weak spots included" line="Measured on past seasons the rules never saw. Where MEGHNAAD helps only a little, the table says so."><AccuracyPanel accuracy={accuracy} part="advice" /></Part>
+        <Part id="inputs" title="How well MEGHNAAD hears and sees" line="The satellite rain and the speech-to-text the advice starts from, scored the same way."><AccuracyPanel accuracy={accuracy} part="inputs" /></Part>
+        <Part id="folk" title="Folk sayings scored on Amreli’s 2010–2025 rain"><FolkPanel /></Part>
+        <Part id="thunder" title="MEGHNAAD’s thunder timer and lightning hours"><ThunderPanel /></Part>
       </main>
       <SiteFooter line="Every figure on this page is in the console too" sub="Open the Data desk there for the district behind each number." />
     </>

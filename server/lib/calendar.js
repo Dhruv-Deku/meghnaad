@@ -44,3 +44,7 @@ export function daysBetween(a, b) {
 export function weekday(d) {
   return new Date(`${d}T00:00:00Z`).getUTCDay();        // 0 Sunday ... 5 Friday, 6 Saturday
 }
+/** "2026-12-11" -> "11 Dec": day first, as Indian readers read dates (a bare "12-11" reads as 12 November). */
+export function dayMonth(d) {
+  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+}

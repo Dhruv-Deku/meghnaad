@@ -4,9 +4,14 @@ import { normName } from './mapLayers.js';
 import { notifyError } from './notify.js';
 import { NumberChip } from './MeghSabha.jsx';
 
+// Every state code the village data uses (same table as server/lib/ask.js), so no result reads "…, or".
 const STATES = {
-  gj: 'Gujarat', mh: 'Maharashtra', ka: 'Karnataka', rj: 'Rajasthan', mp: 'Madhya Pradesh', up: 'Uttar Pradesh',
-  pb: 'Punjab', hr: 'Haryana', tn: 'Tamil Nadu', ap: 'Andhra Pradesh', tg: 'Telangana', br: 'Bihar', wb: 'West Bengal',
+  an: 'Andaman and Nicobar Islands', ap: 'Andhra Pradesh', ar: 'Arunachal Pradesh', as: 'Assam', br: 'Bihar', ch: 'Chandigarh',
+  cg: 'Chhattisgarh', ct: 'Chhattisgarh', dd: 'Daman and Diu', dl: 'Delhi', dn: 'Dadra and Nagar Haveli', ga: 'Goa', gj: 'Gujarat',
+  hp: 'Himachal Pradesh', hr: 'Haryana', jh: 'Jharkhand', jk: 'Jammu and Kashmir', ka: 'Karnataka', kl: 'Kerala', la: 'Ladakh',
+  ld: 'Lakshadweep', mh: 'Maharashtra', ml: 'Meghalaya', mn: 'Manipur', mp: 'Madhya Pradesh', mz: 'Mizoram', nl: 'Nagaland',
+  od: 'Odisha', or: 'Odisha', pb: 'Punjab', py: 'Puducherry', rj: 'Rajasthan', sk: 'Sikkim', tg: 'Telangana', ts: 'Telangana',
+  tn: 'Tamil Nadu', tr: 'Tripura', uk: 'Uttarakhand', ut: 'Uttarakhand', up: 'Uttar Pradesh', wb: 'West Bengal',
 };
 const stateName = (s) => STATES[String(s ?? '').toLowerCase()] ?? s;
 export const placeLine = (v) => [v.sub, v.district, stateName(v.state)].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');

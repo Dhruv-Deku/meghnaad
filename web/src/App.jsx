@@ -11,7 +11,7 @@ import { setVoiceConfig, hasRecognition, speak, stopSpeaking, voiceFor } from '.
 import { friendlyError } from './errors.js';
 import { onNotify } from './notify.js';
 import { FARMER } from './farmer.js';
-import { ScenarioContext, GOLDEN_PATH_ID, pickScenario } from './scenario.js';
+import { ScenarioContext, GOLDEN_PATH_ID, pickScenario, optionLabel } from './scenario.js';
 import CallScreen from './CallScreen.jsx';
 const RainMap = lazy(() => import('./RainMap.jsx'));
 import MeghSabha from './MeghSabha.jsx';
@@ -136,18 +136,19 @@ const TITLES = {
 function ShortcutCard({ onClose, children }) {
   return (
     <div className="shortcut-card" role="dialog" aria-label="Help and status">
-      {children && (
-        <div className="help-status">
-          <h2>Status</h2>
-          {children}
-        </div>
-      )}
+      {/* the close button heads the card, not the second section, so it is where people look for it */}
       <div className="shortcut-head">
-        <h2>Keyboard shortcuts</h2>
-        <button type="button" className="sheet-close" onClick={onClose} aria-label="Close shortcuts">
+        <h2>{children ? 'Status' : 'Keyboard shortcuts'}</h2>
+        <button type="button" className="sheet-close" onClick={onClose} aria-label="Close help">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
         </button>
       </div>
+      {children && (
+        <>
+          <div className="help-status">{children}</div>
+          <h2 className="shortcut-title">Keyboard shortcuts</h2>
+        </>
+      )}
       <dl>
         {SHORTCUTS.map(([k, what]) => (
           <div key={k}><dt>{k.split(', ').map((x) => <kbd key={x}>{x}</kbd>)}</dt><dd>{what}</dd></div>
@@ -176,6 +177,7 @@ function Toasts({ toasts, onDismiss }) {
     <div className="toasts" role="status" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className="toast">
+          <svg className="toast-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 7.5v5.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /><circle cx="12" cy="16.5" r="1.3" fill="currentColor" /></svg>
           <span className="toast-text">{t.text}</span>
           {t.retry && (
             <button type="button" className="toast-retry" onClick={() => { onDismiss(t.id); t.retry(); }}>Try again</button>
@@ -218,13 +220,13 @@ export default function App() {
   const [confirmed, setConfirmed] = useState(null);
   // A question the farmer asked on the call ("gehun mein sinchai karun?"): the Sabha answers for that crop.
   const [asked, setAsked] = useState(null);
-  const [callLang, setCallLang] = useState(null);
+  const [callLang, setCallLang] = useState(null); // the chat's language: the Megh Sabha answers in it too
   // The farmer's location, chosen on the phone (search or GPS); null is the demo farmer's village.
   const [place, setPlaceState] = useState(() => { try { return JSON.parse(localStorage.getItem('meghnaad-place')) ?? null; } catch { return null; } });
   const setPlace = useCallback((p) => {
     setPlaceState(p);
     try { if (p) localStorage.setItem('meghnaad-place', JSON.stringify(p)); else localStorage.removeItem('meghnaad-place'); } catch { /* storage blocked */ }
-  }, []);   // the chat's language: the Megh Sabha answers in it too   // { crop, question } or null for the scenario's own
+  }, []);
   const [reports, setReports] = useState([]);
   const [reportsTry, setReportsTry] = useState(0);
   const [toasts, setToasts] = useState([]);
@@ -469,9 +471,20 @@ export default function App() {
   const [phoneHost] = useState(() => document.createElement('div'));
   const [callPhase, setCallPhase] = useState('idle');
   const stage = consoleStage(callPhase, { confirmed: Boolean(confirmed), adviceDone });
+  // before the first message the tracker still points somewhere: step 1, the message the farmer sends
+  const nowStep = Math.max(0, stage);
 
 
   const headerRef = useRef(null);
+  // The console bar's menu (below 1280px the page words, and on a phone the scenario and the demo, fold into it).
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => { setMenuOpen(false); }, [route]);
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   useEffect(() => { document.title = TITLES[shown] ?? TITLES['/']; }, [shown]);
 
@@ -517,24 +530,24 @@ export default function App() {
     <ScenarioContext.Provider value={{ scenario, scenarios: config?.scenarios ?? [scenario], setScenarioId: chooseScenario }}>
     <div className={`app route-${shown === '/' ? 'home' : shown.slice(1)}`}>
       {shown === '/console' ? (
-      <header className="topbar" ref={headerRef}>
+      <header className={`topbar${menuOpen ? ' is-open' : ''}`} ref={headerRef}>
         <a className="skip-link-app" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
         <a className="brand" href="/" aria-label="MEGHNAAD, story page">
           <svg className="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fillRule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 5.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z" /></svg>
           <span className="wordmark">MEGHNAAD</span>
           <span className="wordmark-hi" lang="hi">मेघनाद</span>
         </a>
-        <nav className="nav" aria-label="Pages">
+        <nav className="nav" id="console-pages" aria-label="Pages" onClick={(e) => { if (e.target.closest('a')) setMenuOpen(false); }}>
           {ROUTES.map((r) => (
-            <a key={r.path} href={`#${r.path}`} aria-current={route === r.path ? 'page' : undefined}>{r.label}</a>
+            <a key={r.path} href={r.path} aria-current={route === r.path ? 'page' : undefined}>{r.label}</a>
           ))}
         </nav>
         <div className="topbar-right">
-          <label className="scenario-pick" title={scenario.label}>
+          <label className="scenario-pick" title={optionLabel(scenario)}>
             <span className="sr-only">Scenario</span>
             <select value={scenario.id} onChange={(e) => chooseScenario(e.target.value)} disabled={Boolean(demo)}>
               {(config?.scenarios?.length ? config.scenarios : [scenario]).map((sc) => (
-                <option key={sc.id} value={sc.id}>{sc.label}</option>
+                <option key={sc.id} value={sc.id}>{optionLabel(sc)}</option>
               ))}
             </select>
           </label>
@@ -557,9 +570,16 @@ export default function App() {
               <button type="button" className="btn-quiet" onClick={stopDemo}>Stop demo</button>
             </span>
           ) : (
-            <button type="button" className="btn-demo" onClick={startDemo}>Watch the demo</button>
+            <button type="button" className="btn-demo" onClick={() => { setMenuOpen(false); startDemo(); }}>Watch the demo</button>
           )}
         </div>
+        <button type="button" className="topbar-toggle" aria-expanded={menuOpen} aria-controls="console-pages" aria-label="Menu" onClick={() => setMenuOpen((o) => !o)}>
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            {menuOpen
+              ? <path d="M4 4l10 10M14 4 4 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              : <path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />}
+          </svg>
+        </button>
       </header>
       ) : (
         <SiteHeader route={route} dark={dark} onTheme={onThemeClick} headerRef={headerRef} />
@@ -574,10 +594,11 @@ export default function App() {
           <section className={`desk${showPhone ? '' : ' phone-off'}${showSabha ? '' : ' sabha-off'}`} aria-labelledby="app-title">
             <h1 id="app-title" className="sr-only">Live console</h1>
 
-            <div className="desk-bar" role="toolbar" aria-label="Console tools">
+            {/* a group, not a toolbar: a toolbar promises arrow-key movement between its buttons, which this bar doesn't have */}
+            <div className="desk-bar" role="group" aria-label="Console tools">
               <ol className="pipeline" aria-label="Where the call is">
                 {STAGES.map((label, i) => (
-                  <li key={label} className={i < stage ? 'is-done' : i === stage ? 'is-now' : ''} aria-current={i === stage ? 'step' : undefined}>
+                  <li key={label} className={i < nowStep ? 'is-done' : i === nowStep ? 'is-now' : ''} aria-current={i === nowStep ? 'step' : undefined}>
                     <span className="pipeline-n">{i + 1}</span> <span className="pipeline-name">{label}</span>
                   </li>
                 ))}

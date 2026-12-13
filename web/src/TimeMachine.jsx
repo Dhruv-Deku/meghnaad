@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { getTimeMachine, getSeries, getNdvi, postSabha } from './api.js';
 import { friendlyError } from './errors.js';
 import { notifyError } from './notify.js';
@@ -13,10 +13,34 @@ const H = 200;
 const PAD = { top: 26, right: 58, bottom: 30, left: 40 };
 const SM_MAX = 0.5; // m³/m³: the satellite soil-moisture axis runs 0 to 0.5
 
+/**
+ * The plot's size in CSS pixels, read from the chart's rendered width, so one unit of the drawing is one pixel and
+ * its 12px labels stay 12px: a fixed 520-unit drawing scaled them to 6px on a phone and 25px on a wide screen.
+ * Without ResizeObserver (tests) it keeps the 520 x 200 drawing.
+ */
+function usePlotSize() {
+  const [el, setEl] = useState(null);
+  const [size, setSize] = useState({ w: W, h: H });
+  useLayoutEffect(() => {
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([entry]) => {
+      const total = Math.round(entry.contentRect.width);
+      if (!total) return;
+      const w = Math.max(200, total - PAD.left - PAD.right);
+      const h = Math.round(Math.min(360, Math.max(150, w * 0.36)));
+      setSize((s) => (s.w === w && s.h === h ? s : { w, h }));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el]);
+  return [setEl, size];
+}
+
 function Chart({ tm, index, sat }) {
   const days = tm.days;
+  const [plotRef, { w: W, h: H }] = usePlotSize();
   const satMax = Math.max(0, ...days.map((d) => sat?.get(d.date)?.rainMm ?? 0));
-  const s = useMemo(() => chartScales(tm, { width: W, height: H, extraMax: satMax }), [tm, satMax]);
+  const s = useMemo(() => chartScales(tm, { width: W, height: H, extraMax: satMax }), [tm, satMax, W, H]);
   const sow = tm.falseStart?.sowDate;
   const died = seedDiedDate(tm);
   const barW = Math.max(6, Math.min(22, s.dayWidth * 0.7));
@@ -32,6 +56,7 @@ function Chart({ tm, index, sat }) {
 
   return (
     <svg
+      ref={plotRef}
       className="tm-chart"
       viewBox={`${-PAD.left} ${-PAD.top} ${W + PAD.left + PAD.right} ${H + PAD.top + PAD.bottom}`}
       role="img"
@@ -47,7 +72,7 @@ function Chart({ tm, index, sat }) {
           </text>
         </g>
       ))}
-      {useSat && <text className="tm-axis tm-axis-soil" x={W + 8} y={-8}>m³/m³</text>}
+      {useSat && <text className="tm-axis tm-axis-soil" x={W + 8} y={-14}>m³/m³</text>}
       {days.map((d, i) => (
         <rect
           key={d.date}
@@ -79,7 +104,8 @@ function Chart({ tm, index, sat }) {
       {died && (
         <g className="tm-marker tm-marker-died">
           <line x1={s.x(died)} x2={s.x(died)} y1={-14} y2={H} />
-          <text x={s.x(died) - 6} y={-6} textAnchor="end">Seed died</text>
+          {/* on a narrow chart the two labels would meet above it, so this one goes inside the dry spell */}
+          <text x={s.x(died) - 6} y={sow && s.x(died) - s.x(sow) < 170 ? 16 : -6} textAnchor="end">Seed died</text>
         </g>
       )}
       {sel && <line className="tm-cursor" x1={s.x(sel.date)} x2={s.x(sel.date)} y1={0} y2={H} />}
@@ -280,6 +306,7 @@ function Season2025({ active, date = '2025-05-22' }) {
   const [error, setError] = useState(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [plotRef, plot] = usePlotSize();
 
   useEffect(() => {
     if (!active || series) return;
@@ -311,6 +338,7 @@ function Season2025({ active, date = '2025-05-22' }) {
   if (!series) return active ? <div className="proof-skeleton" role="status" aria-label="Loading May 2025"><span /><span /><span /></div> : null;
 
   const max = Math.max(20, Math.ceil(Math.max(...series.rainMm.map((v) => v ?? 0)) / 20) * 20);
+  const { w: W, h: H } = plot;
   const step = W / Math.max(1, series.dates.length - 1);
   const xi = (i) => i * step;
   const y = (mm) => H - ((mm ?? 0) / max) * H;
@@ -327,7 +355,7 @@ function Season2025({ active, date = '2025-05-22' }) {
         MEGHNAAD said wait: groundnut goes in with the monsoon in June. IMD's gauges then recorded no rain for 15 days;
         NASA's satellite estimated {satWeek} mm for that week.
       </p>
-      <svg className="tm-chart" viewBox={`${-PAD.left} ${-PAD.top} ${W + PAD.left + PAD.right} ${H + PAD.top + PAD.bottom}`} role="img"
+      <svg ref={plotRef} className="tm-chart" viewBox={`${-PAD.left} ${-PAD.top} ${W + PAD.left + PAD.right} ${H + PAD.top + PAD.bottom}`} role="img"
         aria-label={`Daily satellite rain around Amreli, May to July 2025. ${satWeek} mm estimated in the week after 22 May.`}>
         {[0, 0.5, 1].map((f) => (
           <g key={f}>

@@ -206,7 +206,7 @@ export default function IndiaStates3D({ states, active, onPick, onLeave, still, 
     <div className={className}>
       <Canvas
         frameloop="demand"
-        shadows
+        shadows="percentage"
         dpr={[1, 1.75]}
         camera={{ fov: 30, near: 0.1, far: 50, position: [0, -3, 4.4] }}
         gl={{

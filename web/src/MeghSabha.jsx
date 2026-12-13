@@ -154,9 +154,29 @@ function Why({ rules }) {
   );
 }
 
-function RefereeCard({ referee }) {
+const numberOf = (agent, test) => agent?.numbers?.find((n) => test(n))?.value;
+
+/**
+ * When the satellite and the farmer's neighbours tell different stories, one line that puts them side by side, so a
+ * verdict over "Saw no rain" doesn't look like it ignored the satellite. Only the agents' own numbers; no new claim.
+ * "Satellite saw 0 mm this week; 2 neighbours within 10 km reported about 15 mm, and the Crowd agent trusted the report."
+ */
+export function disagreementLine(agents) {
+  const sat = agents?.find((a) => a.name === 'Satellite');
+  const crowd = agents?.find((a) => a.name === 'Crowd');
+  if (!sat || !crowd || !['dry', 'sees_less', 'sees_more'].includes(sat.verdict)) return '';
+  const satMm = numberOf(sat, (n) => n.unit === 'mm');
+  const count = numberOf(crowd, (n) => /^Neighbour reports/.test(n.label));
+  const median = numberOf(crowd, (n) => /^Neighbour median/.test(n.label));
+  if (satMm == null || !count || median == null) return '';
+  const said = { trusted: 'trusted the report', doubtful: 'doubted the report', rejected: 'rejected the report' }[crowd.verdict];
+  return `Satellite saw ${satMm} mm; ${count} neighbour${count === 1 ? '' : 's'} within 10 km reported about ${median} mm${said ? `, and the Crowd agent ${said}` : ''}.`;
+}
+
+function RefereeCard({ referee, agents }) {
   const tone = refereeTone(referee);
   const forecast = forecastLine(referee?.forecastThen);
+  const sources = disagreementLine(agents);
   return (
     <motion.article
       className={`referee-card tone-${tone}`}
@@ -176,8 +196,9 @@ function RefereeCard({ referee }) {
         <p className="referee-risk">Forecasts that day showing a dry week: <strong>{referee.decisionRiskPct}%</strong></p>
       )}
       {reasonText(referee) && <p className="referee-reason">{reasonText(referee)}</p>}
+      {sources && <p className="referee-reason referee-sources">{sources}</p>}
       {forecast && <p className="referee-forecast">Forecast made that day, 7 days: {forecast}</p>}
-      {referee?.couplet && <p className="referee-couplet"><em>{referee.couplet}</em></p>}
+      {referee?.couplet && <p className="referee-couplet">“{referee.couplet}”</p>}
       <Why rules={referee?.rules} />
     </motion.article>
   );
@@ -271,7 +292,8 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
           </ol>
           {(onDemo || onJeeraDemo) && (
             <div className="sabha-demos">
-              {onDemo && <button type="button" className="btn btn-secondary sabha-demo" onClick={onDemo}>Watch the demo</button>}
+              {/* the top bar has "Watch the demo" from 768px up; the panel repeats it only on phones, where the bar folds it away */}
+              {onDemo && <button type="button" className="btn btn-secondary sabha-demo sabha-demo--watch" onClick={onDemo}>Watch the demo</button>}
               {onJeeraDemo && <button type="button" className="btn btn-secondary sabha-demo" onClick={onJeeraDemo}><span lang="hi">Kal jeera boun?</span></button>}
             </div>
           )}
@@ -282,14 +304,20 @@ export default function MeghSabha({ report, farmerId, crop, question = 'sow', da
           {[0, 1, 2, 3].map((i) => <span key={i} className="skel-card" />)}
         </div>
       )}
-      {error && <p className="sabha-error" role="alert">{error}</p>}
+      {error && (
+        // the toast's retry is gone after a few seconds; the panel keeps its own
+        <div className="sabha-error" role="alert">
+          <p>{error}</p>
+          <button type="button" className="btn-quiet" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+        </div>
+      )}
       {data?.placeholder && <p className="sabha-note">Sample answers: the server is not reachable, so these are not for today.</p>}
       <div className="sabha-cards">
         {agents.slice(0, Math.min(shown, agents.length)).map((a, i) => <AgentCard key={`${a.name}-${i}`} agent={a} />)}
         {refereeShown && data.referee?.warnings?.map((w) => (
           <p key={w} className={`sabha-warning tone-${warningFor(w).tone}`} role="alert">{warningFor(w).text}</p>
         ))}
-        {refereeShown && <div ref={verdictRef} className="verdict-dock"><RefereeCard referee={data.referee} /></div>}
+        {refereeShown && <div ref={verdictRef} className="verdict-dock"><RefereeCard referee={data.referee} agents={data.agents} /></div>}
       </div>
       {refereeShown && phrased?.for === data && (
         <div className="sabha-meta">

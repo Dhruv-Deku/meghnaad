@@ -14,7 +14,7 @@ describe('reportRows', () => {
       'How hard': 'Downpour (moosladhaar)',
       Soil: 'Wet to 20 cm (ek bitta)',
       'Standing water': 'Yes',
-      Confidence: '100%',
+      'Reading confidence': '100%',
     });
   });
 
@@ -33,13 +33,13 @@ describe('reportRows', () => {
 
 describe('reportSummary', () => {
   it('says the report in one line', () => {
-    expect(reportSummary(mock.report, { village: 'Chital' })).toBe('Chital: 120 mm in 2 hours, soil wet to 20 cm (ek bitta), standing water, 100% sure');
+    expect(reportSummary(mock.report, { village: 'Chital' })).toBe('Chital: 120 mm in 2 hours, soil wet to 20 cm (ek bitta), standing water, read clearly');
     expect(formatDuration(30)).toBe('30 minutes');
     expect(formatDuration(90)).toBe('1 hour 30 minutes');
   });
   it('says the missed-call estimate, or the rain strength when there is no amount', () => {
-    expect(reportSummary(missed.report, { village: 'Chital' })).toBe('Chital: 30 mm, 15% sure');
-    expect(reportSummary({ intensity: 'heavy', confidence: 0.4 }, { village: 'Chital' })).toBe('Chital: heavy (tez) rain, 40% sure');
+    expect(reportSummary(missed.report, { village: 'Chital' })).toBe('Chital: 30 mm, a rough estimate');
+    expect(reportSummary({ intensity: 'heavy', confidence: 0.4 }, { village: 'Chital' })).toBe('Chital: heavy (tez) rain, read in part');
   });
 });
 

@@ -8,7 +8,7 @@ vi.mock('./voice.js', () => ({ speak: vi.fn(() => Promise.resolve()) }));
 
 const { postSabha } = await import('./api.js');
 const { speak } = await import('./voice.js');
-const { default: MeghSabha, adviceTone, adviceLabel, refereeTone, humanVerdict, forecastLine, warningFor, reasonText, riskLabel, REVEAL_MS } = await import('./MeghSabha.jsx');
+const { default: MeghSabha, adviceTone, adviceLabel, refereeTone, humanVerdict, forecastLine, warningFor, reasonText, riskLabel, REVEAL_MS, disagreementLine } = await import('./MeghSabha.jsx');
 
 const report = { village: 'Chital', rainMm: 15 };
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -84,7 +84,7 @@ describe('MeghSabha panel', () => {
     expect(screen.getByRole('tooltip').textContent).toContain('NASA GPM IMERG via NASA POWER');
   });
 
-  it('shows the placeholder note, tolerates empty numbers, and shows a couplet in italics', async () => {
+  it('shows the placeholder note, tolerates empty numbers, and shows the couplet upright in quotation marks', async () => {
     const data = clone(sabhaMock);
     data.placeholder = true;
     data.referee = { advice: 'sow', waitDays: null, dryRiskPct: null, couplet: 'Tittar pankhi badri…' };
@@ -94,7 +94,8 @@ describe('MeghSabha panel', () => {
     const referee = screen.getByTestId('referee-card');
     expect(referee.className).toContain('tone-go');
     expect(referee.textContent).toContain('SOW');
-    expect(referee.querySelector('em').textContent).toContain('Tittar');
+    expect(referee.querySelector('em')).toBeNull();
+    expect(referee.querySelector('.referee-couplet').textContent).toBe('“Tittar pankhi badri…”');
   });
 
   it('shows an error instead of a blank panel when the Sabha call fails', async () => {
@@ -146,5 +147,15 @@ describe('CONTRACT v3.3 labels', () => {
     expect(reasonText({ reason: 'soil_ready_no_forecast' })).toMatch(/No forecast exists/);
     expect(reasonText({ reason: 'before_usual_onset', usualOnset: '2025-06-14' })).toMatch(/usual monsoon start here \(14 June\)/);
     expect(reasonText({ reason: 'dry_spell_risk' })).toBe('');
+  });
+});
+
+describe('disagreementLine', () => {
+  it('sets the satellite against the neighbours when they disagree', async () => {
+    const { default: jeera } = await import('./mock/sabha-jeera.json');
+    expect(disagreementLine(jeera.agents)).toBe('Satellite saw 0 mm; 2 neighbours within 10 km reported about 15 mm, and the Crowd agent trusted the report.');
+  });
+  it('says nothing when the satellite confirms the report', () => {
+    expect(disagreementLine(sabhaMock.agents)).toBe('');
   });
 });

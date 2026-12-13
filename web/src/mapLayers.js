@@ -107,9 +107,11 @@ export function fillColorExpr(stops) {
 }
 
 /** "34% of monsoons", "3.7 flashes/km²/yr", "+2.3 cm/yr". */
-export function formatValue(layer, v) {
+export function formatValue(layer, v, { short = false } = {}) {
   if (v == null || !layer) return 'No data';
   const n = Math.abs(v) >= 10 ? Math.round(v) : Math.round(v * 10) / 10;
   const sign = layer.centre === 0 && v > 0 ? '+' : '';
+  // short: the number alone (a percent keeps its %), for the low end of a legend whose high end names the unit
+  if (short) return `${sign}${n}${layer.unit.startsWith('%') ? '%' : ''}`;
   return `${sign}${n}${layer.unit.startsWith('%') ? '' : ' '}${layer.unit}`;
 }

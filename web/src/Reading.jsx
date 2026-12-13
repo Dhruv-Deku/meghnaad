@@ -10,8 +10,20 @@ export function splitReading(text) {
 /** A unit takes a space before it, except % and °C, which sit against the figure. */
 export const unitGap = (unit) => (unit && unit !== '%' && unit !== '°C' ? ' ' : '');
 
+const GROUPED = [new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }), new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 })];
+
+/**
+ * One number format on every page: Indian digit grouping (2,558; 1,23,456) and no more decimals than the figure
+ * can carry, one from 10 up (86.21% -> 86.2%), two below it (0.25 m³/m³ stays). Text figures ("50-60") stay as written.
+ */
+export function formatFigure(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return value;
+  return GROUPED[Math.abs(value) >= 10 ? 1 : 0].format(value);
+}
+
 export default function Reading({ value, unit, className = '' }) {
-  const [num, u] = unit === undefined ? splitReading(value) : [value, unit ?? ''];
+  const [raw, u] = unit === undefined ? splitReading(value) : [value, unit ?? ''];
+  const num = formatFigure(raw);
   return (
     <span className={`reading ${className}`.trim()}>
       {`${num}${unitGap(u)}`}

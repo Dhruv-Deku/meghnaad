@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SERVER_DIR } from '../lib/data.js';
-import { nakshatra, holikaDahan, addDays, weekday } from '../lib/calendar.js';
+import { nakshatra, holikaDahan, addDays, weekday, dayMonth } from '../lib/calendar.js';
 
 const FOLK = JSON.parse(readFileSync(join(SERVER_DIR, 'data', 'folk.json'), 'utf8'));
 const SRC_ERA5 = 'ERA5 reanalysis via Open-Meteo';
@@ -29,7 +29,7 @@ function testNakshatra(s, date, day) {
       if (p.end >= date) return null;                           // period not over yet: can't judge
       const r = rainBetween(day, p.start, p.end);
       if (!r || r.days < 10) return null;
-      numbers.push({ label: `Rain in ${name} (${p.start.slice(5)} to ${p.end.slice(5)})`, value: r.mm, unit: 'mm', source: SRC_ERA5 });
+      numbers.push({ label: `Rain in ${name} (${dayMonth(p.start)} to ${dayMonth(p.end)})`, value: r.mm, unit: 'mm', source: SRC_ERA5 });
       if (!ok(r.mm, lim)) return { matched: false, numbers };
     }
   }
@@ -44,8 +44,8 @@ function testFridayClouds(s, date, day) {
   const fri = day(addDays(sat, -1)), sa = day(sat);
   if (fri?.cloud == null || sa?.cloud == null) return null;
   const numbers = [
-    { label: `Cloud cover, Friday ${addDays(sat, -1).slice(5)}`, value: fri.cloud, unit: '%', source: SRC_ERA5 },
-    { label: `Cloud cover, Saturday ${sat.slice(5)}`, value: sa.cloud, unit: '%', source: SRC_ERA5 },
+    { label: `Cloud cover, Friday ${dayMonth(addDays(sat, -1))}`, value: fri.cloud, unit: '%', source: SRC_ERA5 },
+    { label: `Cloud cover, Saturday ${dayMonth(sat)}`, value: sa.cloud, unit: '%', source: SRC_ERA5 },
   ];
   const matched = fri.cloud >= s.test.minCloudPct && sa.cloud >= s.test.minCloudPct;
   return { matched, numbers, predicts: s.predicts };

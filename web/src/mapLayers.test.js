@@ -47,6 +47,8 @@ describe('district layers', () => {
     expect(formatValue(layerById('water'), 2.26)).toBe('+2.3 cm/yr');
     expect(formatValue(layerById('lightning'), 3.7)).toBe('3.7 flashes/km²/yr');
     expect(formatValue(layerById('heat'), null)).toBe('No data');
+    expect(formatValue(layerById('severe'), 0, { short: true })).toBe('0%');
+    expect(formatValue(layerById('water'), 2.26, { short: true })).toBe('+2.3');
     expect(normName(' Amreli. ')).toBe('amreli');
   });
 });

@@ -25,6 +25,21 @@ const EMPTY_FC = { type: 'FeatureCollection', features: [] };
 // (Survey of India, via DataMeet's india-composite.geojson, CC-0), which includes all of Jammu & Kashmir and Ladakh.
 const HIDE_LABELS = ['Azad Kashmir', 'Azad Jammu and Kashmir', 'Azad Jammu & Kashmir', 'Gilgit-Baltistan', 'Gilgit Baltistan', 'Aksai Chin'];
 
+// Place names in English where the tiles have one (Urdu, Chinese and Cyrillic names read as noise to this reader),
+// the local name otherwise.
+const NAME_EN = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
+
+/** The base style, quieted: English names, no shops or bus stops, and the first label layer (our fills go under it). */
+function tuneBaseStyle(map) {
+  const layers = map.getStyle()?.layers ?? [];
+  for (const l of layers) {
+    if (l.type !== 'symbol') continue;
+    if (l['source-layer'] === 'poi' || /poi|aerodrome|transport/.test(l.id)) { map.setLayoutProperty(l.id, 'visibility', 'none'); continue; }
+    if (l.layout?.['text-field']) map.setLayoutProperty(l.id, 'text-field', NAME_EN);
+  }
+  return layers.find((l) => l.type === 'symbol' && l.layout?.visibility !== 'none')?.id;
+}
+
 function applyIndiaBoundary(map) {
   const layers = map.getStyle()?.layers ?? [];
   for (const l of layers) {
@@ -40,30 +55,34 @@ function applyIndiaBoundary(map) {
   }
 }
 
-// Used when the dark style can't load (offline demo, blocked network): raindrops and village
-// outlines still render on a plain night-sky background, so the map is never blank.
-const FALLBACK_STYLE = {
+// Used when the base map style can't load (offline demo, blocked network): raindrops and village
+// outlines still render on a plain background in the page's theme, so the map is never blank.
+const FALLBACK_BG = { light: '#e6ece8', dark: '#16191d' };
+const fallbackStyle = (dark) => ({
   version: 8,
   sources: {},
-  layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#e6ece8' } }],
-};
+  layers: [{ id: 'bg', type: 'background', paint: { 'background-color': dark ? FALLBACK_BG.dark : FALLBACK_BG.light } }],
+});
 
 function addOverlays(map, { reports, villages, india }) {
   applyIndiaBoundary(map);
+  // the district colours and India's tint go under the base map's labels, so city names stay readable over them
+  const labels = tuneBaseStyle(map);
+  const under = labels && map.getLayer(labels) ? labels : undefined;
   // Districts sit under everything and fade out as the map flies in to the villages.
   if (!map.getSource('districts')) {
     map.addSource('districts', { type: 'geojson', data: EMPTY_FC });
     map.addLayer({ id: 'district-fill', type: 'fill', source: 'districts', maxzoom: 9,
-      paint: { 'fill-color': 'rgba(0,0,0,0)', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.8, 7, 0.5, 8.6, 0] } });
+      paint: { 'fill-color': 'rgba(0,0,0,0)', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.8, 7, 0.5, 8.6, 0] } }, under);
     // The same numbers raised in 3D: hidden until the 3D switch is on.
     map.addLayer({ id: 'district-3d', type: 'fill-extrusion', source: 'districts', maxzoom: 9, layout: { visibility: 'none' },
-      paint: { 'fill-extrusion-color': 'rgba(0,0,0,0)', 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.92 } });
+      paint: { 'fill-extrusion-color': 'rgba(0,0,0,0)', 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.92 } }, under);
     map.addLayer({ id: 'district-line', type: 'line', source: 'districts', maxzoom: 9,
-      paint: { 'line-color': 'rgba(110, 118, 114, 0.7)', 'line-width': 0.4, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.6, 8.6, 0] } });
+      paint: { 'line-color': 'rgba(110, 118, 114, 0.7)', 'line-width': 0.4, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.6, 8.6, 0] } }, under);
   }
   if (!map.getSource('india')) {
     map.addSource('india', { type: 'geojson', data: india ?? EMPTY_FC });
-    map.addLayer({ id: 'india-fill', type: 'fill', source: 'india', paint: { 'fill-color': '#1f6fd1', 'fill-opacity': 0.03 } });
+    map.addLayer({ id: 'india-fill', type: 'fill', source: 'india', paint: { 'fill-color': '#1f6fd1', 'fill-opacity': 0.03 } }, under);
     map.addLayer({ id: 'india-line', type: 'line', source: 'india', paint: { 'line-color': '#5a6b88', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 1, 8, 1.8] } });
   }
   if (!map.getSource('villages')) {
@@ -122,6 +141,8 @@ function addOverlays(map, { reports, villages, india }) {
 export default function RainMap({ reports, current, farmer, dark = false, padding = null, layer = null, year = 2015, onLayerChange, focus = null, onDistrictPick, extrude = false, onExtrude }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const darkRef = useRef(dark);
+  darkRef.current = dark;
   const markerRef = useRef(null);
   const tiltRef = useRef(false);
   const dataRef = useRef({ reports, villages: null, india: null });
@@ -130,6 +151,13 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
   const [offline, setOffline] = useState(false);
   const [ready, setReady] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  // a slow base map says so after 4 s; at 8 s without a style the map falls back to the offline ground (fallBack)
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (loaded) return undefined;
+    const t = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(t);
+  }, [loaded]);
   const [districtSrc, setDistrictSrc] = useState(null);
   const layerDef = layerById(layer);
   const joined = useMemo(
@@ -153,10 +181,16 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
       style: dark ? STYLE_URL.dark : STYLE_URL.light,
       center: INDIA_VIEW.center,
       zoom: INDIA_VIEW.zoom,
-      attributionControl: { compact: false, customAttribution: ['© OpenStreetMap contributors', 'India boundary: Survey of India via DataMeet (CC-0)'] },
+      // compact: the credits fold into an (i) button instead of two lines of mono text across the map's foot
+      attributionControl: { compact: true, customAttribution: ['© OpenStreetMap contributors', 'India boundary: Survey of India via DataMeet (CC-0)'] },
     });
     mapRef.current = map;
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    // bottom right: the top of the map belongs to its key and layer picker
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+    // the base style asks for icons it doesn't ship (circle-11); a blank one stops the warning and the retry
+    map.on('styleimagemissing', (e) => {
+      if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) });
+    });
 
     let fellBack = false;
     let styleLoadedOnce = false; // map.isStyleLoaded() is false while any tile loads, so it can't tell us this
@@ -165,7 +199,7 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
       fellBack = true;
       setOffline(true);
       setLoaded(true);
-      map.setStyle(FALLBACK_STYLE);
+      map.setStyle(fallbackStyle(darkRef.current));
     };
     const styleTimer = setTimeout(() => { if (!styleLoadedOnce) fallBack(); }, 8000);
     map.on('error', (e) => {
@@ -223,6 +257,8 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
     map.on('mouseleave', 'report-core', () => { map.getCanvas().style.cursor = ''; });
     map.on('style.load', () => {
       styleLoadedOnce = true;
+      // our layers are on: the map is usable while the base map's tiles fill in, so the cover goes now, not at 'load'
+      setLoaded(true);
       try { map.setProjection({ type: 'globe' }); } catch { /* flat map is fine */ }
       addOverlays(map, dataRef.current);
       setReady((n) => n + 1);
@@ -248,6 +284,7 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
     if (firstStyle.current) { firstStyle.current = false; return; }
     const map = mapRef.current;
     if (map && !offline) map.setStyle(dark ? STYLE_URL.dark : STYLE_URL.light);
+    else if (map?.getLayer('bg')) map.setPaintProperty('bg', 'background-color', dark ? FALLBACK_BG.dark : FALLBACK_BG.light);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dark]);
 
@@ -398,7 +435,7 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
           {layerDef && stops.length > 1 && (
             <span className="map-scale" title={layerDef.source}>
               <span className="map-scale-bar" style={{ background: `linear-gradient(90deg, ${stops.map(([, c]) => c).join(', ')})` }} />
-              <span className="map-scale-ends"><span>{formatValue(layerDef, stops[0][0])}</span><span>{formatValue(layerDef, stops[stops.length - 1][0])}</span></span>
+              <span className="map-scale-ends"><span>{formatValue(layerDef, stops[0][0], { short: true })}</span><span>{formatValue(layerDef, stops[stops.length - 1][0])}</span></span>
             </span>
           )}
           {layerDef && onExtrude && (
@@ -414,7 +451,11 @@ export default function RainMap({ reports, current, farmer, dark = false, paddin
       </div>
       <div className="rainmap-frame">
         <div ref={containerRef} className="rainmap-canvas" role="region" aria-label="Map of farmer rain reports" />
-        {!loaded && <p className="rainmap-loading" role="status">Loading map…</p>}
+        {!loaded && (
+          <p className="rainmap-loading" role="status">
+            {slow ? 'Still loading the map. The phone and the Megh Sabha work without it.' : 'Loading map…'}
+          </p>
+        )}
       </div>
       {offline && <p className="rainmap-note">Base map unavailable offline. Reports and village outlines still show.</p>}
     </div>

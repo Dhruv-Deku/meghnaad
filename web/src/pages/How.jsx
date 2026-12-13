@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useKit } from '../kit.js';
-import { PrimaryButton, SiteFooter } from './Site.jsx';
+import { PrimaryButton, SiteFooter, SkyFrame } from './Site.jsx';
 
 /** 40 forecast runs over 15 days: about 70% stay dry, the rest catch rain. A sketch of an ensemble. */
 function EnsembleSketch() {
@@ -20,7 +20,7 @@ function EnsembleSketch() {
     });
   }, []);
   return (
-    <svg className="ensemble" viewBox="-10 -6 320 170" role="img" aria-label="Forecast runs over 15 days: most stay dry, a few bring rain">
+    <svg className="ensemble" viewBox="-10 -6 320 178" role="img" aria-label="Forecast runs over 15 days: most stay dry, a few bring rain">
       <line x1="0" y1="150" x2="300" y2="150" className="ens-axis" />
       {lines.map((l, i) => <path key={i} d={l.d} className={l.wet ? 'ens-wet' : 'ens-dry'} />)}
       <text x="0" y="166" className="ens-label">Today</text>
@@ -33,7 +33,7 @@ function EnsembleSketch() {
 function CrowdSketch() {
   const pts = [[-62, -30, 22], [48, -52, 28], [70, 24, 19], [-30, 58, 31], [-80, 40, 12], [20, 70, 25], [-12, -78, 18], [84, -40, 15], [-90, -6, 24], [40, 50, 21]];
   return (
-    <svg className="crowd" viewBox="-120 -110 240 220" role="img" aria-label="Ten neighbouring reports within 10 km; one impossible report ignored">
+    <svg className="crowd" viewBox="-120 -124 240 234" role="img" aria-label="Ten neighbouring reports within 10 km; one impossible report ignored">
       <circle r="100" className="crowd-ring" />
       <circle r="50" className="crowd-ring is-inner" />
       {pts.map(([x, y, mm]) => <circle key={`${x}${y}`} cx={x} cy={y} r={4 + mm / 6} className="crowd-pt" />)}
@@ -101,9 +101,9 @@ function RefereeSketch() {
         );
       })}
       <circle cx="172" cy="85" r="12" className="sk-hub" />
-      <path d="M184 85 L224 85" className="sk-line" />
-      <text x="230" y="81" className="sk-value">Sow,</text>
-      <text x="230" y="98" className="ens-label">with a warning</text>
+      <path d="M184 85 L204 85" className="sk-line" />
+      <text x="210" y="81" className="sk-value">Sow,</text>
+      <text x="210" y="98" className="ens-label">with a warning</text>
     </svg>
   );
 }
@@ -193,18 +193,17 @@ export default function How({ onDemo }) {
           <div className="wrap">
             <div className="hero-text grid hero__grid">
               <div className="hero__text span-5">
-                <p className="hero__kicker"><span className="dot" aria-hidden="true" />Tested on 54,954 generated farmer sentences</p>
                 <h1 id="hero-h">How MEGHNAAD turns a sentence into advice</h1>
                 <p className="hero__lead">
-                  Word rules sort what a farmer says into a rain report or a question. Five agents weigh the evidence in code, and one
-                  sentence goes back in his language.
+                  Word rules, tested on 54,954 generated farmer sentences, sort what a farmer says into a rain report or a question.
+                  Five agents weigh the evidence in code, and one sentence goes back in his language.
                 </p>
                 <div className="btn-row">
                   <PrimaryButton />
                   <button type="button" className="btn btn--secondary" onClick={onDemo}>Watch the demo</button>
                 </div>
               </div>
-              <div className="hero__media span-6 start-7 hero-frame">
+              <SkyFrame seed={12} params={{ horizon: 0.7, side: -1, hillY: 0.12 }}>
                 <div className="parse" role="img" aria-label="The sentence 'Do ghante moosladhaar hui, khet bhar gaya' becomes a report: 120 mm of rain over 2 hours, standing water in the field; MEGHNAAD then asks about the soil">
                   <p className="parse__said" lang="hi-Latn">“Do <mark>ghante</mark> <mark>moosladhaar</mark> hui, <mark>khet bhar gaya</mark>.”</p>
                   <p className="parse__arrow">Read as a rain report</p>
@@ -216,27 +215,23 @@ export default function How({ onDemo }) {
                   </dl>
                   <p className="parse__q">Missing: the soil. MEGHNAAD asks only that, then reads the report back.</p>
                 </div>
-              </div>
+              </SkyFrame>
             </div>
           </div>
         </section>
 
-        <section className="section g2" id="agents" aria-labelledby="ag-h">
+        {/* one grid that runs as long as the cards: as a two-screen .g2 the last two cards were stretched to a screen
+            each, a small picture over a long empty column */}
+        <section className="section" id="agents" aria-labelledby="ag-h">
           <div className="wrap">
-            <div className="group">
-              <div className="section-head">
-                <h2 id="ag-h">The Megh Sabha: MEGHNAAD’s five agents</h2>
-                <p className="muted">Code computes every number from real data. A reworded line that changes a number is thrown out.</p>
-              </div>
-              <ul className="grid agent-cards">
-                {AGENTS.slice(0, 3).map((a) => <AgentCard key={a.id} a={a} span="span-4" />)}
-              </ul>
+            <div className="section-head">
+              <h2 id="ag-h">The Megh Sabha: MEGHNAAD’s five agents</h2>
+              <p className="muted">Code computes every number from real data. A reworded line that changes a number is thrown out.</p>
             </div>
-            <div className="group">
-              <ul className="grid agent-cards">
-                {AGENTS.slice(3).map((a) => <AgentCard key={a.id} a={a} span="span-6" />)}
-              </ul>
-            </div>
+            <ul className="grid agent-cards">
+              {AGENTS.slice(0, 3).map((a) => <AgentCard key={a.id} a={a} span="span-4" />)}
+              {AGENTS.slice(3).map((a) => <AgentCard key={a.id} a={a} span="span-6 agent-card--wide" />)}
+            </ul>
           </div>
         </section>
 

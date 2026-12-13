@@ -32,8 +32,18 @@ export function reportRows(report, farmer) {
     ['How hard', report.intensity ? (INTENSITY[report.intensity] ?? report.intensity) : null],
     ['Soil', report.soilClass ? (SOIL[report.soilClass] ?? report.soilClass.replace(/_/g, ' ')) : null],
     ['Standing water', report.waterlogging == null ? null : report.waterlogging ? 'Yes' : 'No'],
-    ['Confidence', pct],
+    ['Reading confidence', pct],
   ];
+}
+
+/**
+ * How much of the farmer's words the parser could read, in words: the one-line summary never says "100% sure",
+ * because it is the reading that is sure, not the rain (the details keep the exact figure).
+ */
+export function readClarity(confidence) {
+  if (confidence >= 0.8) return 'read clearly';
+  if (confidence >= 0.4) return 'read in part';
+  return 'a rough estimate';
 }
 
 /** One line that says what the report found, for the collapsed view. */
@@ -47,7 +57,7 @@ export function reportSummary(report, farmer) {
   if (report.soilClass) tail.push(`soil ${(SOIL[report.soilClass] ?? report.soilClass.replace(/_/g, ' ')).toLowerCase()}`);
   if (report.waterlogging) tail.push('standing water');
   if (!head && report.intensity) tail.unshift(`${(INTENSITY[report.intensity] ?? report.intensity).toLowerCase()} rain`);
-  if (report.confidence != null) tail.push(`${Math.round(report.confidence * 100)}% sure`);
+  if (report.confidence != null) tail.push(readClarity(report.confidence));
   const place = report.village ?? farmer.village;
   return `${place}: ${[head, ...tail].filter(Boolean).join(', ')}`;
 }

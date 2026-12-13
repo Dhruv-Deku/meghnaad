@@ -89,13 +89,13 @@
    "line": "Checked 1 saying against this season's weather; none of their signs appeared.",
    "numbers": [
     {
-     "label": "Cloud cover, Friday 11-27",
+     "label": "Cloud cover, Friday 27 Nov",
      "value": 11,
      "unit": "%",
      "source": "ERA5 reanalysis via Open-Meteo"
     },
     {
-     "label": "Cloud cover, Saturday 11-28",
+     "label": "Cloud cover, Saturday 28 Nov",
      "value": 15,
      "unit": "%",
      "source": "ERA5 reanalysis via Open-Meteo"

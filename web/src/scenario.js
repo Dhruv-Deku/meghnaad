@@ -29,5 +29,12 @@ export function shortLabel(s) {
   return `Replay ${d.getUTCDate()} ${month} ${d.getUTCFullYear()}`;
 }
 
+/** The picker's words: "Live today, 13 Dec" (the server's label carries an ISO date), replays as the server names them. */
+export function optionLabel(s) {
+  if (s?.mode !== 'live' || !s.date) return s?.label ?? '';
+  const d = new Date(`${s.date}T00:00:00Z`);
+  return `Live today, ${d.getUTCDate()} ${d.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })}`;
+}
+
 export const ScenarioContext = createContext({ scenario: FALLBACK_SCENARIO, scenarios: [FALLBACK_SCENARIO], setScenarioId: () => {} });
 export const useScenario = () => useContext(ScenarioContext);
