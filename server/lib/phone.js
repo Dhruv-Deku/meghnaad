@@ -104,7 +104,7 @@ SAY.en = { ...SAY.hi,
   filedCallText: (v, what) => `Recorded for ${v}: ${what}. Thank you! If it is wrong, call again.`,
 };
 SAY.en.filedCall = (v, i, mm) => `${{ halki: 'Light', tez: 'Heavy', moosladhaar: 'Very heavy' }[i] ?? i} rain recorded for ${v}, about ${mm} millimetres, an estimate. Thank you! Call again for advice.`;
-const BYE = /\b(bye|by|alvida|phir milenge|fir milenge|chalta hoon|chalti hoon|rakhta hoon|rakhti hoon|rakh raha|good ?night|tata|goodbye)\b/i;
+const BYE = /\b(bye|by|alvida|phir milenge|fir milenge|chalta hoon|chalti hoon|rakhta hoon|rakhti hoon|rakh raha|good ?night|tata|goodbye|i will go|i'll go|i am going|i'm going|i am leaving|i'm leaving|i will leave|i'll leave|come back|see you|poi varugiren|poitu varen)\b/i;
 /** The SMS / phone lines (for warming their voices). */
 export const PHONE_SAY = SAY;
 const langOfText = (t) => (/[઀-૿]/.test(t) ? 'gu' : 'hi');
@@ -228,11 +228,12 @@ async function register(num, query, lang) {
  * chat, on the caller's own village. Returns { text, intent, saved } and sends nothing; a filed rain report is
  * in `saved` (the caller asks the neighbours after replying, so the reply goes out first).
  */
-async function replyTo(num, entry, text, channel = null, { quick = false, onSabha = null, lang: said = null } = {}) {
+async function replyTo(num, entry, text, channel = null, { quick = false, onSabha = null, lang: said = null, english = null } = {}) {
   const lang = said ?? (langOfText(text) === 'gu' ? 'gu-IN' : 'hi-IN');
-  const L = lang === 'en-IN' ? SAY.en : SAY[entry.lang] ?? SAY.hi;
+  // Tamil, Kannada...: the fixed lines in English, which the phone line translates cleanly.
+  const L = lang === 'en-IN' || !['hi-IN', 'gu-IN'].includes(lang) ? SAY.en : SAY[entry.lang] ?? SAY.hi;
   const farmerId = idOf(num);
-  const r = await ask({ farmerId, text, lang, context: entry.context, place: entry.place, quick });
+  const r = await ask({ farmerId, text, english, lang, context: entry.context, place: entry.place, quick });
   entry.context = r.context ?? null;
   // "jila badalkar Jalandhar kar do": from now on this number's answers and reports are about the new place.
   if (r.intent === 'set_place' && r.newPlace) { entry.place = r.newPlace; entry.context = null; save(); }
@@ -246,7 +247,7 @@ async function replyTo(num, entry, text, channel = null, { quick = false, onSabh
   }
   const how = { via: r.via ?? null, subtype: r.subtype ?? null };
   // "theek hai", "dhanyavaad": a polite close, never the SMS instructions.
-  if (r.intent === 'done') return BYE.test(text) ? { text: L.bye, intent: r.intent, bye: true, ...how } : { text: L.done, intent: r.intent, ...how };
+  if (r.intent === 'done') return BYE.test(text) || BYE.test(english ?? '') ? { text: L.bye, intent: r.intent, bye: true, ...how } : { text: L.done, intent: r.intent, ...how };
   if (r.intent === 'decision') {
     // Only a clear sowing question goes to the Megh Sabha; an AI guess with no crop asks which crop first.
     if (r.via === 'llm' && !r.crop) return { text: L.whichCrop, intent: 'clarify', ...how };

@@ -52,6 +52,20 @@ test('phone-call endings and slips: "Aur parson." follows the forecast, "Kal bar
   const ctx = { intent: 'forecast', subtype: 'rain', when: 'tomorrow' };
   assert.equal(classify('Aur parson.', ctx).when, 'dayAfter');
   assert.equal(classify('Kal barson ki.').intent, 'forecast');
+  for (const s of ['Kal barshik hogi kya?', 'Kal barasat hogi kya?', 'kal barsik hogi']) assert.equal(classify(s).intent, 'forecast', s);
   assert.equal(classify('Moongphali bond kya?').intent, 'decision');
   assert.equal(classify('do barson ki mehnat').intent, 'unknown');
+});
+
+test('goodbyes in the English speech-to-text makes of other languages are goodbyes', () => {
+  for (const s of ['Thank you. I am leaving.', 'Thank you, I will go and come back.', "Thank you. I'll leave.", 'Thank you, I will be going.']) assert.equal(classify(s).intent, 'done', s);
+  assert.notEqual(classify('I am leaving the field fallow this year, what should I do?').intent, 'done');
+});
+
+test('the helpline number once: a second "not understood" is a short question back', async () => {
+  const first = await say('xyzzy plugh frobnicate', 'mem-help');
+  assert.match(first.speech.text, /1800-180-1551/);
+  const second = await say('xyzzy plugh frobnicate again', 'mem-help');
+  assert.match(second.speech.text, /Kaunsi fasal ya pashu ki baat hai/);
+  assert.ok(!/1800-180-1551/.test(second.speech.text));
 });

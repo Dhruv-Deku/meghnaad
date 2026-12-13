@@ -15,7 +15,7 @@
 // without Sarvam, or when it is slow, the hook returns the text and Exotel reads it with its own voice.
 // Numbers stay on this server; the map, the reports and the stage only ever see a hash or nothing.
 import { createHash } from 'node:crypto';
-import { sarvamEnabled, textToSpeech, speechToText } from './sarvam.js';
+import { sarvamEnabled, textToSpeech, speechToText, translate } from './sarvam.js';
 import { lineCaller, lineKey, lineText, cleanNumber, PHONE_SAY } from './phone.js';
 import { ask, searchPlaces } from './ask.js';
 import { broadcast } from './events.js';
@@ -128,22 +128,22 @@ const takeAnswer = (num) => {
 /** What the line knows about the caller's place, said before anything is asked: today's and tomorrow's rain. */
 // The greeting's rain line, kept for 10 minutes per place: a second caller from the same village hears it at once.
 const statusKept = new Map();
-export async function rainStatus(place) {
+export async function rainStatus(place, lang = 'hi-IN') {
   if (!place) return '';
-  const key = `${place.village}|${Number(place.lat).toFixed(2)}|${Number(place.lon).toFixed(2)}|${new Date().toDateString()}`;
+  const key = `${lang}|${place.village}|${Number(place.lat).toFixed(2)}|${Number(place.lon).toFixed(2)}|${new Date().toDateString()}`;
   const kept = statusKept.get(key);
   if (kept && Date.now() - kept.at < 10 * 60e3) return kept.text;
-  const text = await rainStatusNow(place);
+  const text = await rainStatusNow(place, lang);
   if (text) statusKept.set(key, { text, at: Date.now() });
   return text;
 }
-async function rainStatusNow(place) {
+async function rainStatusNow(place, lang = 'hi-IN') {
   try {
     const r = await Promise.race([
-      ask({ farmerId: 'line', text: 'aaj aur kal baarish hogi?', lang: 'hi-IN', place, quick: true, quiet: true }),
+      ask({ farmerId: 'line', text: lang === 'en-IN' ? 'will it rain today or tomorrow?' : 'aaj aur kal baarish hogi?', lang, place, quick: true, quiet: true }),
       new Promise((res) => setTimeout(() => res(null), 2500)),
     ]);
-    return forPhone(String(r?.speech?.text ?? '').replace(/^Kisan bhai,\s*/i, ''));
+    return forPhone(String(r?.speech?.text ?? '').replace(/^Kisan(?: bhai)?,\s*/i, ''));
   } catch { return ''; }
 }
 
@@ -152,13 +152,26 @@ async function rainStatusNow(place) {
 export const HELLO = 'Namaste ji! Main Meghnaad hoon, aapka kheti ka saathi.';
 export const HELLO_BACK = 'Namaste ji! Aapki aawaaz phir se sunkar achha laga.';
 export const helloFor = (name) => (name ? `Namaste ${name} ji! Meghnaad bol raha hoon.` : HELLO_BACK);
+// English versions: for English callers, and the source for every other language (English translates cleanly; Hindi
+// in Roman letters does not: "aaj" once came back as "midday").
+export const HELLO_EN = 'Namaste! I am Meghnaad, your farming friend.';
+export const HELLO_BACK_EN = 'Namaste! It is good to hear your voice again.';
+export const helloForEn = (name) => (name ? `Namaste ${name}! Meghnaad speaking.` : HELLO_BACK_EN);
 /**
  * The opening after the hello: the rain at the caller's place, then what can be asked (a new caller) or what they
  * asked last time (a caller who rang before).
  */
-export async function welcomeBody(place, { returning = false, last = null } = {}) {
+export async function welcomeBody(place, { returning = false, last = null, lastEn = null, lang = null } = {}) {
+  // In English (for an English caller, and to translate for a Tamil or Kannada one).
+  if (lang === 'en-IN') {
+    const status = await rainStatus(place, 'en-IN');
+    const next = !returning ? 'Ask anything about farming, animals, weather, schemes or the mandi, in your own language too. If it rained at your place, tell me that too.'
+      : last === 'rain_report' ? 'Last time you told me about the rain at your place. Thank you! How can I help today?'
+      : lastEn ? `Last time you asked about ${lastEn}. How can I help today?` : 'How can I help today?';
+    return `${status} ${next}`.replace(/\s+/g, ' ').trim();
+  }
   const status = await rainStatus(place);
-  const next = !returning ? 'Kheti, pashu, mausam, yojana ya mandi, kuch bhi poochhiye. Baarish hui ho to woh bhi bataiye.'
+  const next = !returning ? 'Kheti, pashu, mausam, yojana ya mandi, kuch bhi poochhiye, apni bhasha mein bhi. Baarish hui ho to woh bhi bataiye.'
     : last === 'rain_report' ? 'Pichhli baar aapne baarish ki khabar di thi, shukriya! Aaj kya madad karoon?'
     : last ? `Pichhli baar aapne ${last} poocha tha. Aaj kya madad karoon?` : 'Boliye, aaj kya madad karoon?';
   return `${status} ${next}`.replace(/\s+/g, ' ').trim();
@@ -354,6 +367,13 @@ export async function warmLine() {
   await rainStatus(p).catch(() => '');           // the greeting's rain line for the default village, ready for the first caller
   for (const t of [LINE.menu(p?.village ?? 'Chital'), LINE.live, LINE.speak(callBackReady()), LINE.thanks, LINE.notHeard, LINE.noAnswer, ...live]) {
     try { await textToSpeech(forPhone(t), { lang: 'hi-IN', ...WAV }); } catch { /* the line falls back to text */ }
+  }
+  // The fillers in each other phone language (Tamil, Kannada...): a first-time caller in one hears them at once too.
+  const { OTHER_PHONE_LANGS, EN_LINES } = await import('./linestream.js');
+  for (const lang of ['en-IN', ...OTHER_PHONE_LANGS]) {
+    for (const key of ['hmm', 'longer', 'more', 'again']) {
+      try { await textToSpeech(forPhone(lang === 'en-IN' ? EN_LINES[key] : await translate(EN_LINES[key], { source: 'en-IN', target: lang })), { lang, ...WAV }); } catch { /* made when first needed */ }
+    }
   }
 }
 

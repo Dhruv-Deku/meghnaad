@@ -82,7 +82,7 @@ export default function LiveCallPage() {
         <div>
           <p className="lc-kicker">MEGHNAAD · phone line</p>
           <h1 className="lc-number">{number ?? 'Phone line'}</h1>
-          <p className="lc-sub">Any phone, even a ₹1,000 keypad phone. No app, no data. Speak Hindi or English.</p>
+          <p className="lc-sub">Any phone, even a ₹1,000 keypad phone. No app, no data. Speak Hindi, English, Gujarati, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Punjabi or Odia.</p>
         </div>
         <p className={`lc-status is-${status}`} aria-live="polite">
           <span className="lc-dot" />

@@ -6,11 +6,11 @@
 // kept and answered next; speech while it talks stops it (barge-in, Exotel's "clear"). Keys 1, 2 and 3 are always a
 // rain report. Nothing is recorded: each turn's audio goes to Sarvam's speech-to-text and is dropped.
 import { WebSocketServer } from 'ws';
-import { hookKeyOk, lineEnabled, forPhone, lineDefaultPlace, noteLive, welcomeBody, helloFor, HELLO, takeAlert } from './exotel.js';
+import { hookKeyOk, lineEnabled, forPhone, lineDefaultPlace, noteLive, welcomeBody, helloFor, helloForEn, HELLO, HELLO_EN, takeAlert } from './exotel.js';
 import { lineCaller, lineKey, lineText, phoneFarmerId } from './phone.js';
-import { recall, seen } from './memory.js';
+import { recall, seen, rememberLang } from './memory.js';
 import { classify } from './ask.js';
-import { speechToText, textToSpeech } from './sarvam.js';
+import { speechToText, textToSpeech, translate } from './sarvam.js';
 import { broadcast } from './events.js';
 
 const PATH = /^\/api\/phone\/exotel\/([^/?#]+)\/stream(?:[?#].*)?$/;
@@ -18,30 +18,42 @@ export const LIVE_LINES = {
   hello: 'Haan ji, boliye. Main sun raha hoon.',
   hmm: 'Hmm, achha.',
   longer: 'Bas ek pal aur.',
-  sabha: 'Buvai ka faisla hai, Megh Sabha se poochh raha hoon. Ek pal.',
+  sabha: 'Faisla hai, Megh Sabha se poochh raha hoon. Ek pal.',
   again: 'Maaf kijiye, samajh nahi aaya. Phir se thoda dheere boliye.',
   more: 'Aur kuch poochhna ho to boliye.',
   network: 'Maaf kijiye, line par network ki dikkat aa gayi. Ek baar phir boliye.',
   idle: 'Kya aap line par hain? Kuch aur poochhna ho to boliye.',
   idleBye: 'Lagta hai aap vyast hain. Kabhi bhi call kijiye. Namaste!',
 };
-const EN_LINES = { network: 'Sorry, the line had a network problem. Please say that again.', idle: 'Are you still there? Ask me anything.',
-  idleBye: 'You seem busy. Call any time. Goodbye!' };
+// The same lines in English: what an English caller hears, and what is translated for a Tamil or Kannada caller (English
+// translates cleanly; Hindi in Roman letters does not: "aaj" once came back as "midday").
+export const EN_LINES = {
+  hello: 'Yes, go ahead. I am listening.',
+  hmm: 'Hmm, okay.',
+  longer: 'Just a moment more.',
+  sabha: 'Let me ask the Megh Sabha. One moment.',
+  again: 'Sorry, I did not catch that. Please say it again, a little slowly.',
+  more: 'Anything else, just ask.',
+  network: 'Sorry, the line had a network problem. Please say that again.',
+  idle: 'Are you still there? Ask me anything.',
+  idleBye: 'You seem busy. Call any time. Goodbye!',
+};
 // Only slow answers get a filler, chosen once the sentence is understood: the AI farm advisor (about 6-8 s), the AI
 // reading of an unclear sentence, and the Megh Sabha (only for a clear sowing question). Greetings, weather, rain
 // reports and place changes answer at once and never hear one.
 const SLOW = new Set(['unknown', 'handoff', 'decision']);
 const TOPICS = [
   // Whole words where Hindi has a look-alike: "ho gaya" / "ho gai" (went) is not a cow, "bijli" is not seed.
-  [/\b(?:bhains\w*|bhens\w*|bhais\w*|gaay|gaaye|gaai|gau|cow|bakri\w*|bail|murgi\w*|pashu\w*|janwar\w*|bachhda|bachhia|bachda|bachhde|doodh|dudh)\b/, 'pashu ke baare mein'],
-  [/\b(?:tractor|tracter|pump|motor|machine|mashin|thresher|sprayer)\w*/, 'machine ke baare mein'],
-  [/\b(rog|keeda|keede|kida|kide|peela|peeli|pili|daag|murjha|sukh rah|illi|sundi)\w*/, 'fasal ki bimari ke baare mein'],
-  [/\b(yojana|samman|pm kisan|bima|loan|karz|karza|subsidy)\w*/, 'yojana ke baare mein'],
-  [/\b(mandi|bhav|daam|keemat)\b/, 'mandi ke baare mein'],
-  [/\b(?:khaa?d|urea|dap|beej\w*|bij|bijai|seed\w*|sinchai|paani)\b/, 'kheti ke baare mein'],
+  [/\b(?:bhains\w*|bhens\w*|bhais\w*|gaay|gaaye|gaai|gau|cow|bakri\w*|bail|murgi\w*|pashu\w*|janwar\w*|bachhda|bachhia|bachda|bachhde|doodh|dudh|buffalo|goat|milk)\b/, 'pashu ke baare mein', 'your animals'],
+  [/\b(?:tractor|tracter|pump|motor|machine|mashin|thresher|sprayer)\w*/, 'machine ke baare mein', 'the machine'],
+  [/\b(rog|keeda|keede|kida|kide|peela|peeli|pili|daag|murjha|sukh rah|illi|sundi|pest|insect|disease)\w*/, 'fasal ki bimari ke baare mein', 'the crop trouble'],
+  [/\b(yojana|samman|pm kisan|bima|loan|karz|karza|subsidy|scheme)\w*/, 'yojana ke baare mein', 'the scheme'],
+  [/\b(mandi|bhav|daam|keemat|price)\b/, 'mandi ke baare mein', 'the mandi'],
+  [/\b(?:khaa?d|urea|dap|beej\w*|bij|bijai|seed\w*|sinchai|paani|fertili[sz]er|irrigat\w*)\b/, 'kheti ke baare mein', 'farming'],
 ];
 /** The topic fillers, so their voices can be made at start. */
 export const TOPIC_FILLERS = TOPICS.map(([, t]) => `Achha, ${t} dekh raha hoon.`);
+const topicEn = (t) => TOPICS.find(([re]) => re.test(String(t).toLowerCase()))?.[2] ?? null;
 // The caller steering the call itself: say it again, slower, louder, in English or Hindi.
 const REPEAT = /\b(phir se (?:bolo|boliye|batao|bataiye|bolna)|fir se (?:bolo|boliye|batao)|dobara (?:bolo|boliye|batao|bataiye)|ek baar aur|repeat|kya bola|kya kaha|samajh nahi aaya|samjha nahi|nahi samjha|samjhe nahi|sunai nahi (?:diya|de raha|di|aaya)|say (?:that )?again|pardon|didn'?t (?:get|catch|understand))\b/;
 const SLOWER = /\b(dheere|dhire|dheeme|aaram se|slow(?:ly)?|slower)\b/;
@@ -51,11 +63,15 @@ const TO_HINDI = /\b(hindi mein|hindi me|in hindi|speak hindi|hindi bolo)\b/;
 // English needs English words: a bare "Sasaram Rohtas Bihar" has no Hindi words, but it is not English either.
 const ENGLISH_WORDS = /\b(the|is|are|was|what|when|where|how|will|would|should|can|could|do|does|did|my|me|i|you|your|it|of|to|and|please|tell|rain|weather|today|tomorrow|crop|farm|want|need|have|has|there|this|that|which|why|who)\b/;
 const HINDI_WORDS = /\b(hai|hain|kya|mein|nahi|karo|karun|baarish|barish|kal|hogi|mera|meri|aap|ji|haan|kaise|kab|ko|ka|ki|se)\b/;
-// Languages the phone line can't answer yet (the app answers 23): said politely in Hindi and English.
-const OTHER_LANG = new Set(['kn-IN', 'ta-IN', 'te-IN', 'ml-IN', 'bn-IN', 'mr-IN', 'pa-IN', 'od-IN']);
+// The other Indian languages Sarvam hears, translates and speaks: a caller in one of them is answered in it, as the app
+// answers (ask() translates both ways); MEGHNAAD's own fixed lines are translated once and kept on disk.
+const OTHER_LANG = new Set(['gu-IN', 'mr-IN', 'bn-IN', 'ta-IN', 'te-IN', 'kn-IN', 'ml-IN', 'pa-IN', 'od-IN']);
+export const OTHER_PHONE_LANGS = [...OTHER_LANG];
 // What a returning caller asked last time, by the kind of question (when the words name no topic).
 const INTENT_TOPIC = { forecast: 'mausam ke baare mein', past_rain: 'baarish ke baare mein', no_rain: 'baarish ke baare mein', decision: 'buvai ke baare mein',
   crop_info: 'fasal ke baare mein', event: 'fasal ke nuksaan ke baare mein', answer: 'kheti ke baare mein', handoff: 'kheti ke baare mein' };
+const INTENT_TOPIC_EN = { forecast: 'the weather', past_rain: 'the rain', no_rain: 'the rain', decision: 'sowing', crop_info: 'your crop',
+  event: 'crop damage', answer: 'farming', handoff: 'farming' };
 export const topicOf = (t) => TOPICS.find(([re]) => re.test(String(t).toLowerCase()))?.[1] ?? null;
 // Small talk is answered as it is, without "anything else?" tacked on.
 const CHAT = new Set(['greet', 'about', 'done', 'prompt', 'safety', 'set_place', 'clarify', 'off_topic']);
@@ -72,11 +88,24 @@ const SAY = LIVE_LINES;
 
 // Roman Hinglish ("translit"): the word rules were built and tested on it; Devanagari would miss many of them.
 let hear = (wav) => speechToText(wav, { lang: 'unknown', mode: 'translit', mime: 'audio/wav' });
+// The same words again in their own script, once the language is known (Tamil in Tamil letters, for translation).
+let hearIn = (wav, lang) => speechToText(wav, { lang, mode: 'transcribe', mime: 'audio/wav' });
+// ...or straight into English for the rules: one step instead of writing it down and then translating it.
+let hearEn = (wav, lang) => speechToText(wav, { lang, mode: 'translate', mime: 'audio/wav' });
+/** The second listen once the language is known: Gujarati in its own letters (the rules read it), the others in English. */
+async function secondListen(wav, lang) {
+  const words = (r) => String(r?.transcript ?? '').trim() || null;
+  if (lang !== 'gu-IN') { try { return { english: words(await hearEn(wav, lang)), native: null }; } catch (e) { console.error('line hear (english):', e.message); } }
+  return { native: words(await hearIn(wav, lang)), english: null };
+}
+let tr = (text, target, source = 'hi-IN') => translate(text, { source, target });
 let voice = (text, rate, lang = null, pace = 1) => textToSpeech(text, { lang: lang ?? (/[઀-૿]/.test(text) ? 'gu-IN' : 'hi-IN'), codec: 'wav', rate, ...(pace !== 1 ? { pace } : {}) });
 let paceMs = 180;                 // a 200 ms chunk every 180 ms: a little ahead of the caller's ear
 let fillerMs = 1000, longerMs = 7000;
-let slowForTest = 0;
-let idleMs = 12000, idleByeMs = 15000;   // quiet after an answer: ask once if they are there, then say goodbye              // tests: makes every answer take this long, as the AI advisor does
+let slowForTest = 0;              // tests: makes every answer take this long, as the AI advisor does
+let idleMs = 12000, idleByeMs = 15000;   // quiet after an answer: ask once if they are there, then say goodbye
+// A voice this much quieter than the caller's own is someone talking nearby (a busy hall), not the caller.
+const BACKGROUND = Number(process.env.LINE_BACKGROUND) || 0.3;
 const MAX_CALL_MS = 6 * 60e3;
 
 /** 16-bit mono PCM in a WAV header, for speech-to-text. */
@@ -132,11 +161,15 @@ class Call {
     this.gen = 0;                 // bumped by a barge-in: queued lines of the old answer are dropped
     this.queue = Promise.resolve();
     this.saying = 0;               // lines queued or playing
-    this.busy = 0;                 // turns being answered
+    this.waiting = [];             // what the caller said while MEGHNAAD was busy: answered together, once
+    this.working = false;
+    this.levels = [];              // loudness of the speech frames of the sentence being heard
+    this.callerLevel = null;       // how loud the caller is (background voices are much quieter)
+    this.maybeLang = null;         // another language heard once, not yet sure
+    this.carry = null;             // a piece of a sentence held back until the rest comes
     this.lastActive = Date.now();  // the last speech, either side
     this.idleStage = 0;            // 1: asked if they are there; 2: said goodbye
     this.idler = setInterval(() => this.idleCheck(), 1000);
-    this.turns = Promise.resolve();
     this.ready = Promise.resolve();
     this.timer = setTimeout(() => this.end(), MAX_CALL_MS);
   }
@@ -180,6 +213,41 @@ class Call {
     return this.queue;
   }
 
+  /** English, in the caller's language: as it is for an English caller, translated once (and kept) for a Tamil one. */
+  async fromEn(en) {
+    if (!OTHER_LANG.has(this.lang) || !en) return en;
+    try { return (await tr(en, this.lang, 'en-IN')) || en; } catch { return en; }
+  }
+
+  /** A line said in Hindi or English, in the caller's language. */
+  speakIn(hi, en) { return this.lang === 'en-IN' || OTHER_LANG.has(this.lang) ? this.fromEn(en) : Promise.resolve(hi); }
+
+  /** One of the fixed lines (EN_LINES / SAY), in the caller's language. */
+  line(key) { return this.speakIn(SAY[key], EN_LINES[key]); }
+
+  /** An answer for a caller in another language: already in their script, or (a fixed line) translated. */
+  async answerInLang(text) {
+    if (!OTHER_LANG.has(this.lang) || /[^\x00-\x7F₹‘’“”…–—]/.test(text)) return text;
+    if (!HINDI_WORDS.test(text.toLowerCase())) return this.fromEn(text);
+    try { return (await tr(text, this.lang, 'hi-IN')) || text; } catch { return text; }
+  }
+
+  /** An answer voiced in two parts at once when it is long, so the first sentence starts while the rest is made. */
+  sayAnswer(text) {
+    const parts = String(text).split(/(?<=[.!?।])\s+/);
+    if (parts.length < 2 || text.length < 120) return this.say(text);
+    this.say(parts[0]);
+    return this.say(parts.slice(1).join(' '));
+  }
+
+  /** The hello for this caller's next call (by name, in their language), made now so that call opens at once. */
+  warmHello() {
+    if (!this.caller) return;
+    const name = recall(phoneFarmerId(this.caller.num)).name;
+    const lang = this.lang === 'en-IN' || OTHER_LANG.has(this.lang) ? this.lang : 'hi-IN';
+    this.speakIn(helloFor(name), helloForEn(name)).then((t) => voice(forPhone(t), this.rate, lang, 1)).catch(() => {});
+  }
+
   /** The caller talked over MEGHNAAD: stop what is playing and drop what was queued. */
   bargeIn() {
     this.gen += 1;
@@ -212,8 +280,14 @@ class Call {
       const returning = Boolean(before && (mem.name || mem.turns.length));
       const lastTurn = mem.turns.filter((t) => !['greet', 'prompt', 'done', 'set_place', 'about', 'off_topic', 'clarify'].includes(t.intent)).at(-1);
       const last = !lastTurn ? null : lastTurn.intent === 'rain_report' ? 'rain_report' : topicOf(lastTurn.said) ?? INTENT_TOPIC[lastTurn.intent] ?? null;
-      this.say(returning ? helloFor(mem.name) : HELLO);
-      this.say(await welcomeBody(this.caller?.entry.place, { returning, last }).catch(() => 'Boliye, kya poochhna hai?'));
+      const lastEn = !lastTurn ? null : topicEn(lastTurn.said) ?? INTENT_TOPIC_EN[lastTurn.intent] ?? null;
+      // A caller who spoke English, Tamil or another language last time is greeted in it.
+      if (mem.lang === 'en-IN' || OTHER_LANG.has(mem.lang)) this.lang = mem.lang;
+      const english = this.lang === 'en-IN' || OTHER_LANG.has(this.lang);
+      const body = welcomeBody(this.caller?.entry.place, { returning, last, lastEn, lang: english ? 'en-IN' : null })
+        .then((t) => (english ? this.fromEn(t) : t)).catch(() => 'Boliye, kya poochhna hai?');
+      this.say(await this.speakIn(returning ? helloFor(mem.name) : HELLO, returning ? helloForEn(mem.name) : HELLO_EN));
+      this.say(await body);
     }
     else this.say(SAY.hello);
   }
@@ -229,7 +303,8 @@ class Call {
       this.pending = this.pending.subarray(fb);
       const level = rms(f);
       // While MEGHNAAD talks, only clear speech counts (a louder bar, held longer), so line noise doesn't cut it off.
-      const bar = this.speaking ? Math.max(min * 2, this.floor * 3) : Math.max(min, this.floor * 3);
+      // ...and once the caller's own voice is known, a voice much quieter than it does not cut MEGHNAAD off either.
+      const bar = this.speaking ? Math.max(min * 2, this.floor * 3, (this.callerLevel ?? 0) * 0.4) : Math.max(min, this.floor * 3);
       const loud = level > bar;
       if (!this.utter.length) {
         // The noise floor learns only from quiet frames (never the start of a sentence), and stays below speech.
@@ -248,36 +323,63 @@ class Call {
         continue;
       }
       this.utter.push(f);
-      if (loud) { this.voiced += 1; this.silent = 0; this.lastActive = Date.now(); this.idleStage = 0; } else this.silent += 1;
-      if (this.silent >= 40 || this.utter.length >= 600) this.turn();   // 0.8 s of quiet, or 12 s
+      if (loud) { this.voiced += 1; this.silent = 0; this.lastActive = Date.now(); this.idleStage = 0; this.levels.push(level); } else this.silent += 1;
+      // 1.1 s of quiet ends a sentence (people pause mid-sentence: "mera ek... mitra hai"); a long one runs to 25 s.
+      if (this.silent >= 55 || this.utter.length >= 1250) this.turn();
     }
   }
 
-  /** The caller finished speaking: answered after any turn still being answered (nothing said is dropped). */
+  /** The caller finished speaking: answered now, or with whatever else they say while MEGHNAAD is busy. */
   turn() {
     const frames = this.utter;
     const voiced = this.voiced;
-    this.utter = []; this.voiced = 0; this.silent = 0; this.loud = 0;
+    const levels = this.levels.sort((a, b) => a - b);
+    const level = levels.length ? levels[Math.floor(levels.length / 2)] : 0;
+    this.utter = []; this.voiced = 0; this.silent = 0; this.loud = 0; this.levels = [];
     // Under 0.16 s of speech is a click or a cough; "haan", "bye" and "namaste" are longer.
     if (voiced < 8) return;
-    this.busy += 1;
-    this.turns = this.turns.then(() => this.ready).then(() => (this.caller ? this.answer(frames, voiced) : null)).catch((e) => console.error('line turn:', e.message))
-      .finally(() => { this.busy -= 1; this.lastActive = Date.now(); });
+    // Much quieter than the person on the phone: someone talking nearby, not to MEGHNAAD. Not heard, not answered.
+    if (this.callerLevel && level < this.callerLevel * BACKGROUND) { noteLive('background'); return; }
+    this.waiting.push({ frames, voiced, level });
+    if (!this.working) this.work();
   }
 
-  async answer(frames, voiced = 99) {
+  /** Answers in turn; what the caller said meanwhile is put together into one question and answered once. */
+  async work() {
+    this.working = true;
+    try {
+      while (this.waiting.length && this.state !== 'done') {
+        const batch = this.waiting.splice(0);
+        const gap = Buffer.alloc(this.frameBytes() * 15);           // 300 ms between the pieces
+        let frames = batch.flatMap((b, i) => (i ? [gap, ...b.frames] : b.frames));
+        if (this.carry) { frames = [...this.carry, gap, ...frames]; this.carry = null; }   // the start of the sentence, held back
+        if (frames.length > 28 * 50) frames = frames.slice(-28 * 50);  // speech-to-text takes 30 s at most
+        await this.ready;
+        if (this.caller) await this.answer(frames, batch.reduce((s, b) => s + b.voiced, 0), Math.max(...batch.map((b) => b.level)));
+      }
+    } catch (e) { console.error('line turn:', e.message); } finally { this.working = false; this.lastActive = Date.now(); }
+  }
+
+  async answer(frames, voiced = 99, level = 0) {
     if (this.state === 'done') return;
     const t0 = Date.now();
     const timers = [];
     let filler = null;
+    let answered = false;
     try {
       let heard = '', spoke = null;
       let netFail = false;
+      const wav = wavOf(Buffer.concat(frames), this.rate);
+      // Already talking in another language: its second listen starts with the first (it is nearly always needed).
+      const early = OTHER_LANG.has(this.lang) ? secondListen(wav, this.lang).catch(() => null) : null;
+      let english = null;
       for (let i = 0; i < 2; i += 1) {
-        try { const h = await hear(wavOf(Buffer.concat(frames), this.rate)); heard = String(h.transcript ?? '').trim(); spoke = h.languageCode ?? null; netFail = false; break; } catch (e) { console.error('line hear:', e.message); netFail = true; if (i === 0) await new Promise((r) => setTimeout(r, 400)); }
+        try { const h = await hear(wav); heard = String(h.transcript ?? '').trim(); spoke = h.languageCode ?? null; netFail = false; break; } catch (e) { console.error('line hear:', e.message); netFail = true; if (i === 0) await new Promise((r) => setTimeout(r, 400)); }
       }
-      if (netFail) { noteLive('notHeard'); await this.say(this.lang === 'en-IN' ? EN_LINES.network : SAY.network); return; }
+      if (netFail) { noteLive('notHeard'); await this.say(await this.line('network')); return; }
       if (!heard && voiced < 20) return;                 // a short sound with no words in it: not worth "say again"
+      // Words were heard: this is how loud the caller is (a voice far quieter later is background).
+      if (heard && level) this.callerLevel = this.callerLevel ? Math.max(this.callerLevel * 0.9, level) : level;
       const tHeard = Date.now();
       const low = heard.toLowerCase();
       const control = (kind, line, lang = this.lang) => {
@@ -290,41 +392,85 @@ class Call {
       if (heard && low.split(/\s+/).length <= 8) {
         if (TO_ENGLISH.test(low)) { this.lang = 'en-IN'; await control('english', "Sure, let's speak in English. What would you like to know?"); return; }
         if (TO_HINDI.test(low)) { this.lang = null; await control('hindi', 'Theek hai, Hindi mein baat karte hain. Boliye.', 'hi-IN'); return; }
-        if (SLOWER.test(low)) { this.pace = 0.8; await control('slower', this.last ? `${this.lang === 'en-IN' ? 'Sure, slowly.' : 'Ji, dheere bolta hoon.'} ${this.last}` : (this.lang === 'en-IN' ? 'Sure, I will speak slowly. Go ahead.' : 'Ji, dheere bolunga. Boliye.')); return; }
-        if (LOUDER.test(low) || REPEAT.test(low)) { await control('repeat', this.last ? `${this.lang === 'en-IN' ? 'Again:' : 'Ji, phir se.'} ${this.last}` : (this.lang === 'en-IN' ? 'Go ahead, I am listening.' : 'Ji, boliye. Main sun raha hoon.')); return; }
+        if (SLOWER.test(low)) { this.pace = 0.8; await control('slower', this.last ? `${await this.speakIn('Ji, dheere bolta hoon.', 'Sure, slowly.')} ${this.last}` : await this.speakIn('Ji, dheere bolunga. Boliye.', 'Sure, I will speak slowly. Go ahead.')); return; }
+        if (LOUDER.test(low) || REPEAT.test(low)) { await control('repeat', this.last ? `${await this.speakIn('Ji, phir se.', 'Again:')} ${this.last}` : await this.speakIn('Ji, boliye. Main sun raha hoon.', 'Go ahead, I am listening.')); return; }
       }
-      if (heard && OTHER_LANG.has(spoke)) { await control('other_language', 'Maaf kijiye, phone par abhi main Hindi aur English mein baat karta hoon. Sorry, on the phone I speak Hindi and English for now.', 'hi-IN'); return; }
+      // Another Indian language: heard again in its own script, then answered and spoken in it. Hindi words keep the
+      // call in Hindi (Marathi and Hindi sound alike to the detector).
+      const was = this.lang;
+      // One shared word ("ka" in Marathi, "kal" in Punjabi, "ki" in Odia) is not Hindi; two or more are.
+      const hindiWords = new Set(low.match(new RegExp(HINDI_WORDS.source, 'g')) ?? []).size;
+      // One word or a few letters ("bye", "haan ji") are too little to tell a language by: the call stays in the one it
+      // is in. Tamil and Kannada say a lot in two long words ("naale kimalevarma"), so letters count, not words.
+      const fewWords = low.split(/\s+/).filter(Boolean).length <= 1 || low.replace(/[^a-z]/g, '').length < 8;
+      // A switch needs proof: a clear sentence (3+ words), or a second turn in the same language. A short burst in a noisy
+      // hall ("Athu cheyyathirikkunnathaanu" for Hindi) is understood from its English and answered in the call's language.
+      const clearSentence = low.split(/\s+/).filter(Boolean).length >= 3 && low.replace(/[^a-z]/g, '').length >= 12;
+      if (heard && OTHER_LANG.has(spoke) && !fewWords && hindiWords >= 2) { this.lang = null; this.maybeLang = null; }
+      else if (heard && OTHER_LANG.has(spoke) && !fewWords) {
+        const second = early && spoke === was ? await early : await secondListen(wav, spoke).catch(() => null);
+        if (spoke === was || clearSentence || this.maybeLang === spoke) {
+          this.lang = spoke;
+          this.maybeLang = null;
+          if (second?.native) heard = second.native;
+        } else this.maybeLang = spoke;
+        english = second?.english ?? null;
+      } else if (heard && !fewWords) this.maybeLang = null;
       // English speech gets English answers for this turn (and the call, until Hindi comes back).
-      if (heard && spoke === 'en-IN' && !HINDI_WORDS.test(low) && ENGLISH_WORDS.test(low)) this.lang = 'en-IN';
-      else if (heard && spoke === 'hi-IN' && HINDI_WORDS.test(low)) this.lang = null;
+      // "Thank you", "ok", "bye" are said in every language: two words of English do not switch the call.
+      if (heard && spoke === 'en-IN' && !HINDI_WORDS.test(low) && ENGLISH_WORDS.test(low) && low.split(/\s+/).filter(Boolean).length >= 3) this.lang = 'en-IN';
+      else if (heard && spoke === 'hi-IN' && !fewWords && (HINDI_WORDS.test(low) || OTHER_LANG.has(this.lang))) this.lang = null;
+      // Called Hindi by the detector, but hardly a Hindi word in it and the rules can't place it (Marathi often comes
+      // back as Hindi): the English of it is what gets understood; the answer stays in Hindi, which they follow.
+      if (heard && !english && !this.lang && spoke === 'hi-IN' && hindiWords < 2 && !fewWords && classify(heard, this.caller.entry.context).intent === 'unknown') {
+        try { english = String((await hearEn(wav, 'unknown'))?.transcript ?? '').trim() || null; } catch { /* the AI reads it */ }
+      }
+      // The language is remembered for the caller's next call.
+      if (this.lang !== was) { rememberLang(phoneFarmerId(this.caller.num), this.lang ?? 'hi-IN'); this.warmHello(); }
       // Understood first (the word rules, instantly); a filler only if this kind of answer is slow.
       const cls = heard ? classify(heard, this.caller.entry.context) : { intent: 'none' };
       if (heard && cls.intent !== 'safety') broadcast('call', { phase: 'heard', heard: heard.slice(0, 200), at: new Date().toISOString() });
-      if (SLOW.has(cls.intent)) {
+      // "Mera ek.": a piece of a sentence the caller is still saying. Wait a moment; if they go on, it is heard again with
+      // the rest (one question), not answered "haan ji, boliye" in the middle of it.
+      if (['prompt', 'unknown'].includes(cls.intent) && heard.split(/\s+/).length <= 2 && !this.carry) {
+        const until = Date.now() + 1500;
+        while (Date.now() < until && !this.utter.length && !this.waiting.length) await new Promise((r) => setTimeout(r, 100));
+        if (this.utter.length || this.waiting.length) { this.carry = frames; return; }
+      }
+      // Pests and crop disease described in words go to the farm advisor (about 8-10 s): they get a filler too.
+      if (SLOW.has(cls.intent) || (cls.intent === 'event' && ['pest', 'disease', 'wilting'].includes(cls.subtype))) {
         const clearSowing = cls.intent === 'decision';
         const topic = topicOf(heard);
         const line = clearSowing ? SAY.sabha : topic ? `Achha, ${topic} dekh raha hoon.` : SAY.hmm;
+        const topicE = topicEn(english ?? heard);
+        // In another language only the ready-made fillers: a topic one would have to be translated and voiced first.
+        const lineEn = clearSowing ? EN_LINES.sabha : topicE && this.lang === 'en-IN' ? `Okay, let me look into ${topicE}.` : EN_LINES.hmm;
         const show = (text) => broadcast('call', { phase: 'filler', text, at: new Date().toISOString() });
-        timers.push(setTimeout(() => { filler = line; show(line); this.say(line); }, clearSowing ? 300 : fillerMs));
-        timers.push(setTimeout(() => { filler = filler ? `${filler} + ${SAY.longer}` : SAY.longer; show(SAY.longer); this.say(SAY.longer); }, longerMs));
+        const fill = async (hi, en) => { const t = await this.speakIn(hi, en); if (answered) return; show(t); this.say(t); };
+        // In another language the words are unknown to the rules until ask() translates them, and a weather answer
+        // is ready in about 2 s: the filler waits for a really slow answer.
+        timers.push(setTimeout(() => { filler = line; fill(line, lineEn); }, clearSowing ? 300 : OTHER_LANG.has(this.lang) ? Math.max(fillerMs, 3000) : fillerMs));
+        timers.push(setTimeout(() => { filler = filler ? `${filler} + ${SAY.longer}` : SAY.longer; fill(SAY.longer, EN_LINES.longer); }, longerMs));
       }
       if (slowForTest) await new Promise((r) => setTimeout(r, slowForTest));
-      const out = heard ? await lineText(this.caller.num, heard, this.lang ? { lang: this.lang } : {}) : null;
+      const out = heard ? await lineText(this.caller.num, heard, { ...(this.lang ? { lang: this.lang } : {}), ...(english ? { english } : {}) }) : null;
       timers.forEach(clearTimeout);
+      answered = true;
       const safety = out?.intent === 'safety' || cls.intent === 'safety';
       logTurn({ at: new Date().toISOString(), heard: safety ? '(not stored)' : heard, rules: cls.intent, intent: out?.intent ?? null,
         subtype: out?.subtype ?? cls.subtype ?? null, via: out?.via ?? null, sttMs: tHeard - t0, answerMs: Date.now() - tHeard, filler,
         answer: safety ? '(helplines)' : forPhone(out?.text ?? SAY.again).slice(0, 160) });
-      if (!out) { noteLive('notHeard'); await this.say(this.lang === 'en-IN' ? 'Sorry, I did not catch that. Please say it again, a little slowly.' : SAY.again); return; }
+      if (!out) { noteLive('notHeard'); await this.say(await this.line('again')); return; }
       noteLive('heard');
       // A name was given: its hello for the next call is made now, so that call opens at once.
-      if (cls.intent === 'greet' && cls.subtype === 'person' && cls.name) voice(forPhone(helloFor(cls.name)), this.rate, 'hi-IN', 1).catch(() => {});
+      if (cls.intent === 'greet' && cls.subtype === 'person' && cls.name) this.warmHello();
       if (!safety) {
         broadcast('call', { phase: 'answer', heard: heard.slice(0, 200), answer: forPhone(out.text).slice(0, 300), village: this.caller.entry.place?.village ?? null, at: new Date().toISOString(), ms: Date.now() - t0 });
       }
-      this.last = forPhone(out.text);
-      const more = this.lang === 'en-IN' ? 'Anything else, just ask.' : SAY.more;
-      await this.say(CHAT.has(out.intent) || out.intent === 'done' ? out.text : `${forPhone(out.text)} ${more}`);
+      const spoken = await this.answerInLang(forPhone(out.text));
+      this.last = spoken;
+      const more = await this.line('more');
+      await this.sayAnswer(CHAT.has(out.intent) || out.intent === 'done' ? spoken : `${spoken} ${more}`);
       // "dhanyavaad, bye": said goodbye, the call ends (Exotel goes on to Hangup).
       if (out.bye) { await this.queue; this.end(); }
     } finally { timers.forEach(clearTimeout); }
@@ -338,11 +484,11 @@ class Call {
 
   /** Quiet on the line after an answer: ask once if they are still there, then say goodbye and hang up. */
   idleCheck() {
-    if (this.state !== 'live' || this.busy || this.saying || this.utter.length || !this.caller) return;
+    if (this.state !== 'live' || this.working || this.waiting.length || this.saying || this.utter.length || !this.caller) return;
     const quiet = Date.now() - this.lastActive;
-    const en = this.lang === 'en-IN';
-    if (this.idleStage === 0 && quiet >= idleMs) { this.idleStage = 1; this.say(en ? EN_LINES.idle : SAY.idle, en ? 'en-IN' : 'hi-IN'); }
-    else if (this.idleStage === 1 && quiet >= idleByeMs) { this.idleStage = 2; this.say(en ? EN_LINES.idleBye : SAY.idleBye, en ? 'en-IN' : 'hi-IN').then(() => this.end()); }
+    const line = (key) => this.line(key);
+    if (this.idleStage === 0 && quiet >= idleMs) { this.idleStage = 1; line('idle').then((t) => this.say(t)); }
+    else if (this.idleStage === 1 && quiet >= idleByeMs) { this.idleStage = 2; line('idleBye').then((t) => this.say(t)).then(() => this.end()); }
   }
 
   end() {
@@ -386,7 +532,9 @@ export function attachLineStream(server) {
 }
 
 /** For tests. */
-export function setStreamForTest({ stt, tts, pace, filler, longer, slow, idle, idleBye } = {}) {
+export function setStreamForTest({ stt, sttIn, translate: tl, tts, pace, filler, longer, slow, idle, idleBye } = {}) {
+  if (sttIn) { hearIn = sttIn; hearEn = sttIn; }
+  if (tl) tr = tl;
   if (slow != null) slowForTest = slow;
   if (idle != null) idleMs = idle;
   if (idleBye != null) idleByeMs = idleBye;

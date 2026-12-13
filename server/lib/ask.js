@@ -507,6 +507,8 @@ const KNOWN = new Set(KEY_WORDS);
 export function spellFix(t) {
   // Speech-to-text hears "kal baarish hogi?" as "kal barson ki" on a phone line.
   t = t.replace(/\b(kal|parso|parson|aaj) barso?n? ki\b/g, '$1 barsaat hogi');
+  // ...and the rain word itself many ways before "hogi": "barshik hogi", "barasat hogi", "barsik hogi".
+  t = t.replace(/\bbara?s[a-z]{0,4} (hogi|hoga|aayegi|aaegi|padegi|ayegi)\b/g, 'barsaat $1');
   // Speech-to-text ends every sentence with "." or "?": a word is fixed without it ("parson." -> "parso."), and it goes back.
   const tokens = t.split(' ');
   const w = tokens.map((x) => x.replace(/[,;.!?]+$/, ''));
@@ -707,6 +709,9 @@ function classifyText(text, raw, ctx) {
   if (words.length <= 2 && weather) return { intent: 'forecast', subtype: hit(R.rainWord, t, raw) ? 'rain' : 'general', when: 'today', sure: true };
   if (words.length <= 4 && hit(R.done, t, raw)) return { intent: 'done', sure: true };
   if (words.length <= 8 && /\b(baad mein baat|phir baat kar\w*|phir milte|phir milenge|alvida|bye|talk later|aavjo|aavajo)\b/.test(t)) return { intent: 'done', sure: true };
+  // "Thank you, I'll be going" (often the English of a goodbye in another language) is a goodbye.
+  if (words.length <= 9 && /\b(thank you|thanks|thankyou|nandri|dhanyavaad|dhanyavad|shukriya)\b/.test(t) && /\b(go|going|bye|leave|leaving|later|now|goodbye|come back|be back|varugiren|varen|chalta|chalti)\b/.test(t)) return { intent: 'done', sure: true };
+  if (words.length <= 7 && /\b(i will go|i'll go|i am going|i'm going|i am leaving|i'm leaving|i will leave|i'll leave|go and come back|see you|talk to you later|good night|goodbye)\b/.test(t)) return { intent: 'done', sure: true };
   // A bare "bye" often comes back from speech-to-text as "By." or "Bai".
   if (/^(?:(?:ok|okay|achha|accha|theek hai|thik hai|chalo|haan)\s+)?(?:by|bai|bye|bye bye|by by|tata|ta ta)$/.test(bare)) return { intent: 'done', sure: true };
   // "meri baat suno" only when nothing else was said ("suno, do ghante tez baarish hui" is a report, above).
@@ -770,6 +775,7 @@ const SAY = {
     askName: (n) => `${n}, aapne abhi apna naam nahi bataya. Bataiye, aapka naam kya hai?`,
     youAsked: (n, said) => `${n}, aapne poocha tha: ${said}. Is par aur kuch jaanna ho to boliye.`,
     askedNothing: (n) => `${n}, abhi tak aapne kuch nahi poocha. Boliye, kya jaanna hai?`,
+    askClearer: (n) => `${n}, maaf kijiye, theek se samajh nahi aaya. Kaunsi fasal ya pashu ki baat hai, aur kya dikkat hai?`,
     joke: () => 'Ek kisan ne mausam wale se poochha: kal baarish hogi? Jawab mila: shayad. Kisan bola: shayad toh mera bail bhi bata deta hai! Isiliye main pakka hisaab deta hoon. Boliye, kya poochhna hai?',
     moved: (n, where) => `Theek hai ${n}, ab aapki jagah ${where}. Ab jo poochhna ho, poochhiye.`,
     moveWhere: (n) => `${n}, kis jagah ki baat karun? Gaon ya jile ka naam boliye, jaise: mera gaon Rajkot.`,
@@ -846,6 +852,7 @@ const SAY = {
     askName: (n) => `${n}, you haven't told me your name yet. What is your name?`,
     youAsked: (n, said) => `${n}, you asked: ${said}. Ask me more about it if you like.`,
     askedNothing: (n) => `${n}, you haven't asked anything yet. Go ahead.`,
+    askClearer: (n) => `${n}, sorry, I did not quite get that. Which crop or animal, and what is the trouble?`,
     joke: () => 'A farmer asked the weatherman: will it rain tomorrow? He said: maybe. The farmer said: maybe? My bullock could tell me that! That is why I give you real numbers. What would you like to ask?',
     moved: (n, where) => `Done, ${n}: your place is now ${where}. Ask me anything.`,
     moveWhere: (n) => `${n}, which place? Say your village or district, for example: my village is Rajkot.`,
@@ -922,6 +929,7 @@ const SAY = {
     askName: (n) => `${n}, તમે હજી તમારું નામ નથી કહ્યું. તમારું નામ શું છે?`,
     youAsked: (n, said) => `${n}, તમે પૂછ્યું હતું: ${said}. એના વિશે વધુ પૂછવું હોય તો બોલો.`,
     askedNothing: (n) => `${n}, હજી તમે કશું પૂછ્યું નથી. બોલો!`,
+    askClearer: (n) => `${n}, માફ કરજો, બરાબર સમજાયું નહીં. કયો પાક કે પશુ, અને શું તકલીફ છે?`,
     joke: () => 'એક ખેડૂતે હવામાનવાળાને પૂછ્યું: કાલે વરસાદ આવશે? જવાબ મળ્યો: કદાચ. ખેડૂત બોલ્યો: કદાચ તો મારો બળદ પણ કહી દે! એટલે હું પાક્કો હિસાબ આપું છું. બોલો, શું પૂછવું છે?',
     moved: (n, where) => `બરાબર ${n}, હવે તમારી જગ્યા ${where}. હવે જે પૂછવું હોય તે પૂછો.`,
     moveWhere: (n) => `${n}, કઈ જગ્યાની વાત કરું? ગામ કે જિલ્લાનું નામ બોલો, જેમ કે: મારું ગામ રાજકોટ.`,
@@ -1188,7 +1196,7 @@ export async function warmTranslations() {
  * Sort one sentence and answer it. Returns { intent, subtype?, crop?, question?, place?, speech, sources, via, context, id }.
  * speech is null for rain_report (the chat asks what is missing) and decision (the Megh Sabha speaks).
  */
-export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, context = null, place: chosen = null, quick = false, quiet = false } = {}) {
+export async function ask({ farmerId = 'ramesh', text: said = '', english = null, lang, date, context = null, place: chosen = null, quick = false, quiet = false } = {}) {
   const base = farmer(farmerId);
   // The farmer's own place when chosen in the app (search or GPS); else the demo farmer's village.
   // Replays stay on the demo farmer's village: their records (IMD gauges, ERA5) are Amreli's.
@@ -1198,7 +1206,8 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
   const callLang = lang ?? f.lang;
   // Tamil, Bengali, Urdu...: the rules read the English translation; answers are made in English.
   const foreign = !readsNatively(callLang);
-  const text = foreign && canTranslate(callLang) ? await toEnglish(said, callLang) : said;
+  // The phone line may already have the English (speech-to-text straight into English): no second translation.
+  const text = english ? String(english) : foreign && canTranslate(callLang) ? await toEnglish(said, callLang) : said;
   const tl = foreign ? 'en-IN' : callLang;
   const today = todayIST();
   const day = date ?? today;
@@ -1236,7 +1245,9 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
   // which hears the conversation: one AI call (about 8 s), not two (about 17 s).
   const lastTurn = memory.turns.at(-1);
   if (cls.intent === 'unknown' && lastTurn && Date.now() - Date.parse(lastTurn.at) < 10 * 60e3 && ['answer', 'handoff'].includes(lastTurn.intent)
-    && String(text).trim().split(/\s+/).length <= 7) cls = { intent: 'handoff', subtype: 'farm', sure: false };
+    && String(text).trim().split(/\s+/).length <= 7
+    // never a weather question the rules missed ("kal barshik hogi?"): that goes to the AI sorting
+    && !/\b(kal|aaj|parso|mausam|baarish|barish|barsaat|varsad|weather|rain|hogi|hoga|thank|thanks|bye|goodbye|going|dhanyavaad|shukriya|nandri)\b/i.test(text)) cls = { intent: 'handoff', subtype: 'farm', sure: false };
   if (cls.intent === 'unknown' && !llmEnabled()) cls = salvage(text) ?? cls;
   if (cls.intent === 'unknown' && llmEnabled()) {
     const facts = await factsFor({ f, place, date: day, live, crop: f.crop });
@@ -1337,7 +1348,10 @@ export async function ask({ farmerId = 'ramesh', text: said = '', lang, date, co
         cls = { ...cls, intent: 'answer', subtype: 'farm' };
         via = 'llm';
       } else {
-        speech = sub === 'crop' ? (cls.seed ? L.cropKnown(n, seedName(cls.seed, langOf(tl))) : L.crop(n, cls.otherCrop)) : (L[sub] ?? L.unknown)(n);
+        // The helpline number once a conversation: after that, "samajh nahi aaya" is a short question back, not 12 s again.
+        const saidHelpline = memory.turns.some((t) => Date.now() - Date.parse(t.at) < 15 * 60e3 && /1800-180-1551/.test(t.answer ?? ''));
+        speech = sub === 'crop' ? (cls.seed ? L.cropKnown(n, seedName(cls.seed, langOf(tl))) : L.crop(n, cls.otherCrop))
+          : saidHelpline && ['farm', 'unknown'].includes(sub) ? L.askClearer(n) : (L[sub] ?? L.unknown)(n);
         sources = ['Kisan Call Centre, Ministry of Agriculture (mkisan.gov.in)'];
         cls = { ...cls, intent: 'handoff', subtype: sub };
       }

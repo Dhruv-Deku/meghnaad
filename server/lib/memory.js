@@ -28,7 +28,7 @@ const entry = (id) => { let e = mem.get(id); if (!e) { e = { name: null, turns: 
 /** Everything remembered about a farmer (a copy). */
 export function recall(id) {
   const e = mem.get(id);
-  return e ? { name: e.name, turns: e.turns.map((t) => ({ ...t })), seenAt: e.seenAt } : { name: null, turns: [], seenAt: null };
+  return e ? { name: e.name, lang: e.lang ?? null, turns: e.turns.map((t) => ({ ...t })), seenAt: e.seenAt } : { name: null, lang: null, turns: [], seenAt: null };
 }
 
 /** The last few exchanges of this conversation (the last 30 minutes), oldest first, for the AI. */
@@ -40,6 +40,13 @@ export function rememberName(id, name) {
   const clean = String(name ?? '').trim().slice(0, 20);
   if (!id || !/^[\p{L} ]{2,20}$/u.test(clean)) return;
   entry(id).name = clean[0].toUpperCase() + clean.slice(1);
+  save();
+}
+
+/** The language a caller speaks ("ta-IN"), so the next call opens in it. */
+export function rememberLang(id, lang) {
+  if (!id || !/^[a-z]{2,3}-IN$/.test(String(lang))) return;
+  entry(id).lang = lang;
   save();
 }
 
