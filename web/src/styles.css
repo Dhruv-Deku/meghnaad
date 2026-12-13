@@ -298,14 +298,22 @@ kbd {
 .lp-bars { display: flex; align-items: flex-end; gap: 4px; height: 120px; max-width: 720px; border-bottom: 1px solid var(--ink); }
 .lp-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
 .lp-bar { width: 100%; min-height: 1px; background: color-mix(in srgb, var(--ink) 28%, var(--paper)); }
-/* haldi, not the error red: a lightning peak is a fact about the season, not an alarm */
-.lp-bar.is-peak { background: var(--haldi); }
-.lp-bar { position: relative; flex: none; }
+.lp-bar.is-peak { background: var(--danger); }
+/* the console's Bars (Bars.jsx): each marked bar carries its value, and the peak is haldi, not the error red:
+   a lightning peak is a fact about the season, not an alarm */
+.lp-bars--marked .lp-bar { position: relative; flex: none; }
+.lp-bars--marked .lp-bar.is-peak { background: var(--haldi); }
 .lp-val { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 3px; font: 500 11px/1 var(--mono); color: var(--ink); white-space: nowrap; }
 .lp-bars.tone-rain .lp-bar { background: color-mix(in srgb, var(--rain) 35%, var(--paper)); }
 .lp-bars.tone-rain .lp-bar.is-peak { background: var(--rain); }
 .lp-tick { height: 16px; font: 400 11px var(--mono); color: var(--muted); }
 
+/* accuracy */
+.acc-table { width: 100%; max-width: 760px; border-collapse: collapse; font-size: 15px; border-top: 1px solid var(--ink); }
+.acc-table th, .acc-table td { padding: 8px 12px 8px 0; text-align: left; border-bottom: 1px solid var(--rule); }
+.acc-table thead th { font: 500 12px var(--mono); color: var(--muted); }
+.acc-table td { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.acc-table tr.is-ours th, .acc-table tr.is-ours td { font-weight: 600; background: var(--paper-2); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -435,12 +443,12 @@ kbd {
 .shortcut-head h2, .shortcut-title { margin: 0; font-size: 18px; color: var(--ink); }
 .shortcut-title { margin-bottom: 8px; }
 .status { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 8px; font-size: 14px; color: var(--muted); }
-.status .stat { display: inline-flex; align-items: center; gap: 8px; }
-.status .stat i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--muted); }
-.status .stat.is-on { color: var(--ink); }
-.status .stat.is-on i { background: var(--paddy); border-color: var(--paddy); }
-.status .stat.is-warn { color: var(--wait-ink); }
-.status .stat.is-warn i { border-color: var(--haldi); }
+.stat { display: inline-flex; align-items: center; gap: 8px; }
+.stat i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--muted); }
+.stat.is-on { color: var(--ink); }
+.stat.is-on i { background: var(--paddy); border-color: var(--paddy); }
+.stat.is-warn { color: var(--wait-ink); }
+.stat.is-warn i { border-color: var(--haldi); }
 
 /* narrower screens: everything stacks in reading order */
 @media (max-width: 1100px), (max-height: 639px) {
@@ -579,8 +587,7 @@ kbd {
 .skel-card { height: 72px; border-bottom: 1px solid var(--rule); background: repeating-linear-gradient(90deg, var(--rule-soft) 0 55%, transparent 55% 100%) 0 50% / 100% 8px no-repeat; }
 .sabha-cards { display: flex; flex-direction: column; margin-top: 12px; border-top: 1px solid var(--ink); }
 .sabha-cards:empty { display: none; }
-/* the Megh Sabha's rows; :not(.card) keeps them off the Method page's agent cards, which share the class */
-.agent-card:not(.card) { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.agent-card { padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .agent-head { display: flex; align-items: center; gap: 8px; }
 .agent-icon { display: grid; place-items: center; width: 28px; height: 28px; flex: none; color: var(--ink-2); }
 .agent-icon svg { width: 18px; height: 18px; }
@@ -963,8 +970,8 @@ kbd {
 @keyframes fade-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 /* Megh Sabha: each member's entry is written in as it speaks; the source opens from its number */
-.agent-card:not(.card) { animation: entry-in 0.32s var(--ease-out) both; }
-.agent-card:not(.card) .agent-line, .agent-card:not(.card) .chips { animation: fade-up 0.28s var(--ease-out) 0.06s both; }
+.agent-card { animation: entry-in 0.32s var(--ease-out) both; }
+.agent-card .agent-line, .agent-card .chips { animation: fade-up 0.28s var(--ease-out) 0.06s both; }
 @keyframes entry-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .chip-pop { transform-origin: top left; animation: pop-in-left 0.15s var(--ease-out) both; }
 @keyframes pop-in-left { from { opacity: 0; transform: scale(0.96) translateY(-2px); } to { opacity: 1; transform: none; } }

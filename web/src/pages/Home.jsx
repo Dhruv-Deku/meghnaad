@@ -1,12 +1,11 @@
 import { useRef } from 'react';
 import { useKit } from '../kit.js';
 import StatesMap from './StatesMap.jsx';
-import { MONSOON_SKY, PrimaryButton, SiteFooter } from './Site.jsx';
+import { PrimaryButton, SiteFooter } from './Site.jsx';
 
 // IMD daily rain at Amreli, 22 June to 22 July 2015 (GET /api/timemachine): sown on 26 June, then 27 dry days.
 const JUNE_2015 = [3.1, 11.6, 42.1, 123.1, ...Array(27).fill(0)];
 const SOW_INDEX = 4;
-
 
 /** The phone in the hero: one call from the 25 June 2015 replay, as the app shows it. */
 function CallScreenStill() {
@@ -16,7 +15,7 @@ function CallScreenStill() {
         <span className="phone__who">Ramesh’s phone</span>
         <span className="phone__where">Chital, Amreli</span>
       </div>
-      <div className="phone__chat" data-ly-steps="700" data-ly-hold="2200">
+      <div className="phone__chat" data-ly-steps="800" data-ly-hold="2600">
         <p className="bubble bubble--farmer" lang="hi-Latn" data-step>Do ghante moosladhaar hui. Khet mein paani bhar gaya.</p>
         <div className="readback" data-step>
           <p className="readback__label">Rain report, read back</p>
@@ -29,7 +28,7 @@ function CallScreenStill() {
         </div>
         <div className="verdict" data-step>
           <p className="verdict__word">Sow, with a warning</p>
-          <p className="verdict__why">67% of the last 30 monsoons had a 10‑day dry spell after the first rain.</p>
+          <p className="verdict__why">67% of the last 30 monsoons had a 10-day dry spell after the first rain.</p>
         </div>
       </div>
     </div>
@@ -39,7 +38,7 @@ function CallScreenStill() {
 const AGENTS = [
   { name: 'Satellite', title: 'Reads NASA’s rain over the village', figure: '127', unit: 'mm', line: 'NASA GPM IMERG over Chital; Ramesh said 120.', tone: 'sat' },
   { name: 'Crowd', title: 'Checks the report against neighbours', figure: '156', unit: 'mm', line: 'Median of 10 reports within 10 km.', tone: 'rain' },
-  { name: 'Physics', title: 'Weighs the next 15 days', figure: '67', unit: '%', line: 'Past monsoons with a 10‑day dry spell after the first rain.', tone: 'wait' },
+  { name: 'Physics', title: 'Weighs the next 15 days', figure: '67', unit: '%', line: 'Past monsoons with a 10-day dry spell after the first rain.', tone: 'wait' },
   { name: 'Folk', title: 'Recites the saying that fits', figure: 'घाघ', unit: '', line: 'Spoken only when the science agrees.', tone: 'folk' },
 ];
 
@@ -54,35 +53,22 @@ export default function Home({ dark, webgl, onDemo }) {
         <div className="wrap">
           <div className="hero-text grid hero__grid">
             <div className="hero__text span-5">
-              <h1 id="hero-h">Sowing advice by voice for rain‑fed farmers</h1>
+              <p className="hero__kicker"><span className="dot" aria-hidden="true" />23 Indian languages, 121 crops</p>
+              <h1 id="hero-h">Sowing advice by voice for rain-fed farmers</h1>
               <p className="hero__lead">
                 A farmer says what the rain did, in Hindi, Gujarati or 21 other languages. MEGHNAAD checks satellites, forecasts
-                and neighbours, then says sow now or wait, for any of 121 crops.
+                and neighbours, then says sow now or wait.
               </p>
               <div className="btn-row">
                 <PrimaryButton />
                 <button type="button" className="btn btn--secondary" onClick={onDemo}>Watch the demo</button>
               </div>
             </div>
-            {/* the frame is a monsoon evening over Saurashtra's fields, painted in code (kit effect painterly-landscape):
-                cloud-dark sky, a warm haze low on the horizon, olive fields; the call sits on the calm patch */}
-            <div
-              className="hero__media span-6 start-7 hero-phone"
-              data-fx="painterly-landscape"
-              data-fx-seed="38"
-              data-fx-palette={MONSOON_SKY}
-              data-fx-params='{"horizon":0.62,"side":1,"hillY":0.14,"calm":0,"drift":0.015,"grain":0.035}'
-            >
+            <div className="hero__media span-6 start-7 hero-phone">
               <CallScreenStill />
-              {/* the replay's record: the four days of rain, then the dry days the seed sat through */}
-              <div className="ly-float hero-replay">
-                <div className="ly-float__row"><span className="ly-live">Replay</span><span>Amreli, 25 June 2015</span></div>
-                <div className="replay-strip" aria-hidden="true">
-                  {JUNE_2015.map((mm, i) => (
-                    <span key={i} className={i >= SOW_INDEX ? 'is-dry' : undefined} style={i < SOW_INDEX ? { '--mm': Math.max(0.08, mm / 123.1) } : undefined} />
-                  ))}
-                </div>
-                <div className="ly-float__title">123 mm in a day, then 27 dry days</div>
+              <div className="ly-float">
+                <div className="ly-float__row"><span className="ly-live">Replay</span><span>25 June 2015</span></div>
+                <div className="ly-float__title">123 mm fell on Amreli in a day</div>
               </div>
             </div>
           </div>

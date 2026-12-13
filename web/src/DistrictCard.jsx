@@ -4,7 +4,8 @@ import { friendlyError } from './errors.js';
 import { notifyError } from './notify.js';
 import { NumberChip } from './MeghSabha.jsx';
 import Reading from './Reading.jsx';
-import { Bars, lightningLine } from './pages/Proof.jsx';
+import { lightningLine } from './pages/Proof.jsx';
+import { Bars } from './Bars.jsx';
 
 // P7: every dataset for one district (GET /api/districts and /api/water-storage), one small chart per
 // section with its source, numbers as chips that open their source.

@@ -4,27 +4,6 @@ const ARROW = (
   <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path className="m-arrow__stem" d="M1 6h8" /><path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
 );
 
-// The hero frames' palette, in both themes: a monsoon sky over black-cotton fields at dusk (kit effect painterly-landscape).
-export const MONSOON_SKY = JSON.stringify({ bg: '#19212b', surface: '#242e39', ink: '#e8ebee', muted: '#6c7858', accent: '#d99a0b', accentInk: '#19140b' });
-
-/**
- * A sub-page hero's frame: the home page's painted monsoon sky (each page its own seed and horizon, so the same
- * evening seen from another field), and the page's work on one lit card held up against it.
- */
-export function SkyFrame({ seed, params, className = '', children }) {
-  return (
-    <div
-      className={`hero__media span-6 start-7 hero-frame ${className}`.trim()}
-      data-fx="painterly-landscape"
-      data-fx-seed={seed}
-      data-fx-palette={MONSOON_SKY}
-      data-fx-params={JSON.stringify({ calm: 0, drift: 0.015, grain: 0.035, ...params })}
-    >
-      <div className="sky-card">{children}</div>
-    </div>
-  );
-}
-
 /** The one main action, worded the same in the nav, every hero and every close. */
 export const PRIMARY = 'Try the live console';
 export function PrimaryButton({ xl = false }) {
@@ -76,7 +55,7 @@ export function SiteHeader({ route, dark, onTheme, headerRef }) {
           Skip to content
         </a>
         <a className="nav__logo" href="/" aria-label="MEGHNAAD, home">
-          <span className="mark" data-mark="ring" aria-hidden="true" />MEGHNAAD <span className="nav__hi" lang="hi" aria-hidden="true">मेघनाद</span>
+          <span className="mark" data-mark="ring" aria-hidden="true" />MEGHNAAD
         </a>
         <nav className="nav__links" aria-label="Main" onClick={(e) => { if (e.target.closest('a')) setOpen(false); }}>
           <div className="nav__item"><a className="nav__link" href="/" aria-current={cur('/')}>Story</a></div>

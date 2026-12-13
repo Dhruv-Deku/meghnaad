@@ -84,6 +84,6 @@ export function facts() {
     if (ivi.districts.Amreli) add('satellite_amreli', "Median amount by which the satellite over-counted Amreli's monsoon rain compared with gauges", ivi.districts.Amreli.medianDiffPct, '%', 'NASA GPM IMERG Final V07 vs IMD gridded rainfall');
   }
   const national = JSON.parse(readFileSync(join(SERVER_DIR, 'data', 'national-facts.json'), 'utf8')).facts;
-  memo = { local: out, national, note: 'Local facts are computed from cached data; national facts were checked against their sources' };
+  memo = { local: out, national, note: 'local facts are computed from cached data; national facts were checked against their sources' };
   return memo;
 }
