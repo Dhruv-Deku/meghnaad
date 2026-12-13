@@ -1274,12 +1274,16 @@ Base it on common Indian practice (ICAR and state agricultural university packag
 If you give a number (seed rate, spacing, days, fertiliser), give a typical range and say it depends on the variety and the soil.
 Never name a pesticide, fungicide, herbicide, weedicide or any brand, and never give a chemical or medicine dose:
 for pests or disease give non-chemical steps and say to show the plant at the KVK; for a sick animal say to call the vet.
-No prices, loans, subsidies or insurance amounts.
+No prices, interest rates, or money amounts of loans, subsidies or insurance; you may say how to apply and where to go.
 RECENT_CONVERSATION, when given, is what was just said on this call (oldest first): a short follow-up ("usko kya khilaun?")
 is about what was being discussed there.
-If the question is not about farming, animals, soil, water, seeds or village work, set answer to null.
+Answer every question about farming, crops, fertiliser and manure, animals, fisheries, soil, water and irrigation, seeds, farm machinery
+and tractors, storage, weather, and village life (electricity, drinking water, roads, land records, ration card, Kisan Credit Card,
+how to apply for a farm scheme and which office to go to). If unsure, give the safest general step and who to contact locally
+(KVK, gram panchayat, patwari, block agriculture office, vet, mechanic).
+Only if the question has nothing to do with farming or village life, set answer to null.
 Reply with JSON only: {"answer": "..."}`;
-export const FARM_BANNED = /\b(ml|millilit\w*|mg|injection|tablet|syrup|dose|dosage|rupees?|rupaye|rs\.?|price|bhav|loan|subsidy|[a-z]*(?:cloprid|pyrifos|cozeb|dazim|methrin|conazole|mectin|thoxam|phosate|quat)|monocrotophos|mancozeb|carbendazim|acephate|dimethoate|quinalphos|profenofos|phorate|carbofuran|metalaxyl|oxychloride|paraquat|glyphosate|atrazine|pendimethalin)\b|₹/i;
+export const FARM_BANNED = /\b(ml|millilit\w*|mg|injection|tablet|syrup|rupees?|rupaye|rs\.?|price|bhav|[a-z]*(?:cloprid|pyrifos|cozeb|dazim|methrin|conazole|mectin|thoxam|phosate|quat)|monocrotophos|mancozeb|carbendazim|acephate|dimethoate|quinalphos|profenofos|phorate|carbofuran|metalaxyl|oxychloride|paraquat|glyphosate|atrazine|pendimethalin)\b|₹/i;
 async function farmAnswer({ text, lang, f, place, crop, date, quick = false, recent: said = [], fast = false }) {
   if (!llmEnabled()) return null;
   const reply = extractJson(await askLLM({ system: LLM_FARM_PROMPT, timeoutMs: fast ? 9_000 : quick ? 12_000 : 10_000,
@@ -1400,7 +1404,10 @@ export async function ask({ farmerId = 'ramesh', text: said = '', english = null
     // never a weather question the rules missed ("kal barshik hogi?"): that goes to the AI sorting
     && !/\b(kal|aaj|parso|mausam|baarish|barish|barsaat|varsad|weather|rain|hogi|hoga|thank|thanks|bye|goodbye|going|dhanyavaad|shukriya|nandri)\b/i.test(text)) cls = { intent: 'handoff', subtype: 'farm', sure: false };
   if (cls.intent === 'unknown' && !llmEnabled()) cls = salvage(text) ?? cls;
+  let farmEarly = null;
   if (cls.intent === 'unknown' && llmEnabled()) {
+    // In parallel: if the sorting finds nothing, the farm advisor's answer is ready (about 8 s, not 16 s).
+    farmEarly = farmAnswer({ text, lang: langOf(tl), f, place, crop: f.crop, date: day, quick, recent: RECENT }).catch(() => null);
     const facts = await factsFor({ f, place, date: day, live, crop: f.crop });
     const reply = extractJson(await askLLM({ system: LLM_ASK_PROMPT, timeoutMs: quick ? 6_000 : 10_000,
       user: JSON.stringify({ LANGUAGE: { en: 'English', gu: 'Gujarati (Gujarati script)', hi: 'Hinglish (Hindi in Roman letters)' }[langOf(tl)], FACTS: facts, ...(RECENT.length ? { RECENT_CONVERSATION: RECENT } : {}), sentence: text }) }));
@@ -1494,7 +1501,7 @@ export async function ask({ farmerId = 'ramesh', text: said = '', english = null
       // Other farming questions get the farm advisor's general answer; pesticides, money and insurance stay with the helplines.
       // Even a sentence the AI could not sort gets a real try at an answer before "samajh nahi aaya" (a short one: 6 s).
       const advice = ['farm', 'crop', 'fertiliser', 'unknown'].includes(sub)
-        ? await farmAnswer({ text, lang: langOf(tl), f, place, crop: cls.seed ?? cls.crop ?? f.crop, date: day, quick, recent: RECENT, fast: sub === 'unknown' && via === 'llm' }) : null;
+        ? await (farmEarly ?? farmAnswer({ text, lang: langOf(tl), f, place, crop: cls.seed ?? cls.crop ?? f.crop, date: day, quick, recent: RECENT, fast: sub === 'unknown' && via === 'llm' })) : null;
       if (advice) {
         speech = `${advice} ${L.farmNote}`;
         sources = ['AI farm advisor: general farming knowledge, not MEGHNAAD data. Confirm with your KVK or the Kisan Call Centre, 1800-180-1551'];
