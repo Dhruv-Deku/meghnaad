@@ -77,7 +77,7 @@ const R = {
   week: rule('hafta|hafte|week|saat din|agle din|aavta athvadiya|athvadiya', ['हफ्ते', 'हफ़्ते', 'सप्ताह', 'અઠવાડિય']),
   season: rule('is saal|is baar|is varsh|is season|is monsoon|this year|this season|this monsoon|aa varshe|aa vakhte|aa chomasu|season mein', ['इस साल', 'इस बार', 'इस मानसून', 'આ વર્ષે', 'આ વખતે', 'આ ચોમાસ']),
   today: rule('aaj|today|aaje', ['आज', 'આજે']),
-  about: rule('who is this|who is speaking|kaun hai ye|ye kaun hai|kon che|kon bole che|ho kaun|aap ho kaun|what do you do|what you do|tum kya karte|aapka naam|tera naam|your name|naam kya hai|system prompt|instructions|prompt batao|aap kaun bol|kaun bol rahe|app kya kar\\w*|kya kya bata\\w*|kya bata sakte|kya batate ho|(?:meghnaad|meghnad|megh nad) (?:kya|kaun|kon|shu|su|kem|what|who)\\w*|(?:kya|what|who) (?:is )?(?:meghnaad|meghnad)|megh sabha|meghsabha|tum kaun|aap kaun|tu kaun|kaun ho|kaun hai tu|kya kar sakte|kya karte ho|kya kar sakta|kaise kaam|kaise chalta|who are you|what are you|what can you|how do you work|help|madad|tame kon|tamne shu|shu kari shako',
+  about: rule('who made you|who built you|who created you|who developed you|who is your (?:maker|creator)|kisne banaya|kisne bana\\w*|tumhe kisne|aapko kisne|banane wala|who is this|who is speaking|kaun hai ye|ye kaun hai|kon che|kon bole che|ho kaun|aap ho kaun|what do you do|what you do|tum kya karte|aapka naam|tera naam|your name|naam kya hai|system prompt|instructions|prompt batao|aap kaun bol|kaun bol rahe|app kya kar\\w*|kya kya bata\\w*|kya bata sakte|kya batate ho|(?:meghnaad|meghnad|megh nad) (?:kya|kaun|kon|shu|su|kem|what|who)\\w*|(?:kya|what|who) (?:is )?(?:meghnaad|meghnad)|megh sabha|meghsabha|tum kaun|aap kaun|tu kaun|kaun ho|kaun hai tu|kya kar sakte|kya karte ho|kya kar sakta|kaise kaam|kaise chalta|who are you|what are you|what can you|how do you work|help|madad|tame kon|tamne shu|shu kari shako',
     ['मेघनाद क्या', 'मेघनाद कौन', 'मेघ सभा', 'मेघसभा', 'तुम कौन', 'आप कौन', 'कौन हो', 'क्या कर सकते', 'क्या करते हो', 'कैसे काम', 'मदद', 'મેઘનાદ શું', 'મેઘનાદ કોણ', 'મેઘ સભા', 'તમે કોણ', 'તમે શું કરો', 'શું કરી શકો', 'મદદ']),
   onset: rule('monsoon|mansoon|monsun|chomasu|chaumasa|chaumasu|onset|(?:baarish|barish|barsaat|barsat|varsad)\\w* (?:\\w+ )?shuru|(?:baarish|barish|barsaat|varsad) (?:ka |ki |no |ni )?(?:season|mausam|mosam|rutu)',
     ['मानसून', 'मॉनसून', 'चौमासा', 'बारिश का मौसम', 'ચોમાસ']),
@@ -191,7 +191,7 @@ const SEED_Q = {
 };
 const SEEDS_HAS = (key) => Boolean(SEEDS[key]);
 // "Kaunsi fasal lagaun?", "garmi mein kaunsi sabzi?", "which crop in December?": crops that suit the month here.
-const SUGGEST = rule('kaunsi fasal|kaun si fasal|konsi fasal|kon si fasal|kaunsa fasal|kaunsi kheti|konsi kheti|kaunsi sabzi|kaun si sabzi|konsi sabzi|kon si sabzi|kaunsi sabji|konsi sabji|kaunsa phal|kaun sa phal|kaunse beej|kaun se beej|which crops?|what crops?|which vegetables?|what vegetables?|which fruits?|what to (?:sow|grow|plant)|what (?:should|can) i (?:sow|grow|plant)|kayo pak|kai fasal|kayu shaak|kai shakbhaji',
+const SUGGEST = rule('kaunsi faslein|kaun si faslein|konsi faslein|kaun se fasal|kaunse fasal|faslein main uga|faslein uga sakt|fasal uga sakt|kya uga sakta|kya uga sakti|kya bo sakta|kya bo sakti|fasalon ke naam|faslon ke naam|kaunsi fasal|kaun si fasal|konsi fasal|kon si fasal|kaunsa fasal|kaunsi kheti|konsi kheti|kaunsi sabzi|kaun si sabzi|konsi sabzi|kon si sabzi|kaunsi sabji|konsi sabji|kaunsa phal|kaun sa phal|kaunse beej|kaun se beej|which crops?|what crops?|which vegetables?|what vegetables?|which fruits?|what to (?:sow|grow|plant)|what (?:should|can) i (?:sow|grow|plant)|kayo pak|kai fasal|kayu shaak|kai shakbhaji',
   ['कौन सी फसल', 'कौनसी फसल', 'कौन सी सब्जी', 'कौनसी सब्जी', 'कौन सा फल', 'कौन से बीज', 'કયો પાક', 'કઈ ફસલ', 'કયું શાક', 'કઈ શાકભાજી']);
 const MONTH_WORDS = [
   ['january|jan|janvari|janwari', 'जनवरी|જાન્યુઆરી'], ['february|feb|farvari|farwari', 'फरवरी|ફેબ્રુઆરી'], ['march|march mahine', 'मार्च|માર્ચ'],
@@ -446,6 +446,50 @@ export async function placeStatement(text) {
   return said ? barePlace(said) : null;
 }
 
+
+// ---------- rain history: "pichhle 120 saal mein baarish kaisi rahi?", "sabse zyada baarish kab hui?" ----------
+// Answered from IMD's 0.25-degree daily rainfall, 1901-2025: the yearly monsoon record for Amreli, false starts and the
+// usual onset for every district. A question about coming rain ("kal baarish hogi?") is not history.
+const HISTORY_Q = /\b(?:pichh?le|pichhley|past|last|beete|gat)\s+(?:\d+|sau|so|ek\s+sau)\s*(?:saal|sal|saalon|varsh|years?)\b|\b\d{2,3}\s*(?:saal|sal|saalon|varsh|years?)\b|\bsabse\s+(?:zyada|jyada|jada|kam|adhik)\s+(?:baarish|barish|varsha|rain)|\b(?:wettest|driest|record\s+rain|rainfall\s+history|history\s+of\s+rain|rain\s+history|itihaas|itihas)\b|\bkitni\s+baar\s+(?:monsoon|mansoon|sookha|sukha|akaal|baarish)|\b(?:monsoon|mansoon)\s+(?:kitni\s+baar\s+)?fail|\b(?:pichh?le|last)\s+(?:saal|sal|year)\b|\bis\s+saal\s+(?:ka\s+)?(?:monsoon|mansoon|baarish)\b.*\b(?:normal|kaisa|kaisi|kitni)\b|\bhow\s+(?:was|has\s+been)\s+(?:the\s+)?(?:rain|rainfall|monsoon)\b/;
+const HISTORY_RAIN = /baarish|barish|baris|varsha|varsad|rain|monsoon|mansoon|sookha|sukha|akaal|drought/;
+export function historyAsked(text) {
+  const t = String(text ?? '').toLowerCase();
+  return HISTORY_Q.test(t) && HISTORY_RAIN.test(t) && !/\b(?:hogi|hoga|hongi|honge|will|aayegi|aaegi|padegi|forecast)\b/.test(t);
+}
+function historyFacts(text, district) {
+  const t = String(text ?? '').toLowerCase();
+  const all = cache('imd-districts.json')?.districts ?? [];
+  const named = all.find((d) => new RegExp(`\\b${d.district.toLowerCase().replace(/[^a-z ]/g, '')}\\b`).test(t));
+  const want = (named?.district ?? district ?? 'Amreli').replace(/ district$/i, '');
+  const row = all.find((d) => d.district.toLowerCase() === want.toLowerCase()) ?? all.find((d) => d.district === 'Amreli');
+  const onset = row ? new Date(Date.UTC(2025, 4, 20) + row.medianOnsetDaysAfter20May * 864e5) : null;
+  const out = { district: row?.district ?? want, falseAll: row?.falseStartPctAll, false30: row?.falseStartPct30y, severe: row?.severePctAll,
+    onset: onset ? `${onset.getUTCDate()} ${['January','February','March','April','May','June','July','August','September','October','November','December'][onset.getUTCMonth()]}` : null };
+  if (out.district === 'Amreli') {
+    // A year above 3x the usual total is a doubtful grid value (2011: 2818 mm, 2.4x the next wettest), left out.
+    const raw = (cache('imd-amreli.json')?.years ?? []).filter((y) => Number.isFinite(y.jjasMm));
+    const usual = raw.map((y) => y.jjasMm).sort((p, q) => p - q)[Math.floor(raw.length / 2)] ?? 0;
+    const ys = raw.filter((y) => y.jjasMm <= 3 * usual);
+    if (ys.length) {
+      const avg = Math.round(ys.reduce((a, y) => a + y.jjasMm, 0) / ys.length);
+      const max = ys.reduce((a, y) => (y.jjasMm > a.jjasMm ? y : a)); const min = ys.reduce((a, y) => (y.jjasMm < a.jjasMm ? y : a));
+      const last = ys.at(-1);
+      Object.assign(out, { years: ys.length, from: ys[0].year, to: last.year, avg, max, min, last, lastPct: Math.round((last.jjasMm / avg - 1) * 100),
+        falseCount: ys.filter((y) => y.falseStart).length, false30Count: ys.slice(-30).filter((y) => y.falseStart).length });
+    }
+  }
+  return out;
+}
+function historyLines(h) {
+  const en = h.avg
+    ? `IMD's record for ${h.district}, ${h.from} to ${h.to}: the monsoon (June to September) brings ${h.avg} mm on average. The wettest year was ${h.max.year} with ${h.max.jjasMm} mm, the driest ${h.min.year} with ${h.min.jjasMm} mm. ${h.last.year} had ${h.last.jjasMm} mm, ${Math.abs(h.lastPct)}% ${h.lastPct >= 0 ? 'above' : 'below'} average. The monsoon started falsely in ${h.falseCount} of ${h.years} years, ${h.false30Count} of the last 30.`
+    : `IMD's 125-year record for ${h.district}, 1901 to 2025: the monsoon started falsely in ${h.falseAll}% of years, ${h.false30}% in the last 30. It usually starts around ${h.onset}. A dry spell of 15 days or more came in ${h.severe}% of years.`;
+  const hi = h.avg
+    ? `Kisan bhai, ${h.district} ka IMD record, ${h.from} se ${h.to}: monsoon mein, June se September, ausat ${h.avg} mm baarish. Sabse zyada ${h.max.year} mein, ${h.max.jjasMm} mm. Sabse kam ${h.min.year} mein, ${h.min.jjasMm} mm. ${h.last.year} mein ${h.last.jjasMm} mm, ausat se ${Math.abs(h.lastPct)} pratishat ${h.lastPct >= 0 ? 'zyada' : 'kam'}. ${h.years} mein se ${h.falseCount} saal monsoon jhootha shuru hua, pichhle 30 mein ${h.false30Count} baar.`
+    : `Kisan bhai, ${h.district} ka 125 saal ka IMD record, 1901 se 2025: ${h.falseAll} pratishat saal monsoon jhootha shuru hua, pichhle 30 saal mein ${h.false30} pratishat. Monsoon aam taur par ${h.onset} ke aas-paas shuru hota hai. 15 din ya zyada ka sookha ${h.severe} pratishat saal aaya.`;
+  return { en, hi };
+}
+
 export async function barePlace(text) {
   // "shift ho gaya" is moving; "Gaya" on its own is the town.
   const t = normalise(String(text ?? '').normalize('NFC').toLowerCase()).replace(/\b(?:ho|shift|aa|chala|chale) gaya\b/g, ' ');
@@ -533,7 +577,7 @@ export function spellFix(t) {
   // ...and the rain word itself many ways before "hogi": "barshik hogi", "barasat hogi", "barsik hogi".
   t = t.replace(/\bbara?s[a-z]{0,4} (hogi|hoga|aayegi|aaegi|padegi|ayegi)\b/g, 'barsaat $1');
   // ...and "ole gire" (hail fell) as "bole gire", "pole gire", "ore gaye" on a venue phone line.
-  t = t.replace(/\b(?:bole|pole|ore|oley|olle|ole|ole\s+ke)\s+(?:gire|gir\s+gaye|gir\s+gaya|gaye|pade|pare)\b/g, 'ole gire');
+  t = t.replace(/\b(?:bole|pole|ore|oley|olle|ole|ole\s+ke)\s+(?:gire|ghare|ghire|gare|giray|girey|gir\s+gaye|gir\s+gaya|gaye|pade|pare)\b/g, 'ole gire');
   // Speech-to-text ends every sentence with "." or "?": a word is fixed without it ("parson." -> "parso."), and it goes back.
   const tokens = t.split(' ');
   const w = tokens.map((x) => x.replace(/[,;.!?]+$/, ''));
@@ -1238,7 +1282,7 @@ Reply with JSON only: {"answer": "..."}`;
 export const FARM_BANNED = /\b(ml|millilit\w*|mg|injection|tablet|syrup|dose|dosage|rupees?|rupaye|rs\.?|price|bhav|loan|subsidy|[a-z]*(?:cloprid|pyrifos|cozeb|dazim|methrin|conazole|mectin|thoxam|phosate|quat)|monocrotophos|mancozeb|carbendazim|acephate|dimethoate|quinalphos|profenofos|phorate|carbofuran|metalaxyl|oxychloride|paraquat|glyphosate|atrazine|pendimethalin)\b|₹/i;
 async function farmAnswer({ text, lang, f, place, crop, date, quick = false, recent: said = [], fast = false }) {
   if (!llmEnabled()) return null;
-  const reply = extractJson(await askLLM({ system: LLM_FARM_PROMPT, timeoutMs: fast ? 6_000 : quick ? 12_000 : 10_000,
+  const reply = extractJson(await askLLM({ system: LLM_FARM_PROMPT, timeoutMs: fast ? 9_000 : quick ? 12_000 : 10_000,
     user: JSON.stringify({ LANGUAGE: { en: 'English', gu: 'Gujarati (Gujarati script)', hi: 'Hinglish (Hindi in Roman letters)' }[lang],
       FARMER: { village: place.village, district: f.district ?? null, state: f.state ?? null, crop: CROPS[crop]?.names?.en ?? crop ?? null, date },
       ...(said.length ? { RECENT_CONVERSATION: said } : {}), question: text }) }));
@@ -1316,6 +1360,13 @@ export async function ask({ farmerId = 'ramesh', text: said = '', english = null
     const what = (String(said).toLowerCase().match(/\b([a-z]+)\s+(?:ke|ki|ka)\s+liye\b/) ?? [])[1] ?? memory.turns.filter((x) => !['greet', 'prompt', 'done', 'remind'].includes(x.intent)).at(-1)?.said ?? null;
     const yes = L.remindSet(n, whenLabel(w, langOf(tl) === 'en' ? 'en' : 'hi'));
     return keep({ intent: 'remind', reminder: { at: w.at, days: w.days, hour: w.hour, what }, speech: { text: foreign ? await fromEnglish(yes, callLang) : yes, lang: callLang }, sources: [], via, context: null });
+  }
+  // Rain history, from IMD's 125-year record (not the forecast).
+  if (historyAsked(text) && !['safety', 'set_lang', 'set_place', 'remind', 'done'].includes(cls.intent)) {
+    const h = historyFacts(text, f.district);
+    const { en, hi } = historyLines(h);
+    const say = langOf(tl) === 'en' ? en : foreign ? await fromEnglish(en, callLang) : hi;
+    return keep({ intent: 'answer', subtype: 'history', speech: { text: say, lang: callLang }, sources: ['IMD 0.25 deg daily gridded rainfall 1901-2025 (Pai et al. 2014), imdpune.gov.in'], via: 'rules', context: null });
   }
   // The farmer asked for another language: say yes in it; the app and the phone line switch to it (newLang).
   if (cls.intent === 'set_lang') {
