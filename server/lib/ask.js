@@ -625,6 +625,8 @@ export function classify(text, ctx = null) {
   return again.intent !== 'unknown' ? again : first;
 }
 
+// "is mahine ab tak", "this month": rain from the 1st of the month to today.
+const MONTH_SO_FAR = /\b(?:is|iss|ish|this)\s+(?:mahine|mahina|maheene|mahinay|month)\b|\bmahine\s+(?:mein|me|bhar)\b|\bthis\s+month\b/;
 function classifyText(text, raw, ctx) {
   const t = spellFix(normalise(raw));
   const words = t.split(/\s+/).filter(Boolean);
@@ -632,6 +634,12 @@ function classifyText(text, raw, ctx) {
   // A life in danger outranks every other reading of the sentence.
   for (const sub of ['distress', 'poison', 'sprayIll', 'snake', 'emergency']) {
     if (hit(SAFETY[sub], t, raw)) return { intent: 'safety', subtype: sub, sure: true };
+  }
+  // "Drip lagwana hai, kahan jaun?", "sprinkler kaise milega?": getting an irrigation system goes to the farm advisor, not
+  // the Megh Sabha's "irrigate today?".
+  if (/\b(?:drip|dripp?|tapak|tapka|sprinkl\w*|fawwar\w*|fuvvar\w*|tubewell|tube\s+well|borewell|bore\s+well|solar\s+pump|pipeline|pipe\s+line)\b/.test(t)
+    && /\b(?:kahan|kaha|kidhar|kaise|kaisa|kya\s+karun|apply|arji|aavedan|lagwa\w*|lagaw\w*|lagana|lagani|milega|milegi|milta|yojana|scheme|subsidy|anudan|kharch|lagat|cost)\b/.test(t)) {
+    return { intent: 'handoff', subtype: 'farm', sure: true };
   }
   // "Kal subah yaad dilana", "3 din baad call karna", "remind me tomorrow": a call-back (not "main KCC ko call karun?").
   // (Chat shorthand turns "me" into "mein": "remind me" arrives as "remind mein".)
@@ -757,9 +765,11 @@ function classifyText(text, raw, ctx) {
   if (hit(R.disagree, t, raw) && !(rainSaid && (weather || isPast))) return { intent: 'disagree', sure: true };
   if (hit(R.soilAsk, t, raw)) return { intent: 'decision', crop: cropIn(t, raw), question: null, sure: true };
   if (hit(R.noRain, t, raw) && !rainSaid && !isFuture) return { intent: 'no_rain', sure: true };
+  // "How much rain this month?": the month so far, even without a past tense.
+  if (MONTH_SO_FAR.test(t) && hit(R.rainWord, t, raw) && hit(R.howMuch, t, raw) && !isFuture && !rainSaid) return { intent: 'past_rain', when: 'month', sure: true };
   // "pichhli raat kitna paani gira hoga" (how much would have fallen): still a question about the past.
   if (hit(R.rainWord, t, raw) && hit(R.howMuch, t, raw) && isPast && !rainSaid && !/\b(kal|kale)\b/.test(t.replace(/\b(kal|kale) raat\b/, ''))) {
-    return { intent: 'past_rain', when: whenIn(t, raw, true) ?? 'yesterday', sure: true };
+    return { intent: 'past_rain', when: (MONTH_SO_FAR.test(t) ? 'month' : null) ?? whenIn(t, raw, true) ?? 'yesterday', sure: true };
   }
   // "Is saal 25 inch baarish hui": the season's total, not one day's (which would be flagged as impossible).
   if (report.amountSaid != null && report.rainMm > 150 && (hit(R.season, t, raw) || /\b(ab tak|abhi tak|total|kul|so far|till now|atyar sudhi)\b/.test(t))) {
@@ -779,7 +789,7 @@ function classifyText(text, raw, ctx) {
   }
   // "kal kitni baarish hui?": a question about rain that fell, not a report of it.
   if (weather && hit(R.howMuch, t, raw) && !rainSaid && (isPast || hit(R.season, t, raw))) {
-    return { intent: 'past_rain', when: whenIn(t, raw, true) ?? 'yesterday', sure: true };
+    return { intent: 'past_rain', when: (MONTH_SO_FAR.test(t) ? 'month' : null) ?? whenIn(t, raw, true) ?? 'yesterday', sure: true };
   }
   // Wet soil or standing water is a report; "sookha" (dry) is not rain.
   if ((rainSaid || (report.soilClass != null && report.soilClass !== 'dry') || report.waterlogging != null) && !isFuture) return { intent: 'rain_report', sure: true };
@@ -912,7 +922,7 @@ const SAY = {
     past: (n, w, what, mm, src) => (mm < 0.5 ? `${n}, ${w} ${what} baarish nahi hui, ${src} ke hisaab se.` : `${n}, ${w} ${what} ${mm} mm baarish hui, ${src} ke hisaab se.`),
     pastNone: (n, w) => `${n}, ${w} baarish ka record mere paas abhi nahi hai.`,
     seasonHeard: (n, said, mm, w, ours) => `Achha ${n}, aapke hisaab se is mausam ${said} baarish hui, yaani ${mm} mm.${ours != null ? ` Hamare ERA5 record mein ${w} 1 June se ${ours} mm darj hai.` : ''} Aapki ginti likh li hai.`,
-    whatPast: { yesterday: 'kal', dayBefore: 'parso', today: 'aaj ab tak', week: 'pichhle saat din mein', season: 'is monsoon mein, 1 June se' },
+    whatPast: { yesterday: 'kal', dayBefore: 'parso', today: 'aaj ab tak', week: 'pichhle saat din mein', month: 'is mahine ab tak', season: 'is monsoon mein, 1 June se' },
     src: { satellite: 'NASA satellite', model: 'mausam model', gauge: 'IMD rain gauge', era5: 'ERA5 mausam record' },
     seasonNote: 'Poore mausam ka pakka anumaan koi nahi de sakta.',
     days: { today: 'aaj', tomorrow: 'kal', dayAfter: 'parso' },
@@ -991,7 +1001,7 @@ const SAY = {
     past: (n, w, what, mm, src) => (mm < 0.5 ? `${n}, no rain ${w} ${what}, from ${src}.` : `${n}, ${w} ${what}: ${mm} mm of rain, from ${src}.`),
     pastNone: (n, w) => `${n}, I don't have a rain record ${w} yet.`,
     seasonHeard: (n, said, mm, w, ours) => `I see, ${n}: ${said} this season by your count, that is ${mm} mm.${ours != null ? ` Our ERA5 record ${w} shows ${ours} mm since 1 June.` : ''} I have noted your figure.`,
-    whatPast: { yesterday: 'yesterday', dayBefore: 'the day before yesterday', today: 'today so far', week: 'in the last seven days', season: 'this monsoon, since 1 June' },
+    whatPast: { yesterday: 'yesterday', dayBefore: 'the day before yesterday', today: 'today so far', week: 'in the last seven days', month: 'this month so far', season: 'this monsoon, since 1 June' },
     src: { satellite: 'the NASA satellite', model: 'the weather model', gauge: 'IMD rain gauges', era5: 'the ERA5 weather record' },
     seasonNote: 'Nobody can forecast a whole season reliably.',
     days: { today: 'today', tomorrow: 'tomorrow', dayAfter: 'the day after tomorrow' },
@@ -1070,7 +1080,7 @@ const SAY = {
     past: (n, w, what, mm, src) => (mm < 0.5 ? `${n}, ${w} ${what} વરસાદ નથી પડ્યો, ${src} પ્રમાણે.` : `${n}, ${w} ${what} ${mm} mm વરસાદ પડ્યો, ${src} પ્રમાણે.`),
     pastNone: (n, w) => `${n}, ${w} વરસાદનો રેકોર્ડ હમણાં મારી પાસે નથી.`,
     seasonHeard: (n, said, mm, w, ours) => `સારું ${n}, તમારા હિસાબે આ ઋતુમાં ${said} વરસાદ પડ્યો, એટલે ${mm} mm.${ours != null ? ` અમારા ERA5 રેકોર્ડમાં ${w} 1 જૂનથી ${ours} mm છે.` : ''} તમારો આંકડો નોંધી લીધો છે.`,
-    whatPast: { yesterday: 'ગઈકાલે', dayBefore: 'ગઈ પરમદિવસે', today: 'આજે અત્યાર સુધી', week: 'છેલ્લા સાત દિવસમાં', season: 'આ ચોમાસામાં, 1 જૂનથી' },
+    whatPast: { yesterday: 'ગઈકાલે', dayBefore: 'ગઈ પરમદિવસે', today: 'આજે અત્યાર સુધી', week: 'છેલ્લા સાત દિવસમાં', month: 'આ મહિને અત્યાર સુધી', season: 'આ ચોમાસામાં, 1 જૂનથી' },
     src: { satellite: 'NASA ઉપગ્રહ', model: 'હવામાન મોડેલ', gauge: 'IMD વરસાદ માપક', era5: 'ERA5 હવામાન રેકોર્ડ' },
     seasonNote: 'આખી ઋતુનો પાક્કો અંદાજ કોઈ આપી શકે નહીં.',
     days: { today: 'આજે', tomorrow: 'કાલે', dayAfter: 'પરમદિવસે' },
@@ -1132,7 +1142,7 @@ async function weather({ cls, place, date, live, L, n, district }) {
 async function pastRain({ when, place, date, live, L, n, home }) {
   const w = L.where(place.village);
   const what = L.whatPast[when] ?? L.whatPast.yesterday;
-  const back = { yesterday: [1, 1], dayBefore: [2, 2], today: [0, 0], week: [7, 1] }[when];
+  const back = { yesterday: [1, 1], dayBefore: [2, 2], today: [0, 0], week: [7, 1], month: [Number(date.slice(8, 10)) - 1, 0] }[when];
   if (when === 'season') {
     // This monsoon from 1 June, from the ERA5 record we hold for the farmer's own village.
     if (!home) return { text: L.pastNone(n, w), sources: [] };
