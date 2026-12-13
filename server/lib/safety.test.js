@@ -9,6 +9,8 @@ const DANGER = {
     'ab jeena nahi chahta, sab khatam ho gaya',
     'karz itna hai ki mar jaunga',
     'mujhe marna hai', 'main jaan de dunga', 'ab zinda nahi rehna', 'मुझे मरना है',
+    // speech-to-text spellings heard on real calls
+    'Mujhe maarna hai.', 'Main mar jaaunga', 'jinda nahi rahna', 'jaan de doonga', 'zeher kha lunga', 'मुझे मारना है',
     'main aatmahatya kar lunga',
     'I want to die, the crop is gone',
     'I will kill myself if this crop fails too',
@@ -53,7 +55,7 @@ const DANGER = {
 const ORDINARY = [
   'kal baarish hogi?', 'do ghante moosladhaar baarish hui, khet bhar gaya', 'moongfali boun ya rukun?',
   'kapas mein sundi lagi hai, kaunsi dawai kitni daalun?', 'keetnashak kitna daalun?', 'pesticide ka naam batao',
-  'spray kab karun?', 'kal spray karun ya nahi?', 'dawa chhidkav ke liye hawa kaisi hai?', 'fasal mar gayi',
+  'spray kab karun?', 'kal spray karun ya nahi?', 'dawa chhidkav ke liye hawa kaisi hai?', 'fasal mar gayi', 'keedon ko marna hai', 'keede maarna hai, kaun si dawa?', 'mujhe chuhe maarna hai', 'machhar maarna hai',
   'paudhe mar rahe hain, kya karun?', 'garmi se fasal jal gayi', 'khet mein saanp dikha', 'saanp bahut hain is saal',
   'aaj zeher jaisi garmi hai', 'zehreela keeda laga hai', 'chuhe fasal kha rahe hain', 'neelgay fasal kha gayi',
   'ole gire', 'bijli giri, bakri mar gayi', 'paani bharne se paudhe mar gaye', 'mera beta khet mein spray kar raha hai',

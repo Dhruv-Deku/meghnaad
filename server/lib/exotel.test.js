@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { greet, pressed, said, speakPrompt, answerCall, voiceMessage, resetLine, setLineForTest, forPhone, fetchRecording, callFarmer, takeAlert } from './exotel.js';
 import { resetPhones, phoneStatus, lineCaller } from './phone.js';
 import { realReports } from './reports.js';
+import { classify, placeTarget, barePlace } from './ask.js';
 
 const FROM = '09876543210';
 let n = 0;
@@ -18,7 +19,7 @@ beforeEach(() => {
 
 test('a new caller is put on the default village and hears the welcome and the keys (text, without Sarvam)', async () => {
   const body = await greet({ CallSid: sid(), CallFrom: FROM });
-  assert.match(body, /^Namaste, yeh Meghnaad hai\./);
+  assert.match(body, /^Namaste ji! Main Meghnaad hoon/);
   assert.match(body, /kuch bhi poochhiye/);
   assert.match(body, /ek, halki baarish\. Do, tez\. Teen, moosladhaar/);
   assert.equal(lineCaller(FROM).entry.place.village, 'Chital');
@@ -135,6 +136,19 @@ test('"jile ko Amreli se badalkar Jalandhar kar do" moves the caller; "meri baat
   assert.match(ack.answer, /main sun raha hoon/);
 });
 
+test('"mere jile ko Punjab Jalandhar kar do" moves the caller without "badal"/"change"; "jagah saaf kar do" does not', async () => {
+  saying('Mere jile ko Punjab Ludhiana kar do.');
+  const moved = await voiceMessage({ CallSid: sid(), CallFrom: FROM, RecordingUrl: 'https://x.amazonaws.com/a.mp3' }).done;
+  assert.equal(moved.intent, 'set_place');
+  assert.equal(lineCaller(FROM).entry.place.village, 'Ludhiana');
+  for (const s of ['gaon Rajkot rakh do', 'मेरे जिले को पंजाब जालंधर कर दो']) assert.equal(classify(s).intent, 'set_place', s);
+  for (const s of ['jagah saaf kar do', 'gaon mein baarish band kar do', 'khet ki sinchai kar do']) assert.notEqual(classify(s).intent, 'set_place', s);
+  // "Chital" misheard as "Chikhli": the named district wins over a Chikhli in Maharashtra; "rakh" is not a place.
+  assert.equal((await placeTarget('Mera jila Amreli Chikhli kar do')).village, 'Amreli');
+  assert.equal((await placeTarget('gaon Rajkot rakh do')).village, 'Rajkot');
+  assert.equal((await placeTarget('mera gaon Navi Mumbai kar do')).village, 'Navi Mumbai');
+});
+
 test('a phone hears no "MEGHNAAD:", no long on-screen hints, and no more than about 25 seconds', () => {
   assert.equal(forPhone('MEGHNAAD: Kal baarish nahi. (Yeh Chital ka hai. Apni jagah ke liye "Find a village" se chuniye, ya naam boliye.)'), 'Kal baarish nahi.');
   assert.equal(forPhone('Tez baarish (lagbhag 25 mm) darj.'), 'Tez baarish (lagbhag 25 mm) darj.');
@@ -162,4 +176,22 @@ test('MEGHNAAD calls a farmer: Exotel is asked to dial them into the live flow, 
     globalThis.fetch = realFetch;
     for (const k of ['EXOTEL_SID', 'EXOTEL_API_KEY', 'EXOTEL_API_TOKEN', 'EXOTEL_CALLER_ID', 'EXOTEL_CALL_APP']) delete process.env[k];
   }
+});
+
+test('only a place, "Sasaram Rohtas Bihar", moves the caller there; everyday words are never a village', async () => {
+  saying('Sasaram Rohtas Bihar.');
+  const moved = await voiceMessage({ CallSid: sid(), CallFrom: FROM, RecordingUrl: 'https://x.amazonaws.com/a.mp3' }).done;
+  assert.equal(moved.intent, 'set_place');
+  assert.match(lineCaller(FROM).entry.place.village, /^Sasar[aā]m$/);
+  assert.match((await barePlace('main Sasaram mein rehta hoon')).village, /^Sasar[aā]m$/);
+  assert.equal((await barePlace('Rajkot, Gujarat')).village, 'Rajkot');
+  // The words around a place, and doubled vowels from speech-to-text, still find it fast, without the AI.
+  for (const [said, village] of [['ab hum log Sasaram ke paas shift ho gaye hain', /^Sasar[aā]m$/], ['I moved to Nagpur', /^Nagpur$/],
+    ['Location update kar do, ab main Kota Rajasthan mein hoon', /^Kota$/], ['Saasaaraam Bihaar', /^Sasar[aā]m$/], ['main Patna shift ho gaya', /^Patna$/], ['Gaya', /^Gaya$/]]) {
+    assert.match((await barePlace(said))?.village ?? '', village, said);
+  }
+  assert.equal((await barePlace('सासाराम रोहतास बिहार')).state, 'Bihar');
+  // Not places: everyday words, and sentences or names that only contain one (Gaya, a hamlet called Ganga or English).
+  for (const s of ['khet', 'haan ji', 'kal', 'Ramesh bhai', 'abhi nahi', 'Tubewell sukh gaya', 'English mein baat karo', 'Ganga', 'Sita Ram', 'ट्यूबवेल सूख गया']) assert.equal(await barePlace(s), null, s);
+  assert.equal((await placeTarget('मेरे जिले को पंजाब जालंधर कर दो')).village, 'Jalandhar');
 });

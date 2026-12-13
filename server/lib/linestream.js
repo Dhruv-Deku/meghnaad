@@ -6,8 +6,9 @@
 // kept and answered next; speech while it talks stops it (barge-in, Exotel's "clear"). Keys 1, 2 and 3 are always a
 // rain report. Nothing is recorded: each turn's audio goes to Sarvam's speech-to-text and is dropped.
 import { WebSocketServer } from 'ws';
-import { hookKeyOk, lineEnabled, forPhone, lineDefaultPlace, noteLive, welcomeBody, HELLO, takeAlert } from './exotel.js';
-import { lineCaller, lineKey, lineText } from './phone.js';
+import { hookKeyOk, lineEnabled, forPhone, lineDefaultPlace, noteLive, welcomeBody, helloFor, HELLO, takeAlert } from './exotel.js';
+import { lineCaller, lineKey, lineText, phoneFarmerId } from './phone.js';
+import { recall, seen } from './memory.js';
 import { classify } from './ask.js';
 import { speechToText, textToSpeech } from './sarvam.js';
 import { broadcast } from './events.js';
@@ -20,28 +21,42 @@ export const LIVE_LINES = {
   sabha: 'Buvai ka faisla hai, Megh Sabha se poochh raha hoon. Ek pal.',
   again: 'Maaf kijiye, samajh nahi aaya. Phir se thoda dheere boliye.',
   more: 'Aur kuch poochhna ho to boliye.',
+  network: 'Maaf kijiye, line par network ki dikkat aa gayi. Ek baar phir boliye.',
+  idle: 'Kya aap line par hain? Kuch aur poochhna ho to boliye.',
+  idleBye: 'Lagta hai aap vyast hain. Kabhi bhi call kijiye. Namaste!',
 };
+const EN_LINES = { network: 'Sorry, the line had a network problem. Please say that again.', idle: 'Are you still there? Ask me anything.',
+  idleBye: 'You seem busy. Call any time. Goodbye!' };
 // Only slow answers get a filler, chosen once the sentence is understood: the AI farm advisor (about 6-8 s), the AI
 // reading of an unclear sentence, and the Megh Sabha (only for a clear sowing question). Greetings, weather, rain
 // reports and place changes answer at once and never hear one.
 const SLOW = new Set(['unknown', 'handoff', 'decision']);
 const TOPICS = [
-  [/\b(bhains|bhens|bhais|gaay|gay|gai|gau|bakri|bail|murgi|pashu|janwar|bachhda|bachhia|bachda|doodh|dudh)\w*/, 'pashu ke baare mein'],
+  // Whole words where Hindi has a look-alike: "ho gaya" / "ho gai" (went) is not a cow, "bijli" is not seed.
+  [/\b(?:bhains\w*|bhens\w*|bhais\w*|gaay|gaaye|gaai|gau|cow|bakri\w*|bail|murgi\w*|pashu\w*|janwar\w*|bachhda|bachhia|bachda|bachhde|doodh|dudh)\b/, 'pashu ke baare mein'],
+  [/\b(?:tractor|tracter|pump|motor|machine|mashin|thresher|sprayer)\w*/, 'machine ke baare mein'],
   [/\b(rog|keeda|keede|kida|kide|peela|peeli|pili|daag|murjha|sukh rah|illi|sundi)\w*/, 'fasal ki bimari ke baare mein'],
   [/\b(yojana|samman|pm kisan|bima|loan|karz|karza|subsidy)\w*/, 'yojana ke baare mein'],
   [/\b(mandi|bhav|daam|keemat)\b/, 'mandi ke baare mein'],
-  [/\b(khad|urea|dap|beej|bij|seed|sinchai|paani)\w*/, 'kheti ke baare mein'],
+  [/\b(?:khaa?d|urea|dap|beej\w*|bij|bijai|seed\w*|sinchai|paani)\b/, 'kheti ke baare mein'],
 ];
+/** The topic fillers, so their voices can be made at start. */
+export const TOPIC_FILLERS = TOPICS.map(([, t]) => `Achha, ${t} dekh raha hoon.`);
 // The caller steering the call itself: say it again, slower, louder, in English or Hindi.
 const REPEAT = /\b(phir se (?:bolo|boliye|batao|bataiye|bolna)|fir se (?:bolo|boliye|batao)|dobara (?:bolo|boliye|batao|bataiye)|ek baar aur|repeat|kya bola|kya kaha|samajh nahi aaya|samjha nahi|nahi samjha|samjhe nahi|sunai nahi (?:diya|de raha|di|aaya)|say (?:that )?again|pardon|didn'?t (?:get|catch|understand))\b/;
 const SLOWER = /\b(dheere|dhire|dheeme|aaram se|slow(?:ly)?|slower)\b/;
 const LOUDER = /\b(zor se|jor se|louder|awaaz badhao|aawaz badhao|awaz badhao|tez bolo|speak up)\b/;
 const TO_ENGLISH = /\b(english mein|english me|in english|speak english|speak in english|angrezi mein|angrezi me)\b/;
 const TO_HINDI = /\b(hindi mein|hindi me|in hindi|speak hindi|hindi bolo)\b/;
+// English needs English words: a bare "Sasaram Rohtas Bihar" has no Hindi words, but it is not English either.
+const ENGLISH_WORDS = /\b(the|is|are|was|what|when|where|how|will|would|should|can|could|do|does|did|my|me|i|you|your|it|of|to|and|please|tell|rain|weather|today|tomorrow|crop|farm|want|need|have|has|there|this|that|which|why|who)\b/;
 const HINDI_WORDS = /\b(hai|hain|kya|mein|nahi|karo|karun|baarish|barish|kal|hogi|mera|meri|aap|ji|haan|kaise|kab|ko|ka|ki|se)\b/;
 // Languages the phone line can't answer yet (the app answers 23): said politely in Hindi and English.
 const OTHER_LANG = new Set(['kn-IN', 'ta-IN', 'te-IN', 'ml-IN', 'bn-IN', 'mr-IN', 'pa-IN', 'od-IN']);
-const topicOf = (t) => TOPICS.find(([re]) => re.test(String(t).toLowerCase()))?.[1] ?? null;
+// What a returning caller asked last time, by the kind of question (when the words name no topic).
+const INTENT_TOPIC = { forecast: 'mausam ke baare mein', past_rain: 'baarish ke baare mein', no_rain: 'baarish ke baare mein', decision: 'buvai ke baare mein',
+  crop_info: 'fasal ke baare mein', event: 'fasal ke nuksaan ke baare mein', answer: 'kheti ke baare mein', handoff: 'kheti ke baare mein' };
+export const topicOf = (t) => TOPICS.find(([re]) => re.test(String(t).toLowerCase()))?.[1] ?? null;
 // Small talk is answered as it is, without "anything else?" tacked on.
 const CHAT = new Set(['greet', 'about', 'done', 'prompt', 'safety', 'set_place', 'clarify', 'off_topic']);
 
@@ -60,7 +75,8 @@ let hear = (wav) => speechToText(wav, { lang: 'unknown', mode: 'translit', mime:
 let voice = (text, rate, lang = null, pace = 1) => textToSpeech(text, { lang: lang ?? (/[઀-૿]/.test(text) ? 'gu-IN' : 'hi-IN'), codec: 'wav', rate, ...(pace !== 1 ? { pace } : {}) });
 let paceMs = 180;                 // a 200 ms chunk every 180 ms: a little ahead of the caller's ear
 let fillerMs = 1000, longerMs = 7000;
-let slowForTest = 0;              // tests: makes every answer take this long, as the AI advisor does
+let slowForTest = 0;
+let idleMs = 12000, idleByeMs = 15000;   // quiet after an answer: ask once if they are there, then say goodbye              // tests: makes every answer take this long, as the AI advisor does
 const MAX_CALL_MS = 6 * 60e3;
 
 /** 16-bit mono PCM in a WAV header, for speech-to-text. */
@@ -104,6 +120,7 @@ class Call {
     this.pending = Buffer.alloc(0);
     this.utter = [];
     this.preroll = [];
+    this.prerollLoud = [];         // which preroll frames were loud (barge-in counts them in a window)
     this.voiced = 0;
     this.silent = 0;
     this.loud = 0;
@@ -114,6 +131,11 @@ class Call {
     this.last = null;              // the last answer, for "phir se bolo"
     this.gen = 0;                 // bumped by a barge-in: queued lines of the old answer are dropped
     this.queue = Promise.resolve();
+    this.saying = 0;               // lines queued or playing
+    this.busy = 0;                 // turns being answered
+    this.lastActive = Date.now();  // the last speech, either side
+    this.idleStage = 0;            // 1: asked if they are there; 2: said goodbye
+    this.idler = setInterval(() => this.idleCheck(), 1000);
     this.turns = Promise.resolve();
     this.ready = Promise.resolve();
     this.timer = setTimeout(() => this.end(), MAX_CALL_MS);
@@ -128,22 +150,32 @@ class Call {
     const t = forPhone(text);
     const gen = this.gen;
     const pace = this.pace;
+    // The voice is made now, while anything before it still plays: no gap between the hello and the welcome, or a
+    // filler and the answer. A network blip gets one more try.
+    const made = t ? voice(t, this.rate, lang, pace).catch(() => new Promise((r) => setTimeout(r, 300)).then(() => voice(t, this.rate, lang, pace))) : null;
+    made?.catch(() => {});
+    this.saying += 1;
     this.queue = this.queue.then(async () => {
-      if (!t || this.state === 'done' || gen !== this.gen) return;
-      let pcm;
-      try { pcm = pcmOf((await voice(t, this.rate, lang, pace)).audio); } catch (e) { console.error('line voice:', e.message); return; }
-      if (gen !== this.gen) return;
-      const chunk = (this.rate / 5) * 2;                    // 200 ms
-      this.speaking = true;
-      for (let i = 0; i < pcm.length && this.state !== 'done' && gen === this.gen; i += chunk) {
-        let part = pcm.subarray(i, i + chunk);
-        if (part.length % 320) part = Buffer.concat([part, Buffer.alloc(320 - (part.length % 320))]);
-        this.send({ event: 'media', stream_sid: this.sid, media: { payload: part.toString('base64') } });
-        await new Promise((r) => setTimeout(r, paceMs));
+      try {
+        if (!t || this.state === 'done' || gen !== this.gen) return;
+        let pcm;
+        try { pcm = pcmOf((await made).audio); } catch (e) { console.error('line voice:', e.message); return; }
+        if (gen !== this.gen) return;
+        const chunk = (this.rate / 5) * 2;                    // 200 ms
+        this.speaking = true;
+        for (let i = 0; i < pcm.length && this.state !== 'done' && gen === this.gen; i += chunk) {
+          let part = pcm.subarray(i, i + chunk);
+          if (part.length % 320) part = Buffer.concat([part, Buffer.alloc(320 - (part.length % 320))]);
+          this.send({ event: 'media', stream_sid: this.sid, media: { payload: part.toString('base64') } });
+          await new Promise((r) => setTimeout(r, paceMs));
+        }
+        // The last chunks are still playing at the caller's end for about the time they were sent ahead.
+        await new Promise((r) => setTimeout(r, Math.min(600, paceMs * 3)));
+        this.speaking = false;
+      } finally {
+        this.saying -= 1;
+        this.lastActive = Date.now();
       }
-      // The last chunks are still playing at the caller's end for about the time they were sent ahead.
-      await new Promise((r) => setTimeout(r, Math.min(600, paceMs * 3)));
-      this.speaking = false;
     });
     return this.queue;
   }
@@ -172,7 +204,17 @@ class Call {
     // ?greet=1: the call starts here, so open with the rain at the caller's place; else a prompt was just played.
     // The hello is a ready-made voice and plays at once; the rain line is made while it plays.
     if (alert) { this.last = alert.text; this.say(alert.text); broadcast('call', { phase: 'answer', heard: '(MEGHNAAD called the farmer)', answer: alert.text, village: this.caller?.entry.place?.village ?? null, at: new Date().toISOString() }); }
-    else if (this.greet) { this.say(HELLO); this.say(await welcomeBody(this.caller?.entry.place).catch(() => 'Boliye, kya poochhna hai?')); }
+    else if (this.greet) {
+      // A caller who rang before: by name, and what they asked last time (never a call for help: memory.js keeps none).
+      const id = this.caller ? phoneFarmerId(this.caller.num) : null;
+      const mem = id ? recall(id) : { name: null, turns: [] };
+      const before = id ? seen(id) : null;
+      const returning = Boolean(before && (mem.name || mem.turns.length));
+      const lastTurn = mem.turns.filter((t) => !['greet', 'prompt', 'done', 'set_place', 'about', 'off_topic', 'clarify'].includes(t.intent)).at(-1);
+      const last = !lastTurn ? null : lastTurn.intent === 'rain_report' ? 'rain_report' : topicOf(lastTurn.said) ?? INTENT_TOPIC[lastTurn.intent] ?? null;
+      this.say(returning ? helloFor(mem.name) : HELLO);
+      this.say(await welcomeBody(this.caller?.entry.place, { returning, last }).catch(() => 'Boliye, kya poochhna hai?'));
+    }
     else this.say(SAY.hello);
   }
 
@@ -192,17 +234,21 @@ class Call {
       if (!this.utter.length) {
         // The noise floor learns only from quiet frames (never the start of a sentence), and stays below speech.
         if (!this.speaking && !loud) this.floor = Math.min(800, this.floor * 0.97 + level * 0.03);
-        this.preroll.push(f);
-        if (this.preroll.length > 10) this.preroll.shift();
+        // 600 ms kept before the start: over MEGHNAAD's voice the start is seen late, and "ruko" must not be cut off.
+        this.preroll.push(f); this.prerollLoud.push(loud);
+        if (this.preroll.length > 30) { this.preroll.shift(); this.prerollLoud.shift(); }
         this.loud = loud ? this.loud + 1 : 0;
-        if (this.loud >= (this.speaking ? 10 : 3)) {
+        // A word has dips: over MEGHNAAD, 10 loud frames among the last 14 start a barge-in, not 10 in a row.
+        const recent = this.speaking ? this.prerollLoud.slice(-14).filter(Boolean).length : 0;
+        if (this.speaking ? loud && recent >= 10 : this.loud >= 3) {
           if (this.speaking) this.bargeIn();
-          this.utter = [...this.preroll]; this.voiced = this.loud; this.silent = 0; this.preroll = [];
+          this.utter = [...this.preroll]; this.voiced = this.prerollLoud.filter(Boolean).length; this.silent = 0;
+          this.preroll = []; this.prerollLoud = [];
         }
         continue;
       }
       this.utter.push(f);
-      if (loud) { this.voiced += 1; this.silent = 0; } else this.silent += 1;
+      if (loud) { this.voiced += 1; this.silent = 0; this.lastActive = Date.now(); this.idleStage = 0; } else this.silent += 1;
       if (this.silent >= 40 || this.utter.length >= 600) this.turn();   // 0.8 s of quiet, or 12 s
     }
   }
@@ -212,18 +258,26 @@ class Call {
     const frames = this.utter;
     const voiced = this.voiced;
     this.utter = []; this.voiced = 0; this.silent = 0; this.loud = 0;
-    if (voiced < 15) return;                            // under 0.3 s of speech: a cough, not a question
-    this.turns = this.turns.then(() => this.ready).then(() => (this.caller ? this.answer(frames) : null)).catch((e) => console.error('line turn:', e.message));
+    // Under 0.16 s of speech is a click or a cough; "haan", "bye" and "namaste" are longer.
+    if (voiced < 8) return;
+    this.busy += 1;
+    this.turns = this.turns.then(() => this.ready).then(() => (this.caller ? this.answer(frames, voiced) : null)).catch((e) => console.error('line turn:', e.message))
+      .finally(() => { this.busy -= 1; this.lastActive = Date.now(); });
   }
 
-  async answer(frames) {
+  async answer(frames, voiced = 99) {
     if (this.state === 'done') return;
     const t0 = Date.now();
     const timers = [];
     let filler = null;
     try {
       let heard = '', spoke = null;
-      try { const h = await hear(wavOf(Buffer.concat(frames), this.rate)); heard = String(h.transcript ?? '').trim(); spoke = h.languageCode ?? null; } catch (e) { console.error('line hear:', e.message); }
+      let netFail = false;
+      for (let i = 0; i < 2; i += 1) {
+        try { const h = await hear(wavOf(Buffer.concat(frames), this.rate)); heard = String(h.transcript ?? '').trim(); spoke = h.languageCode ?? null; netFail = false; break; } catch (e) { console.error('line hear:', e.message); netFail = true; if (i === 0) await new Promise((r) => setTimeout(r, 400)); }
+      }
+      if (netFail) { noteLive('notHeard'); await this.say(this.lang === 'en-IN' ? EN_LINES.network : SAY.network); return; }
+      if (!heard && voiced < 20) return;                 // a short sound with no words in it: not worth "say again"
       const tHeard = Date.now();
       const low = heard.toLowerCase();
       const control = (kind, line, lang = this.lang) => {
@@ -241,7 +295,7 @@ class Call {
       }
       if (heard && OTHER_LANG.has(spoke)) { await control('other_language', 'Maaf kijiye, phone par abhi main Hindi aur English mein baat karta hoon. Sorry, on the phone I speak Hindi and English for now.', 'hi-IN'); return; }
       // English speech gets English answers for this turn (and the call, until Hindi comes back).
-      if (heard && spoke === 'en-IN' && !HINDI_WORDS.test(low)) this.lang = 'en-IN';
+      if (heard && spoke === 'en-IN' && !HINDI_WORDS.test(low) && ENGLISH_WORDS.test(low)) this.lang = 'en-IN';
       else if (heard && spoke === 'hi-IN' && HINDI_WORDS.test(low)) this.lang = null;
       // Understood first (the word rules, instantly); a filler only if this kind of answer is slow.
       const cls = heard ? classify(heard, this.caller.entry.context) : { intent: 'none' };
@@ -263,6 +317,8 @@ class Call {
         answer: safety ? '(helplines)' : forPhone(out?.text ?? SAY.again).slice(0, 160) });
       if (!out) { noteLive('notHeard'); await this.say(this.lang === 'en-IN' ? 'Sorry, I did not catch that. Please say it again, a little slowly.' : SAY.again); return; }
       noteLive('heard');
+      // A name was given: its hello for the next call is made now, so that call opens at once.
+      if (cls.intent === 'greet' && cls.subtype === 'person' && cls.name) voice(forPhone(helloFor(cls.name)), this.rate, 'hi-IN', 1).catch(() => {});
       if (!safety) {
         broadcast('call', { phase: 'answer', heard: heard.slice(0, 200), answer: forPhone(out.text).slice(0, 300), village: this.caller.entry.place?.village ?? null, at: new Date().toISOString(), ms: Date.now() - t0 });
       }
@@ -280,8 +336,18 @@ class Call {
     if (out) { noteLive('keys'); this.say(`${out.text} ${SAY.more}`); }
   }
 
+  /** Quiet on the line after an answer: ask once if they are still there, then say goodbye and hang up. */
+  idleCheck() {
+    if (this.state !== 'live' || this.busy || this.saying || this.utter.length || !this.caller) return;
+    const quiet = Date.now() - this.lastActive;
+    const en = this.lang === 'en-IN';
+    if (this.idleStage === 0 && quiet >= idleMs) { this.idleStage = 1; this.say(en ? EN_LINES.idle : SAY.idle, en ? 'en-IN' : 'hi-IN'); }
+    else if (this.idleStage === 1 && quiet >= idleByeMs) { this.idleStage = 2; this.say(en ? EN_LINES.idleBye : SAY.idleBye, en ? 'en-IN' : 'hi-IN').then(() => this.end()); }
+  }
+
   end() {
     if (this.state === 'done') return;
+    clearInterval(this.idler);
     if (this.state === 'live') broadcast('call', { phase: 'end', at: new Date().toISOString() });
     this.state = 'done';
     clearTimeout(this.timer);
@@ -320,8 +386,10 @@ export function attachLineStream(server) {
 }
 
 /** For tests. */
-export function setStreamForTest({ stt, tts, pace, filler, longer, slow } = {}) {
+export function setStreamForTest({ stt, tts, pace, filler, longer, slow, idle, idleBye } = {}) {
   if (slow != null) slowForTest = slow;
+  if (idle != null) idleMs = idle;
+  if (idleBye != null) idleByeMs = idleBye;
   if (stt) hear = stt;
   if (tts) voice = tts;
   if (pace != null) paceMs = pace;

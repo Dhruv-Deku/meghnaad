@@ -33,6 +33,8 @@ export function cleanNumber(n) {
   return d.length >= 6 && d.length <= 15 ? d : null;
 }
 const idOf = (num) => `phone-${createHash('sha256').update(num).digest('hex').slice(0, 10)}`;
+/** The farmer id a phone number answers as (memory.js keys on it; the number itself is never stored there). */
+export const phoneFarmerId = (num) => idOf(num);
 
 const phones = new Map();       // number -> { place, lang, context, at }
 if (persist && existsSync(STORE)) {

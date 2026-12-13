@@ -126,8 +126,18 @@ const takeAnswer = (num) => {
 };
 
 /** What the line knows about the caller's place, said before anything is asked: today's and tomorrow's rain. */
+// The greeting's rain line, kept for 10 minutes per place: a second caller from the same village hears it at once.
+const statusKept = new Map();
 export async function rainStatus(place) {
   if (!place) return '';
+  const key = `${place.village}|${Number(place.lat).toFixed(2)}|${Number(place.lon).toFixed(2)}|${new Date().toDateString()}`;
+  const kept = statusKept.get(key);
+  if (kept && Date.now() - kept.at < 10 * 60e3) return kept.text;
+  const text = await rainStatusNow(place);
+  if (text) statusKept.set(key, { text, at: Date.now() });
+  return text;
+}
+async function rainStatusNow(place) {
   try {
     const r = await Promise.race([
       ask({ farmerId: 'line', text: 'aaj aur kal baarish hogi?', lang: 'hi-IN', place, quick: true, quiet: true }),
@@ -137,11 +147,21 @@ export async function rainStatus(place) {
   } catch { return ''; }
 }
 
-export const HELLO = 'Namaste, yeh Meghnaad hai.';
-/** The opening after the hello: the rain at the caller's place, and that anything can be asked. */
-export async function welcomeBody(place) {
+// The hello is a ready-made voice and plays at once. A new caller hears who this is; a caller who rang before is
+// greeted by name if they gave one (that voice is made when the name is first heard), or welcomed back.
+export const HELLO = 'Namaste ji! Main Meghnaad hoon, aapka kheti ka saathi.';
+export const HELLO_BACK = 'Namaste ji! Aapki aawaaz phir se sunkar achha laga.';
+export const helloFor = (name) => (name ? `Namaste ${name} ji! Meghnaad bol raha hoon.` : HELLO_BACK);
+/**
+ * The opening after the hello: the rain at the caller's place, then what can be asked (a new caller) or what they
+ * asked last time (a caller who rang before).
+ */
+export async function welcomeBody(place, { returning = false, last = null } = {}) {
   const status = await rainStatus(place);
-  return `${status} Kheti, pashu, mausam, yojana ya mandi, kuch bhi poochhiye. Aapke yahan baarish hui ho to woh bhi bataiye.`.replace(/\s+/g, ' ').trim();
+  const next = !returning ? 'Kheti, pashu, mausam, yojana ya mandi, kuch bhi poochhiye. Baarish hui ho to woh bhi bataiye.'
+    : last === 'rain_report' ? 'Pichhli baar aapne baarish ki khabar di thi, shukriya! Aaj kya madad karoon?'
+    : last ? `Pichhli baar aapne ${last} poocha tha. Aaj kya madad karoon?` : 'Boliye, aaj kya madad karoon?';
+  return `${status} ${next}`.replace(/\s+/g, ' ').trim();
 }
 /** The opening of a call: who this is, the rain at the caller's place, and that anything can be asked. */
 export const welcome = async (place) => `${HELLO} ${await welcomeBody(place)}`;
@@ -320,14 +340,18 @@ export const lineStatus = () => ({ enabled: lineEnabled(), voice: sarvamEnabled(
 export async function warmLine() {
   if (!lineEnabled() || !sarvamEnabled()) return;
   const p = await defaultPlace();
-  const { LIVE_LINES } = await import('./linestream.js');
-  const live = Object.values(LIVE_LINES);
+  const { LIVE_LINES, TOPIC_FILLERS } = await import('./linestream.js');
+  const live = [...Object.values(LIVE_LINES), ...TOPIC_FILLERS];
   // Small talk is answered from these lines: made once now, so a "kaise ho" is answered at once.
   for (const [text, context] of [['namaste', null], ['namaste', { intent: 'greet' }], ['kaise ho', null], ['main badhiya hoon', { intent: 'greet', subtype: 'how' }],
-    ['Meghnaad?', null], ['meri baat suno', null], ['kaun ho', null], ['haan', null]]) {
+    ['Meghnaad?', null], ['meri baat suno', null], ['kaun ho', null], ['haan', null], ['ruko ek minute', null], ['ek chutkula sunao', null],
+    ['sab barbaad ho gaya', null], ['tum insaan ho ya machine', null], ['khet mein saanp dikha', null], ['mera jila badal do', null],
+    // the safety answers: ready before anyone needs them
+    ['mujhe marna hai', null], ['bachche ne keetnashak pee liya', null], ['saanp ne kaat liya', null]]) {
     try { const r = await ask({ farmerId: 'line', text, lang: 'hi-IN', place: p, context, quick: true, quiet: true }); if (r.speech?.text) live.push(r.speech.text); } catch { /* skip */ }
   }
-  live.push(PHONE_SAY.hi.done, PHONE_SAY.hi.whichCrop, HELLO);
+  live.push(PHONE_SAY.hi.done, PHONE_SAY.hi.whichCrop, HELLO, HELLO_BACK);
+  await rainStatus(p).catch(() => '');           // the greeting's rain line for the default village, ready for the first caller
   for (const t of [LINE.menu(p?.village ?? 'Chital'), LINE.live, LINE.speak(callBackReady()), LINE.thanks, LINE.notHeard, LINE.noAnswer, ...live]) {
     try { await textToSpeech(forPhone(t), { lang: 'hi-IN', ...WAV }); } catch { /* the line falls back to text */ }
   }
@@ -343,6 +367,6 @@ export function setLineForTest({ fetch: f, stt, retry, maxTries, speakWait } = {
 }
 export function resetLine() {
   alerts.clear();
-  memo.clear(); afterKey.clear(); waiting.clear(); heardCalls.clear(); lines.clear();
+  memo.clear(); afterKey.clear(); waiting.clear(); heardCalls.clear(); lines.clear(); statusKept.clear();
   for (const k of Object.keys(stats)) stats[k] = k === 'live' ? { calls: 0, heard: 0, notHeard: 0, keys: 0 } : 0;
 }
