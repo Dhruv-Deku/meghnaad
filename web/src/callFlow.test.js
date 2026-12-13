@@ -349,3 +349,19 @@ describe('languages without their own lines here (Tamil, Bengali, Urdu...)', () 
     expect([s.phase, s.qIndex, s.answers[0]]).toEqual(['asking', 2, 'It rained heavily for two hours']);
   });
 });
+
+describe('switching language by speaking', () => {
+  it('a clear sentence in another language switches; "ok", "bye" and Hindi heard as Marathi do not', async () => {
+    const { shouldSwitch } = await import('./callFlow.js');
+    expect(shouldSwitch('நாளைக்கு மழை வருமா கிராமத்தில்', 'ta-IN')).toBe(true);
+    expect(shouldSwitch('उद्या पाऊस पडेल का', 'mr-IN')).toBe(true);
+    expect(shouldSwitch('ok bye', 'en-IN')).toBe(false);
+    expect(shouldSwitch('कल बारिश होगी क्या, मेरे खेत में', 'mr-IN')).toBe(false);
+  });
+  it('the server saying yes in Tamil ("Tamil mein bolo") moves the call to Tamil', () => {
+    let s = callReducer(initialCallState({ farmerId: 'ramesh', lang: 'hi-IN' }), { type: 'START_CHAT', text: 'Tamil mein bolo' });
+    s = callReducer(s, { type: 'ASK_RESULT', result: { intent: 'set_lang', newLang: 'ta-IN', speech: { text: 'சரி', lang: 'ta-IN' } } });
+    expect(s.lang).toBe('ta-IN');
+    expect(s.phase).toBe('answer');
+  });
+});

@@ -65,6 +65,8 @@ export default function LiveCallPage() {
     // "(MEGHNAAD called the farmer)": a note, not something the caller said.
     if (String(e.heard ?? '').startsWith('(')) { setLines((ls) => [...ls, { who: 'note', text: e.heard.replace(/^\(|\)$/g, ''), key: seq.current++ }, { who: 'meghnaad', text: e.answer, key: seq.current++ }].slice(-MAX_LINES)); setThinking(false); return; }
     if (e.phase === 'filler') { add('filler', e.text); return; }
+    // Something MEGHNAAD did, not said: "Call-back set: day after tomorrow, 8:00".
+    if (e.phase === 'action') { add('note', e.text); return; }
     // An answer (or an older event without a phase): the caller's words come first if they weren't shown yet.
     setLines((ls) => {
       const shown = [...ls].reverse().find((l) => l.who === 'caller')?.text === e.heard;

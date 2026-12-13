@@ -335,7 +335,8 @@ export function callReducer(state, event) {
       if (state.phase !== 'routing') return state;
       const text = state.ask?.text ?? '';
       const r = event.result ?? {};
-      const withCtx = { ...state, context: r.context ?? null };
+      // "Tamil mein bolo": the server says yes in Tamil and the call goes on in it.
+      const withCtx = { ...state, context: r.context ?? null, ...(r.newLang ? { lang: r.newLang } : {}) };
       if (r.intent === 'decision') {
         return { ...withCtx, phase: 'deciding', decision: { crop: r.crop ?? null, question: r.question ?? null, text, id: state.askSeq }, turn: state.turn + 1 };
       }
@@ -380,4 +381,16 @@ export function callReducer(state, event) {
     default:
       return state;
   }
+}
+
+/**
+ * A heard sentence clear enough to switch the call to the language it was heard in: three words or more ("ok" and
+ * "bye" are said in every language), and not Hindi that the detector called Marathi or Gujarati (two Hindi words, in
+ * either script, keep it Hindi).
+ */
+export function shouldSwitch(text, lang) {
+  const t = String(text ?? '').toLowerCase();
+  if (t.split(/\s+/).filter(Boolean).length < 3) return false;
+  const hindi = (t.match(/(^|[\s,.?!])(है|हैं|में|नहीं|क्या|हूँ|हूं|kya|hai|mein|nahi|hoon)(?=$|[\s,.?!])/g) ?? []).length;
+  return lang === 'hi-IN' || hindi < 2;
 }

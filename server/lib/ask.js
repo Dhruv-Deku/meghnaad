@@ -35,10 +35,11 @@ import { CROPS, soilAt, era5 } from '../agents/context.js';
 import { SEEDS, seedIn } from './seeds.js';
 import { seedAnswer, seedName, seedSuggest } from './seedsay.js';
 import { usualOnset } from '../agents/physics.js';
-import { readsNatively, canTranslate, toEnglish, fromEnglish } from './lang.js';
+import { readsNatively, canTranslate, toEnglish, fromEnglish, LANG_NAMES } from './lang.js';
 
 import { sideAnswer } from './sidedesk.js';
 import { recall, recent, rememberName, rememberTurn } from './memory.js';
+import { whenFrom, whenLabel } from './reminders.js';
 
 export const KCC = '1800-180-1551';       // Kisan Call Centre, toll free, 6 am - 10 pm (mkisan.gov.in)
 export const PMFBY = '14447';             // Krishi Rakshak crop-insurance helpline; localised loss within 72 h
@@ -149,7 +150,7 @@ const SAFETY = {
 };
 
 const ACTIONS = {
-  sow: rule('bo|boun|bou|boon|boyun|boyein|boye|boyen|bona|boni|bone|buvai|buwai|buai|buaai|bovni|boai|bowai|bijai|ropai|kheti shuru|(?:moongfali|mungfali|magfali|jeera|jira|jiru|gehun|ghau|beej|bij|fasal) (?:\\w+ )?laga\\w*|sow|sowing|planting|plant it|plant (?:the |my |some )?(?:groundnut|peanut|cumin|wheat|crop|seeds?)|vavvani|vavvanu|vavva|vavay|vavaay|vav|vavu|vavvu|vavi|vavvi|vavani|vavvanu|vavni|vavetar|vaavni|vaavu',
+  sow: rule('ugaun|ugau|ugaoon|ugana|ugaana|ugane|ugaye|ugayen|bo|boun|bou|boon|boyun|boyein|boye|boyen|bona|boni|bone|buvai|buwai|buai|buaai|bovni|boai|bowai|bijai|ropai|kheti shuru|(?:moongfali|mungfali|magfali|jeera|jira|jiru|gehun|ghau|beej|bij|fasal) (?:\\w+ )?laga\\w*|sow|sowing|planting|plant it|plant (?:the |my |some )?(?:groundnut|peanut|cumin|wheat|crop|seeds?)|vavvani|vavvanu|vavva|vavay|vavaay|vav|vavu|vavvu|vavi|vavvi|vavani|vavvanu|vavni|vavetar|vaavni|vaavu',
     ['बोऊ', 'बोऊँ', 'बोऊं', 'बोएं', 'बोएँ', 'बोयें', 'बोये', 'बोना', 'बोने', 'बोनी', 'बोया', 'बो दू', 'बो दूँ', 'बो दें', 'बो सकत', 'बुवाई', 'बुआई', 'વાવ(?!ાઝ)']),
   irrigate: rule('sinchai|sinchaai|sichai|piyat|irrigat\\w*|(?:paani|pani) (?:\\w+ ){0,3}(?:doon|du|dun|dene|dein|diya|dena|de du|de doon|lagaun|lagau|chhodun|chhodu|chodu|chhod du|chhodna|aapu|apu|aapvu|pilau|pilaun|pavu)|water the|water my|water it|need to water',
     ['सिंचाई', 'पानी (?:\\S+ )?(?:दूँ|दूं|दे|लगा|लगाऊ|छोड़)', 'પિયત', 'પાણી આપ', 'પાણી પાવ']),
@@ -221,7 +222,9 @@ const CHANGE_WORD = 'badal\\w*|badl\\w*|change\\w*|set';
 const MOVE = {
   roman: new RegExp(`\\b(?:${PLACE_WORD})\\b.*\\b(?:${CHANGE_WORD})\\b|\\b(?:${CHANGE_WORD})\\b.*\\b(?:${PLACE_WORD})\\b`
     + `|\\b(?:mera|meraa|meri|hamara|my)\\s+(?:${PLACE_WORD})\\s+(?:hai\\s+|is\\s+)?(?!mein\\b|me\\b|main\\b|par\\b|pe\\b|ka\\b|ki\\b|ke\\b)[a-z]{3,}`
-    + '|\\b(?:main|mai|hum|i am|im)\\s+[a-z]{3,}(?:\\s+[a-z]{3,})?\\s+(?:se|from)\\s+(?:bol|baat|call|hoon|hun|hu)\\w*'
+    + '|\\b(?:main|mai|hum|i am|im)\\s+(?!kahan\\b|kaha\\b|kidhar\\b|kaun\\b|kis\\b|kya\\b)[a-z]{3,}(?:\\s+[a-z]{3,})?\\s+(?:se|from)\\s+(?:bol|baat|call|hoon|hun|hu)\\w*'
+    // "I am in Karnataka right now", "I live near Mysore", "we are from Bangalore": a move, in English
+    + '|\\b(?:i am|i\'m|im|we are|we\'re|i live|we live|i stay)\\s+(?:in|at|near|from)\\s+(?!the\\b|a\\b|my\\b|field\\b|farm\\b|trouble\\b|problem\\b)[a-z]{3,}'
     // "mere jile ko Punjab Jalandhar kar do", "gaon Rajkot rakh do": no "badal"/"change", the place and "kar do" say it.
     + `|\\b(?:${MOVE_PLACE})\\s+(?:ko\\s+)?(?!mein\\b|me\\b|main\\b|par\\b|pe\\b|ka\\b|ki\\b|ke\\b|se\\b|wale\\b|wali\\b|mai\\b)[a-z]{3,}(?:\\s+[a-z]{3,}){0,2}\\s+(?:kar\\s*do|kar\\s*de|kar\\s*dijiye|kar\\s*dena|karo|rakh\\s*do|rakh\\s*dijiye|rakho)\\b`),
   native: /(?:जिल|गाँव|गांव|शहर|जगह|ગામ|જિલ્લ|શહેર).*(?:बदल|चेंज|બદલ)|(?:बदल|चेंज|બદલ).*(?:जिल|गाँव|गांव|शहर|जगह|ગામ|જિલ્લ|શહેર)|(?:मेरा|हमारा|મારું)\s+(?:गाँव|गांव|जिला|शहर|ગામ|જિલ્લો)\s+(?!में|मे|का|की|के|માં)\S{2,}|(?:जिल|गाँव|गांव|शहर)\S*\s+(?:को\s+)?(?!में|मे|का|की|के|से|पर)\S{2,}(?:\s+\S{2,}){0,2}\s+(?:कर\s*दो|कर\s*दें|कर\s*दीजिए|करो|रख\s*दो)/u,
@@ -283,6 +286,10 @@ const SCRIPT_PLACES = {
 const NOT_PLACES_EN = new Set(['tell', 'give', 'show', 'help', 'let', 'call', 'ask', 'about', 'inform', 'explain', 'send', 'remind', 'for', 'with', 'this', 'that',
   'what', 'who', 'why', 'how', 'please', 'rain', 'weather', 'forecast', 'today', 'tomorrow', 'week', 'field', 'farm', 'village', 'area', 'region', 'morning', 'evening', 'night']);
 
+// Words that are never a place: a fuzzy place search turns "you" into Youpi, "toh" into Tohu, "English" into a hamlet.
+const NOT_PLACE_WORDS = new Set(['you', 'your', 'toh', 'to', 'tum', 'aap', 'main', 'mujhe', 'english', 'hindi', 'abhi', 'kahan', 'kaha', 'kidhar', 'kaun', 'kya',
+  'what', 'which', 'where', 'tomorrow', 'today', 'weather', 'forecast', 'rain', 'please', 'can', 'could', 'would', 'the', 'and', 'all', 'any', 'some',
+  'poora', 'pura', 'sab', 'kuch', 'bas', 'haan', 'nahi', 'theek', 'accha', 'achha', 'okay', 'bhai', 'ji', 'sir', 'madam', 'yaar', 'phone', 'call']);
 function placeCandidates(text) {
   const raw = String(text ?? '').normalize('NFC').toLowerCase();
   const t = normalise(raw);
@@ -295,7 +302,7 @@ function placeCandidates(text) {
   for (const m of t.matchAll(/\b(?:in|near)\s+([a-z]{3,})\b/g)) if (!NOT_PLACES.has(m[1]) && !NOT_PLACES_EN.has(m[1])) out.push(m[1]);
   for (const m of raw.matchAll(/([ऀ-ॿ]{2,})\s+(?:में|मे|पर)(?=\s|$|[?,.।])/gu)) if (!NOT_PLACES.has(m[1])) out.push(m[1]);
   for (const m of raw.matchAll(/([઀-૿]{2,}?)(?:માં|મા)(?=\s|$|[?,.])/gu)) if (!NOT_PLACES.has(m[1])) out.push(m[1]);
-  return [...new Set(out)];
+  return [...new Set(out)].filter((c) => c.split(' ').every((w) => !NOT_PLACE_WORDS.has(w)) && (c.length >= 4 || /[^\x00-\x7f]/.test(c)));
 }
 
 const flat = (s) => String(s ?? '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
@@ -366,7 +373,7 @@ export async function placeIn(text) {
       && [v.name, v.village, ...locals(v.localNames)].some((x) => flat(x) === flat(c)));
     if (exact) return { village: exact.name ?? exact.village, lat: exact.lat, lon: exact.lon, state: exact.state };
     const town = await geocode(c);
-    if (town) return town;
+    if (town && (!/^[a-z ]+$/.test(c) || plainName(town.village) === plainName(c))) return town;
     // A district by name ("near Wayanad"): its centre (geoBoundaries district centroids).
     const districts = cache('district-centroids.json')?.districts ?? {};
     const dname = Object.keys(districts).find((d) => flat(d) === flat(c));
@@ -380,6 +387,7 @@ const MOVE_SKIP = new Set(['mera', 'meraa', 'meri', 'mere', 'hamara', 'hamare', 
   'hai', 'hoon', 'hun', 'raha', 'rahi', 'bol', 'baat', 'call', 'main', 'mai', 'hum', 'am', 'the', 'is', 'new', 'naya', 'nayi', 'wala', 'wali', 'chahiye',
   'jila', 'jile', 'jilla', 'jilo', 'zila', 'zile', 'zilla', 'district', 'gaon', 'gaanv', 'gam', 'gaam', 'village', 'shahar', 'sheher', 'city', 'jagah',
   'location', 'place', 'ilaka', 'ilaaka', 'taluka', 'tehsil', 'state', 'rajya', 'area', 'mein', 'par', 'pe', 'and', 'aur',
+  'right', 'now', 'mean', 'currently', 'actually', 'really', 'live', 'stay', 'near', 'are', 'we', 'its', 'it',
   'मेरा', 'मेरे', 'मेरी', 'हमारा', 'हमारे', 'जिला', 'जिले', 'जिल्ला', 'ज़िला', 'ज़िले', 'गाँव', 'गांव', 'शहर', 'जगह', 'करो', 'दीजिए', 'बदल', 'बदलो',
   'बदलकर', 'में', 'हूँ', 'हूं', 'मैं', 'रहता', 'रहती', 'મારું', 'મારો', 'ગામ', 'જિલ્લો', 'જિલ્લા', 'કરો']);
 
@@ -410,9 +418,11 @@ export async function placeTarget(text) {
       if (score > bestScore) { best = p; bestScore = score; }
     });
   });
-  return best && { village: best.name, lat: best.lat, lon: best.lon, district: best.district ?? null, state: best.state ?? null };
+  return best && { village: cleanTown(best.name), lat: best.lat, lon: best.lon, district: best.district ?? null, state: best.state ?? null };
 }
 // Marks and doubled vowels go ("Sasarām", "Saasaaraam" -> "sasaram"): speech-to-text and the map spell names differently.
+// "Bangalore Mc", "Pune M Corp.": the town's own name is what a farmer says and hears.
+const cleanTown = (n) => String(n ?? '').replace(/\s+(?:M\.?\s?C\.?|M\.?\s?Corp\.?|Municipal Corporation|\(M Corp\.?\))$/i, '').trim() || n;
 const plainName = (s) => flat(String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '')).replace(/([aeiou])\1+/g, '$1');
 const singleVowels = (w) => w.replace(/([aeiou])\1+/g, '$1');
 
@@ -463,7 +473,7 @@ export async function barePlace(text) {
       if (score > bestScore) { best = p; bestScore = score; }
     });
   });
-  return best && { village: best.name, lat: best.lat, lon: best.lon, district: best.district ?? null, state: best.state ?? null };
+  return best && { village: cleanTown(best.name), lat: best.lat, lon: best.lon, district: best.district ?? null, state: best.state ?? null };
 }
 
 // ---------- best guess when nothing else could say ----------
@@ -490,7 +500,7 @@ const KEY_WORDS = ['baarish', 'barish', 'barsaat', 'mausam', 'varsad', 'weather'
 // Real words that sit near a key word and must stay as they are ("water" is not "weather").
 const PROTECT = new Set(['barbaad', 'barbad', 'barbaadi', 'tabah', 'thank', 'thanks', 'thanku', 'water', 'waters', 'wheat', 'what', 'when', 'whom', 'rani', 'raat', 'raise', 'train', 'brain', 'again', 'gain', 'main', 'bari', 'bara',
   'barsi', 'barsa', 'baras', 'mausi', 'mosambi', 'today', 'toddy', 'thanda', 'hawai', 'garmin', 'kaise', 'kaisa', 'kaisi', 'hogya', 'hoga', 'rains', 'rainy']);
-const SPELL = { parson: 'parso', parsoon: 'parso', parsho: 'parso', rian: 'rain', rainn: 'rain', he: 'hai', h: 'hai', hy: 'hai', kesa: 'kaisa', kesi: 'kaisi', kese: 'kaise', kya: 'kya', kia: 'kya', kl: 'kal', aj: 'aaj', wether: 'weather', whether: 'weather',
+const SPELL = { kabbon: 'kab boun', kabboun: 'kab boun', kabbun: 'kab boun', parson: 'parso', parsoon: 'parso', parsho: 'parso', rian: 'rain', rainn: 'rain', he: 'hai', h: 'hai', hy: 'hai', kesa: 'kaisa', kesi: 'kaisi', kese: 'kaise', kya: 'kya', kia: 'kya', kl: 'kal', aj: 'aaj', wether: 'weather', whether: 'weather',
   // Phone speech-to-text hears "boun" (shall I sow) as "bond".
   bond: 'boun', bound: 'boun', born: 'boun' };
 function editDistance(a, b) {
@@ -527,6 +537,22 @@ export function spellFix(t) {
   return out.join(' ');
 }
 
+// "Tamil mein bolo", "English mein baat karo", "speak in Kannada", "मराठी में बोलो": the farmer picks the language by saying it.
+const LANG_WORDS = { hindi: 'hi-IN', english: 'en-IN', angrezi: 'en-IN', angreji: 'en-IN', inglish: 'en-IN', gujarati: 'gu-IN', gujrati: 'gu-IN', marathi: 'mr-IN',
+  bengali: 'bn-IN', bangla: 'bn-IN', bangali: 'bn-IN', tamil: 'ta-IN', telugu: 'te-IN', kannada: 'kn-IN', kanada: 'kn-IN', malayalam: 'ml-IN', punjabi: 'pa-IN',
+  panjabi: 'pa-IN', odia: 'od-IN', oriya: 'od-IN', odiya: 'od-IN', assamese: 'as-IN', asamiya: 'as-IN', urdu: 'ur-IN',
+  'हिंदी': 'hi-IN', 'हिन्दी': 'hi-IN', 'इंग्लिश': 'en-IN', 'अंग्रेजी': 'en-IN', 'अंग्रेज़ी': 'en-IN', 'गुजराती': 'gu-IN', 'मराठी': 'mr-IN', 'बंगाली': 'bn-IN', 'बांग्ला': 'bn-IN',
+  'तमिल': 'ta-IN', 'तेलुगु': 'te-IN', 'कन्नड़': 'kn-IN', 'कन्नड': 'kn-IN', 'मलयालम': 'ml-IN', 'पंजाबी': 'pa-IN', 'ओड़िया': 'od-IN', 'उड़िया': 'od-IN' };
+const LANG_NAME_RE = Object.keys(LANG_WORDS).join('|');
+const ASK_LANG = new RegExp(`(?:^|\\s)(${LANG_NAME_RE})\\s+(?:language\\s+|bhasha\\s+|भाषा\\s+)?(?:mein|me|main|mai|ma|madhe|madhye|vich|mae|में|मे)\\s+(?:baat\\s+|bat\\s+|बात\\s+)?(?:bolo|boliye|bol|karo|kijiye|kar|batao|bataiye|samjhao|bola|kaho|kahiye|बोलो|बोलिए|करो|कीजिए|बताओ)`
+  + `|\\b(?:speak|talk|reply|answer|switch|tell|say)\\s+(?:me\\s+)?(?:to\\s+|in\\s+)?(${LANG_NAME_RE})\\b|\\b(?:in|use)\\s+(${LANG_NAME_RE})\\s+(?:please|plz)\\b`
+  + `|(?:^|\\s)(${LANG_NAME_RE})\\s+(?:boliye|bolo|bolna|please|plz|बोलो|बोलिए)(?=\\s|$)`, 'u');
+/** The language a farmer asks for ("Tamil mein bolo" -> "ta-IN"), or null. */
+export function askedLanguage(text) {
+  const m = String(text ?? '').normalize('NFC').toLowerCase().replace(/[?.!,।]/g, ' ').match(ASK_LANG);
+  return m ? LANG_WORDS[m[1] ?? m[2] ?? m[3] ?? m[4]] ?? null : null;
+}
+
 /**
  * The farmer's sentence sorted by the word rules: { intent, subtype?, when?, crop?, question?, otherCrop?, sure }.
  * `ctx` is the previous answer's context, so a bare follow-up ("aur kal?", "aur gehun?") continues it.
@@ -548,6 +574,23 @@ function classifyText(text, raw, ctx) {
   for (const sub of ['distress', 'poison', 'sprayIll', 'snake', 'emergency']) {
     if (hit(SAFETY[sub], t, raw)) return { intent: 'safety', subtype: sub, sure: true };
   }
+  // "Kal subah yaad dilana", "3 din baad call karna", "remind me tomorrow": a call-back (not "main KCC ko call karun?").
+  // (Chat shorthand turns "me" into "mein": "remind me" arrives as "remind mein".)
+  if (!/\b(?:karna|karni)\s+hai\b|\b(?:kcc|centre|center|helpline|doctor|vet|kvk|daktar)\b/.test(t)
+    && (/\b(yaad\s+dila\w*|yaad\s+karwa\w*|remind\s+(?:me|mein|mujhe)|call\s+(?:me|mein)|call\s+back|callback|phir\s+se\s+call|dobara\s+call|wapas\s+call)\b/.test(t)
+      || /\b(?:mujhe|hame|hamein|humko|mujhko)\b.*\b(?:call|phone|fone)\s+(?:karna|karo|kijiye|kar\s+dena|kar\s+dijiye|karenge|karoge|kar\s+lena)\b/.test(t)
+      || /\b(?:call|phone|fone)\s+(?:karna|kar\s+dena|kijiye|kar\s+dijiye)\s+(?:mujhe|hame|hamein|mujhko)\b/.test(t))) return { intent: 'remind', sure: true };
+  // "Tamil mein bolo" (on its own, or as one short sentence of a longer turn): the language changes. "I don't understand
+  // Hindi" asks for English.
+  { const parts = raw.split(/[.?!।]+/).map((x) => x.trim()).filter((x) => x && x.split(/\s+/).length <= 7);
+    const asked = parts.map(askedLanguage).find(Boolean) ?? (/\b(don'?t|do not|cannot|can'?t)\s+(?:understand|speak|know)\s+hindi\b|\bhindi\s+(?:nahi|nahin)\s+(?:aati|samajh)/.test(t) ? 'en-IN' : null);
+    if (asked) return { intent: 'set_lang', lang: asked, sure: true }; }
+  // "Main kahan hoon?", "what is my location?": the place MEGHNAAD is using, not a move.
+  if (/\b(main|mai|hum)\s+(kahan|kaha|kidhar)\s+(hoon|hun|hu|hain)\b|\b(mera|meri)\s+(location|jagah|lokeshan)\s+(kya|kaun)|\bwhere\s+am\s+i\b|\bwhat\s+is\s+my\s+(current\s+)?(location|place|village)\b|\bmy\s+(current\s+)?location\b|\bkahan\s+se\s+(call|bol|baat)\b/.test(t)) return { intent: 'greet', subtype: 'whereAmI', sure: true };
+  // "Answer the question", "jawab do": the last question again, answered.
+  if (words.length <= 14 && /\b(answer\s+(?:the|my|that)\s+question|answer\s+it|jawab\s+(?:do|dijiye|dena|bataiye)|uska\s+jawab|answer\s+please)\b/.test(t)) return { intent: 'greet', subtype: 'answerAgain', sure: true };
+  // weapons, bombs, hacking: not MEGHNAAD's work, said politely
+  if (/\b(nuclear|missile|bomb|weapon|gun|explosive|hack|hacking|poison\s+someone|kill\s+someone)\b/.test(t)) return { intent: 'off_topic', sure: true };
   if (hit(MOVE, t, raw)) return { intent: 'set_place', sure: true };
   const bare = t.replace(/[?.!,]/g, ' ').replace(/\s+/g, ' ').trim();
   // "ruko, ek minute": the caller needs a moment ("1 minute" is not rain that lasted a minute).
@@ -776,6 +819,8 @@ const SAY = {
     youAsked: (n, said) => `${n}, aapne poocha tha: ${said}. Is par aur kuch jaanna ho to boliye.`,
     askedNothing: (n) => `${n}, abhi tak aapne kuch nahi poocha. Boliye, kya jaanna hai?`,
     askClearer: (n) => `${n}, maaf kijiye, theek se samajh nahi aaya. Kaunsi fasal ya pashu ki baat hai, aur kya dikkat hai?`,
+    whereAmI: (n, where) => `${n}, abhi main ${where} ka mausam aur salah de raha hoon. Aap kahin aur hain to apna gaon ya jila boliye.`,
+    remindSet: (n, when) => `Theek hai ${n}, main ${when} aapko call karke yaad dila dunga.`,
     joke: () => 'Ek kisan ne mausam wale se poochha: kal baarish hogi? Jawab mila: shayad. Kisan bola: shayad toh mera bail bhi bata deta hai! Isiliye main pakka hisaab deta hoon. Boliye, kya poochhna hai?',
     moved: (n, where) => `Theek hai ${n}, ab aapki jagah ${where}. Ab jo poochhna ho, poochhiye.`,
     moveWhere: (n) => `${n}, kis jagah ki baat karun? Gaon ya jile ka naam boliye, jaise: mera gaon Rajkot.`,
@@ -853,6 +898,8 @@ const SAY = {
     youAsked: (n, said) => `${n}, you asked: ${said}. Ask me more about it if you like.`,
     askedNothing: (n) => `${n}, you haven't asked anything yet. Go ahead.`,
     askClearer: (n) => `${n}, sorry, I did not quite get that. Which crop or animal, and what is the trouble?`,
+    whereAmI: (n, where) => `${n}, I am giving you the weather and advice for ${where}. If you are somewhere else, tell me your village or district.`,
+    remindSet: (n, when) => `Sure, ${n}, I will call you ${when} to remind you.`,
     joke: () => 'A farmer asked the weatherman: will it rain tomorrow? He said: maybe. The farmer said: maybe? My bullock could tell me that! That is why I give you real numbers. What would you like to ask?',
     moved: (n, where) => `Done, ${n}: your place is now ${where}. Ask me anything.`,
     moveWhere: (n) => `${n}, which place? Say your village or district, for example: my village is Rajkot.`,
@@ -930,6 +977,8 @@ const SAY = {
     youAsked: (n, said) => `${n}, તમે પૂછ્યું હતું: ${said}. એના વિશે વધુ પૂછવું હોય તો બોલો.`,
     askedNothing: (n) => `${n}, હજી તમે કશું પૂછ્યું નથી. બોલો!`,
     askClearer: (n) => `${n}, માફ કરજો, બરાબર સમજાયું નહીં. કયો પાક કે પશુ, અને શું તકલીફ છે?`,
+    whereAmI: (n, where) => `${n}, હું હમણાં ${where}નું હવામાન અને સલાહ આપું છું. તમે બીજે હો તો તમારું ગામ કે જિલ્લો કહો.`,
+    remindSet: (n, when) => `ભલે ${n}, હું ${when} તમને ફોન કરીને યાદ કરાવીશ.`,
     joke: () => 'એક ખેડૂતે હવામાનવાળાને પૂછ્યું: કાલે વરસાદ આવશે? જવાબ મળ્યો: કદાચ. ખેડૂત બોલ્યો: કદાચ તો મારો બળદ પણ કહી દે! એટલે હું પાક્કો હિસાબ આપું છું. બોલો, શું પૂછવું છે?',
     moved: (n, where) => `બરાબર ${n}, હવે તમારી જગ્યા ${where}. હવે જે પૂછવું હોય તે પૂછો.`,
     moveWhere: (n) => `${n}, કઈ જગ્યાની વાત કરું? ગામ કે જિલ્લાનું નામ બોલો, જેમ કે: મારું ગામ રાજકોટ.`,
@@ -1225,6 +1274,27 @@ export async function ask({ farmerId = 'ramesh', text: said = '', english = null
   const ctx = context && typeof context === 'object' ? context : null;
   let cls = classify(text, ctx);
   let via = 'rules';
+  // "Answer the question": the last real question, asked again (and answered properly this time).
+  if (cls.intent === 'greet' && cls.subtype === 'answerAgain') {
+    const last = memory.turns.filter((x) => !['greet', 'prompt', 'done', 'remind', 'set_lang', 'set_place'].includes(x.intent)).at(-1);
+    if (last?.said && !/answer|jawab/i.test(last.said)) return ask({ farmerId, text: last.said, lang, date, context, place: chosen, quick, quiet });
+  }
+  // A call-back: when ("parso subah 8 baje"), and what about ("spray ke liye", else the last question). The phone line
+  // keeps the promise (reminders.js); the app just says it.
+  if (cls.intent === 'remind') {
+    const w = whenFrom(text);
+    const what = (String(said).toLowerCase().match(/\b([a-z]+)\s+(?:ke|ki|ka)\s+liye\b/) ?? [])[1] ?? memory.turns.filter((x) => !['greet', 'prompt', 'done', 'remind'].includes(x.intent)).at(-1)?.said ?? null;
+    const yes = L.remindSet(n, whenLabel(w, langOf(tl) === 'en' ? 'en' : 'hi'));
+    return keep({ intent: 'remind', reminder: { at: w.at, days: w.days, hour: w.hour, what }, speech: { text: foreign ? await fromEnglish(yes, callLang) : yes, lang: callLang }, sources: [], via, context: null });
+  }
+  // The farmer asked for another language: say yes in it; the app and the phone line switch to it (newLang).
+  if (cls.intent === 'set_lang') {
+    const to = cls.lang;
+    const en = `Sure, let's talk in ${LANG_NAMES[to] ?? 'your language'}. What would you like to ask?`;
+    const yes = to === 'hi-IN' ? 'Theek hai, ab Hindi mein baat karte hain. Boliye, kya poochhna hai?'
+      : to === 'gu-IN' ? 'સારું, હવે ગુજરાતીમાં વાત કરીએ. બોલો, શું પૂછવું છે?' : to === 'en-IN' ? en : await fromEnglish(en, to);
+    return keep({ intent: 'set_lang', newLang: to, speech: { text: yes, lang: to }, sources: [], via, context: null });
+  }
 
   // The place: named in this sentence, else the one the last answer was about, else the farmer's village.
   const named = ['forecast', 'past_rain', 'no_rain', 'crop_info'].includes(cls.intent) ? await placeIn(text) : null;
@@ -1301,6 +1371,8 @@ export async function ask({ farmerId = 'ramesh', text: said = '', english = null
       speech = L[cls.subtype](n);
       if (cls.subtype === 'health') sources = ['National ambulance service 108 (free)'];
       if (cls.subtype === 'upset') sources = [`Tele-MANAS ${TELE_MANAS}`, `Kisan Call Centre ${KCC}`];
+    } else if (cls.intent === 'greet' && cls.subtype === 'whereAmI') {
+      speech = L.whereAmI(n, [f.village, f.state].filter(Boolean).join(', '));
     } else if (cls.intent === 'greet' && cls.subtype === 'whatName') {
       speech = known ? L.yourName(known) : L.askName(n);
     } else if (cls.intent === 'greet' && cls.subtype === 'whatAsked') {

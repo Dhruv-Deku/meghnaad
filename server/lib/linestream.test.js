@@ -1,11 +1,12 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { attachLineStream, setStreamForTest, wavOf, pcmOf, lineTurns, resetTurns, topicOf } from './linestream.js';
+import { attachLineStream, setStreamForTest, wavOf, pcmOf, lineTurns, resetTurns, topicOf, isEcho } from './linestream.js';
 import { resetLine, lineStatus, lineDefaultPlace } from './exotel.js';
 import { resetPhones } from './phone.js';
 import { realReports } from './reports.js';
 import { resetMemory } from './memory.js';
+import { remindersFor, resetReminders } from './reminders.js';
 
 const KEY = 'test-hook-key';
 let server, port;
@@ -280,7 +281,7 @@ test('speech-to-text unreachable: one more try, then an honest network line, nev
   }
 });
 
-test('quiet on the line: it asks once if the caller is still there, then says goodbye and hangs up', async () => {
+test('quiet on the line: one gentle "main yahin hoon", then a goodbye and the call ends (no string of "are you there?")', async () => {
   setStreamForTest({ idle: 400, idleBye: 900 });
   const c = call();
   await c.open;
@@ -288,11 +289,12 @@ test('quiet on the line: it asks once if the caller is still there, then says go
   c.ws.addEventListener('close', () => { closed = true; });
   send(c.ws, { event: 'start', stream_sid: 'S1', start: { stream_sid: 'S1', from: '09876543210' } });
   try {
-    assert.ok(await until(() => said.some((t) => /Kya aap line par hain/.test(t)), 4000), `said: ${said.join(' | ')}`);
-    assert.ok(await until(() => said.some((t) => /aap vyast hain/.test(t)), 4000), `said: ${said.join(' | ')}`);
+    assert.ok(await until(() => said.some((t) => /Main yahin hoon/.test(t)), 4000), `said: ${said.join(' | ')}`);
+    assert.ok(await until(() => said.some((t) => /abhi ke liye namaste/.test(t)), 4000), `said: ${said.join(' | ')}`);
+    assert.equal(said.filter((t) => /Main yahin hoon/.test(t)).length, 1, 'asked once');
     assert.ok(await until(() => closed, 4000), 'the call ended');
   } finally {
-    setStreamForTest({ idle: 12000, idleBye: 15000 });
+    setStreamForTest({ idle: 60000, idleBye: 180000 });
   }
 });
 
@@ -308,6 +310,7 @@ test('a Tamil caller is understood (speech-to-text straight into English), answe
     send(c.ws, { event: 'start', stream_sid: 'S1', start: { stream_sid: 'S1', from } });
     assert.ok(await until(() => said.some((t) => /apni bhasha mein bhi/.test(t)), 8000), 'the welcome says any language is fine');
     await wait(300);
+    spoken.length = 0;                     // the Hindi welcome is for every new caller; the answers are what count
     await speak(c.ws, Buffer.concat([tone(800), quiet(1300)]));
     assert.ok(await until(() => spoken.some(([t, lang]) => lang === 'ta-IN' && /^\[ta-IN\].*rain/i.test(t)), 8000), `spoken: ${JSON.stringify(spoken.slice(-3))}`);
     assert.equal(lineTurns()[0].intent, 'forecast');
@@ -485,6 +488,87 @@ test('"Mera ek." then the rest of the sentence: heard together as one question, 
     assert.equal(turns.length, 1, `turns: ${JSON.stringify(turns.map((x) => [x.heard, x.intent]))}`);
     assert.equal(turns[0].intent, 'forecast');
     assert.ok(!said.some((x) => /kya poochna hai/.test(x)), `said: ${said.join(' | ')}`);
+  } finally {
+    setStreamForTest({ stt: async () => ({ transcript: heardText }) });
+    c.ws.close();
+  }
+});
+
+test('a steady hum (tractor, pump) under the caller: the floor follows it and the sentence still ends and is answered', async () => {
+  resetTurns();
+  const hum = (ms, amp = 1200) => { const n = (8000 * ms) / 1000; const b = Buffer.alloc(n * 2); for (let i = 0; i < n; i += 1) b.writeInt16LE(Math.round(amp * Math.sin((2 * Math.PI * 100 * i) / 8000)), i * 2); return b; };
+  const mix = (a, b) => { const o = Buffer.alloc(Math.max(a.length, b.length)); for (let i = 0; i + 1 < o.length; i += 2) o.writeInt16LE(Math.max(-32768, Math.min(32767, (i < a.length ? a.readInt16LE(i) : 0) + (i < b.length ? b.readInt16LE(i) : 0))), i); return o; };
+  // speech-to-text hears nothing in a hum, and the words when the voice is there (its peaks are far above the hum's)
+  const peak = (wav) => { let m = 0; for (let i = 44; i + 1 < wav.length; i += 2) m = Math.max(m, Math.abs(wav.readInt16LE(i))); return m; };
+  setStreamForTest({ stt: async (wav) => ({ transcript: peak(wav) > 3000 ? 'kal baarish hogi?' : '' }) });
+  const c = call();
+  await c.open;
+  send(c.ws, { event: 'start', stream_sid: 'S1', start: { stream_sid: 'S1', from: '09812121212' } });
+  try {
+    await wait(100);
+    await speak(c.ws, Buffer.concat([hum(3000), mix(tone(800), hum(800)), hum(1600)]));
+    const mine = () => lineTurns().filter((x) => x.heard === 'kal baarish hogi?');
+    assert.ok(await until(() => mine().length >= 1, 6000), 'answered although the hum never stops');
+    await wait(500);
+    assert.equal(mine().length, 1, 'once');
+    assert.equal(mine()[0].intent, 'forecast');
+    assert.ok(!lineTurns().some((x) => x.heard === ''), 'the hum itself was never answered');
+  } finally { setStreamForTest({ stt: async () => ({ transcript: heardText }) }); c.ws.close(); }
+});
+
+test("MEGHNAAD's own words heard back (a speakerphone) are its echo, not a question", () => {
+  const said = ['Kisan bhai, Chital mein kal baarish ki ummeed nahi hai.', 'theek hai ji. Aur kuch poochhna ho to boliye.'];
+  assert.equal(isEcho('Aur kuch poochhna ho toh boliye', said), true);
+  assert.equal(isEcho('Thoda theek hai ji, aur kuch poochhna ho to boliye', said), true);
+  assert.equal(isEcho('Kal baarish hogi kya?', said), false);
+  assert.equal(isEcho('Meri bhains bimar hai', said), false);
+  assert.equal(isEcho('haan ji', said), false);                      // too short to tell
+});
+
+test('"parso subah yaad dilana": MEGHNAAD promises a call-back and keeps it; "aur kuch poochhna ho" is said once a call', async () => {
+  resetReminders();
+  const lines = ['kal baarish hogi?', 'aur parso?', 'mujhe parso subah yaad dilana spray ke liye'];
+  let n = 0;
+  setStreamForTest({ stt: async () => ({ transcript: lines[Math.min(n++, lines.length - 1)] }) });
+  const c = call();
+  await c.open;
+  send(c.ws, { event: 'start', stream_sid: 'S1', start: { stream_sid: 'S1', from: '09813131313' } });
+  try {
+    await wait(100);
+    for (let i = 0; i < lines.length; i += 1) { await speak(c.ws, Buffer.concat([tone(800), quiet(1300)])); await until(() => n > i && said.length > 0, 4000); await wait(600); }
+    assert.ok(await until(() => said.some((x) => /parso subah 8 baje aapko call karke yaad dila dunga/.test(x)), 6000), `said: ${said.join(' | ')}`);
+    assert.equal(remindersFor('9813131313').length, 1, 'the call-back is kept');
+    assert.equal(remindersFor('9813131313')[0].what, 'spray');
+    assert.equal(said.filter((x) => /Aur kuch poochhna ho to boliye/.test(x)).length, 1, `once; said: ${said.join(' | ')}`);
+    // the next call opens with the promise
+    c.ws.close();
+    await wait(200);
+    said.length = 0;
+    const c2 = call(`/api/phone/exotel/${KEY}/stream?greet=1`);
+    await c2.open;
+    send(c2.ws, { event: 'start', stream_sid: 'S2', start: { stream_sid: 'S2', from: '09813131313' } });
+    assert.ok(await until(() => said.some((x) => /Jaisa kaha tha, parso subah 8 baje main aapko spray ke liye call karunga/.test(x)), 8000), `said: ${said.join(' | ')}`);
+    c2.ws.close();
+  } finally {
+    setStreamForTest({ stt: async () => ({ transcript: heardText }) });
+    c.ws.close();
+  }
+});
+
+test('"say that in English, I did not understand": the last question is answered again, in English', async () => {
+  const lines = [['kal baarish hogi?', 'hi-IN'], ['Can you say that in English? I did not understand.', 'en-IN']];
+  let n = 0;
+  setStreamForTest({ stt: async () => { const [transcript, languageCode] = lines[Math.min(n++, 1)]; return { transcript, languageCode }; } });
+  const c = call();
+  await c.open;
+  send(c.ws, { event: 'start', stream_sid: 'S1', start: { stream_sid: 'S1', from: '09814141414' } });
+  try {
+    await wait(100);
+    await speak(c.ws, Buffer.concat([tone(800), quiet(1300)]));
+    assert.ok(await until(() => said.some((x) => /kal baarish/.test(x)), 6000));
+    await wait(400);
+    await speak(c.ws, Buffer.concat([tone(800), quiet(1300)]));
+    assert.ok(await until(() => said.some((x) => /^Sure, in English: .*(rain|Rain)/.test(x)), 8000), `said: ${said.join(' | ')}`);
   } finally {
     setStreamForTest({ stt: async () => ({ transcript: heardText }) });
     c.ws.close();

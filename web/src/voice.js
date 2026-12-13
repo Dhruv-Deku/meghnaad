@@ -330,7 +330,7 @@ function listenBrowser(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs = SIL
 // Sarvam STT: record until the speaker pauses, then send the audio to our server.
 // POST /api/stt?lang=hi-IN&mode=codemix, body = the raw recording -> { transcript, languageCode, source }
 // (CONTRACT v3.2, Sarvam saaras:v4). Clips stay under 15 s, the listen cap.
-async function listenSarvam(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs = SILENCE_MS, signal, ignore = [] } = {}) {
+async function listenSarvam(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs = SILENCE_MS, signal, ignore = [], detect = false, onLang } = {}) {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new Error('no recorder');
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const ctx = new AudioContext();
@@ -374,7 +374,8 @@ async function listenSarvam(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs 
   if (outcome === 'aborted') throw new VoiceError('Aborted');
   if (outcome === 'silence') throw new VoiceError('Silence');
   const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
-  const res = await fetchWithTimeout(`/api/stt?lang=${encodeURIComponent(lang)}&mode=codemix`, {
+  // detect: Sarvam works out the language itself, so a farmer who speaks Tamil is heard (and answered) in Tamil.
+  const res = await fetchWithTimeout(`/api/stt?lang=${encodeURIComponent(detect ? 'unknown' : lang)}&mode=codemix`, {
     method: 'POST',
     headers: { 'Content-Type': blob.type },
     body: blob,
@@ -383,6 +384,7 @@ async function listenSarvam(lang, { onInterim, maxMs = LISTEN_CAP_MS, silenceMs 
   const body = await res.json();
   const text = String(body.transcript ?? body.text ?? '').trim();
   if (!text || isEcho(text, ignore)) throw new VoiceError('Failed', 'Heard something but could not make out the words');
+  if (body.languageCode) onLang?.(body.languageCode);
   onInterim?.(text);
   return text;
 }

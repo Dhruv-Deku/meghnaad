@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { callReducer, initialCallState, promptFor, needsListen } from './callFlow.js';
+import { callReducer, initialCallState, promptFor, needsListen, shouldSwitch } from './callFlow.js';
 import { speak, listen, stopSpeaking, LISTEN_CAP_MS } from './voice.js';
 import { fillerFor, FIRST_MS, LONG_MS } from './filler.js';
 import { postReport, postAsk, postTranslate } from './api.js';
@@ -266,7 +266,12 @@ export default function CallScreen({ date, languages, place, onPlace, onReport, 
     setListening(true);
     setInterim('');
     try {
-      const text = await listen(state.lang, { onInterim: setInterim, signal: ctrl.signal });
+      let spoke = null;
+      const text = await listen(state.lang, { onInterim: setInterim, signal: ctrl.signal, detect: true, onLang: (code) => { spoke = code; } });
+      // Spoken in another language the app speaks: the call switches to it. A clear sentence only ("ok" or "bye" is
+      // said in every language), and Hindi that the detector calls Marathi stays Hindi.
+      const offered = offeredLanguages(languages).map((l) => l.code);
+      if (spoke && spoke !== state.lang && offered.includes(spoke) && shouldSwitch(text, spoke)) setLang(spoke);
       send(text, true);
     } catch (err) {
       if (err.code !== 'Aborted' && err.code !== 'Silence') {
@@ -308,7 +313,10 @@ export default function CallScreen({ date, languages, place, onPlace, onReport, 
   });
 
   useEffect(() => { onPhase?.(phase); }, [phase, onPhase]);
-  useEffect(() => { onLang?.(state.lang); }, [state.lang, onLang]);
+  useEffect(() => {
+    onLang?.(state.lang);
+    try { localStorage.setItem(LANG_KEY, state.lang); } catch { /* storage blocked */ }   // kept when changed by voice too
+  }, [state.lang, onLang]);
 
   const setLang = (lang) => {
     dispatch({ type: 'SET_LANG', lang });

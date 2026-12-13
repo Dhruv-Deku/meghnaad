@@ -16,7 +16,9 @@
 // Numbers stay on this server; the map, the reports and the stage only ever see a hash or nothing.
 import { createHash } from 'node:crypto';
 import { sarvamEnabled, textToSpeech, speechToText, translate } from './sarvam.js';
-import { lineCaller, lineKey, lineText, cleanNumber, PHONE_SAY } from './phone.js';
+import { lineCaller, lineKey, lineText, cleanNumber, PHONE_SAY, smsSummary } from './phone.js';
+import { forecast } from './live.js';
+import { dueReminders, markReminder } from './reminders.js';
 import { ask, searchPlaces } from './ask.js';
 import { broadcast } from './events.js';
 
@@ -164,17 +166,63 @@ export const helloForEn = (name) => (name ? `Namaste ${name}! Meghnaad speaking.
 export async function welcomeBody(place, { returning = false, last = null, lastEn = null, lang = null } = {}) {
   // In English (for an English caller, and to translate for a Tamil or Kannada one).
   if (lang === 'en-IN') {
-    const status = await rainStatus(place, 'en-IN');
-    const next = !returning ? 'Ask anything about farming, animals, weather, schemes or the mandi, in your own language too. If it rained at your place, tell me that too.'
-      : last === 'rain_report' ? 'Last time you told me about the rain at your place. Thank you! How can I help today?'
-      : lastEn ? `Last time you asked about ${lastEn}. How can I help today?` : 'How can I help today?';
-    return `${status} ${next}`.replace(/\s+/g, ' ').trim();
+    const [status, alert] = await Promise.all([rainStatus(place, 'en-IN'), weatherAlert(place, 'en')]);
+    const next = !returning ? 'Ask anything about farming, animals, weather, schemes or the mandi, in your own language too. If you are somewhere else, just tell me your village or district.'
+      : last === 'rain_report' ? 'Last time you told me about the rain at your place. Thank you!'
+      : lastEn ? `Last time you asked about ${lastEn}; if it still troubles you, tell me.` : 'Ask me anything, whenever you are ready.';
+    return `${status} ${alert} ${next}`.replace(/\s+/g, ' ').trim();
   }
-  const status = await rainStatus(place);
-  const next = !returning ? 'Kheti, pashu, mausam, yojana ya mandi, kuch bhi poochhiye, apni bhasha mein bhi. Baarish hui ho to woh bhi bataiye.'
-    : last === 'rain_report' ? 'Pichhli baar aapne baarish ki khabar di thi, shukriya! Aaj kya madad karoon?'
-    : last ? `Pichhli baar aapne ${last} poocha tha. Aaj kya madad karoon?` : 'Boliye, aaj kya madad karoon?';
-  return `${status} ${next}`.replace(/\s+/g, ' ').trim();
+  // The briefing a caller just listens to: the rain, anything in the next three days to act on, and a word about last time.
+  const [status, alert] = await Promise.all([rainStatus(place), weatherAlert(place, 'hi')]);
+  const next = !returning ? 'Kheti, pashu, mausam, yojana ya mandi, kuch bhi poochhiye, apni bhasha mein bhi. Aap kahin aur hain to apna gaon ya jila boliye.'
+    : last === 'rain_report' ? 'Pichhli baar aapne baarish ki khabar di thi, shukriya!'
+    : last ? `Pichhli baar aapne ${last} poocha tha; agar ab bhi dikkat ho to bataiye.` : 'Jab chahein, kuch bhi poochhiye.';
+  return `${status} ${alert} ${next}`.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * One thing in the next three days worth acting on (heavy rain, strong wind, heat, frost), said in the greeting without
+ * being asked; '' when the days are ordinary or the forecast is slow.
+ */
+export async function weatherAlert(place, lang = 'hi') {
+  if (!place?.lat) return '';
+  try {
+    const fc = await Promise.race([forecast(place.lat, place.lon), new Promise((r) => setTimeout(() => r(null), 2500))]);
+    const d = fc?.daily;
+    if (!d?.time) return '';
+    const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+    const i0 = Math.max(0, d.time.indexOf(today));
+    const en = lang === 'en';
+    for (let k = 0; k < 3; k += 1) {
+      const day = en ? ['today', 'tomorrow', 'the day after tomorrow'][k] : ['Aaj', 'Kal', 'Parso'][k];
+      const rain = d.precipitation_sum?.[i0 + k], wind = d.wind_speed_10m_max?.[i0 + k], hot = d.temperature_2m_max?.[i0 + k], cold = d.temperature_2m_min?.[i0 + k];
+      if (rain >= 20) return en ? `Heavy rain is likely ${day}, about ${Math.round(rain)} mm: finish any fertiliser or spray before it.` : `${day} tez baarish ho sakti hai, lagbhag ${Math.round(rain)} mm: khaad ya spray usse pehle kar lijiye.`;
+      if (wind >= 30) return en ? `Strong wind ${day}, up to ${Math.round(wind)} km/h: do not spray that day.` : `${day} tez hawa chalegi, ${Math.round(wind)} km/h tak: us din spray mat kijiye.`;
+      if (hot >= 40) return en ? `Very hot ${day}, ${Math.round(hot)} degrees: keep field work out of the afternoon and give the animals water.` : `${day} bahut garmi hogi, ${Math.round(hot)} degree: dopahar mein khet ka kaam kam rakhiye aur pashuon ko paani dijiye.`;
+      if (cold <= 4) return en ? `Frost is possible ${day} night: a light irrigation protects the crop.` : `${day} raat paala pad sakta hai: halki sinchai se fasal bachaiye.`;
+    }
+    return '';
+  } catch { return ''; }
+}
+
+/**
+ * Every minute: call-backs that are due (asked for, or promised after the Megh Sabha said wait) are placed through
+ * Exotel; without call credentials, sent as an SMS by the bridge phone; else marked as not sent.
+ */
+export function startReminders(everyMs = 60e3) {
+  const tick = async () => {
+    for (const r of dueReminders()) {
+      markReminder(r.id, 'calling');
+      const place = lineCaller(r.num, null)?.entry.place ?? await defaultPlace();
+      const status = await rainStatus(place).catch(() => '');
+      const text = r.why === 'sabha_wait'
+        ? `Namaste! Meghnaad bol raha hoon. Maine kaha tha ki aaj phir call karunga${r.what ? `, ${r.what} ke liye` : ''}. ${status} Buvai ke baare mein poochhiye, main Megh Sabha se phir poochh lunga.`
+        : `Namaste! Meghnaad bol raha hoon. Aapne yaad dilane ko kaha tha${r.what ? `: ${r.what}` : ''}. ${status} Kuch poochhna ho to boliye.`;
+      if (dialReady()) { const out = await callFarmer(r.num, { text }); markReminder(r.id, out.ok ? 'called' : 'failed', out.error ?? null); }
+      else markReminder(r.id, smsSummary(r.num, [text]) ? 'sms' : 'not_sent', 'no Exotel API keys and no bridge phone');
+    }
+  };
+  return setInterval(() => tick().catch((e) => console.error('reminders:', e.message)), everyMs).unref();
 }
 /** The opening of a call: who this is, the rain at the caller's place, and that anything can be asked. */
 export const welcome = async (place) => `${HELLO} ${await welcomeBody(place)}`;
@@ -277,7 +325,7 @@ export async function callFarmer(to, { text = null } = {}) {
   const app = process.env.EXOTEL_CALL_APP || process.env.EXOTEL_ANSWER_APP;
   if (!app) return { ok: false, status: 501, error: 'set EXOTEL_CALL_APP (the live flow\'s app id)' };
   const body = new URLSearchParams({ From: `0${num}`, CallerId: process.env.EXOTEL_CALLER_ID,
-    Url: `http://my.exotel.com/${process.env.EXOTEL_SID}/exoml/start_voice/${app}`, CallType: 'trans', TimeLimit: '600' });
+    Url: `http://my.exotel.com/${process.env.EXOTEL_SID}/exoml/start_voice/${app}`, CallType: 'trans', TimeLimit: '1800' });   // 30 minutes, as an incoming call
   const res = await fetch(`${api()}/Calls/connect.json`, { method: 'POST', body, signal: AbortSignal.timeout(15_000),
     headers: { authorization: basic(), 'content-type': 'application/x-www-form-urlencoded' } });
   const j = await res.json().catch(() => ({}));

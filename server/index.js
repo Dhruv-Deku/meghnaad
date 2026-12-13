@@ -9,7 +9,7 @@ import { ensemble, forecast, nasaPower, todayIST } from './lib/live.js';
 import { addDays } from './lib/calendar.js';
 import { searchAll } from './lib/villages-india.js';
 import { warmTranslations } from './lib/ask.js';
-import { warmLine } from './lib/exotel.js';
+import { warmLine, startReminders } from './lib/exotel.js';
 import { attachLineStream } from './lib/linestream.js';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -70,4 +70,5 @@ if (process.env.MEGHNAAD_OFFLINE !== '1' && process.env.NODE_ENV !== 'test') {
   // LLM translation (no Sarvam key): the place hint in each spoken language, once, in the background.
   setTimeout(() => warmTranslations().catch(() => {}), 5000).unref();
   setTimeout(() => warmLine().catch(() => {}), 8000).unref();
+  startReminders();                     // promised call-backs, placed when due
 }

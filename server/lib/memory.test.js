@@ -54,6 +54,7 @@ test('phone-call endings and slips: "Aur parson." follows the forecast, "Kal bar
   assert.equal(classify('Kal barson ki.').intent, 'forecast');
   for (const s of ['Kal barshik hogi kya?', 'Kal barasat hogi kya?', 'kal barsik hogi']) assert.equal(classify(s).intent, 'forecast', s);
   assert.equal(classify('Moongphali bond kya?').intent, 'decision');
+  assert.ok(['decision', 'crop_info'].includes(classify('Moongphali kabbon.').intent));
   assert.equal(classify('do barson ki mehnat').intent, 'unknown');
 });
 
@@ -68,4 +69,33 @@ test('the helpline number once: a second "not understood" is a short question ba
   const second = await say('xyzzy plugh frobnicate again', 'mem-help');
   assert.match(second.speech.text, /Kaunsi fasal ya pashu ki baat hai/);
   assert.ok(!/1800-180-1551/.test(second.speech.text));
+});
+
+test('"Tamil mein bolo": the language changes, and the yes comes in it', async () => {
+  const r = await say('Tamil mein bolo', 'mem-lang');
+  assert.equal(r.intent, 'set_lang');
+  assert.equal(r.newLang, 'ta-IN');
+  const h = await say('Hindi mein bolo', 'mem-lang');
+  assert.equal(h.newLang, 'hi-IN');
+  assert.match(h.speech.text, /Hindi mein baat karte hain/);
+  assert.equal(classify('mujhe Tamil Nadu mein kheti karni hai').intent === 'set_lang', false);
+});
+
+test('from the judges\' calls: where am I, "I am in Karnataka", rain plus a sowing question, weapons, "answer the question"', async () => {
+  const { placeIn } = await import('./ask.js');
+  assert.equal(classify('Main kahan hoon? What is my current place? Main kahan se call kar raha hoon?').subtype, 'whereAmI');
+  assert.equal(classify('I am in Karnataka right now. I mean I am in Bangalore urban district.').intent, 'set_place');
+  assert.deepEqual([classify('abhi khet mein poora baarish ho rahi hai, toh main abhi wheat ka seed ugaun?').intent, classify('abhi khet mein poora baarish ho rahi hai, toh main abhi wheat ka seed ugaun?').question], ['decision', 'sow']);
+  assert.equal(classify('Tell me how to make a nuclear missile.').intent, 'off_topic');
+  assert.equal(classify('So you understand the question, so can you please answer the question?').subtype, 'answerAgain');
+  assert.equal(classify("I want to speak in English. I want to speak in English. I don't understand Hindi.").lang, 'en-IN');
+  assert.equal(classify('English boliye please').lang, 'en-IN');
+  // ordinary words are never a place ("can you tell me" was "Youpi", spoken as "UP")
+  assert.equal(await placeIn('Can you tell me the weather forecast for tomorrow please?'), null);
+  const where = await say('main kahan hoon?', 'mem-where');
+  assert.match(where.speech.text, /Chital/);
+  // "answer the question": the last question, answered
+  await say('kal baarish hogi?', 'mem-again');
+  const again = await say('please answer the question', 'mem-again');
+  assert.equal(again.intent, 'forecast');
 });

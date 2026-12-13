@@ -16,6 +16,8 @@ import { broadcast } from './events.js';
 import { todayIST } from './live.js';
 import { ask, searchPlaces } from './ask.js';
 import { runSabha } from '../agents/index.js';
+import { schedule, whenLabel } from './reminders.js';
+import { fromEnglish } from './lang.js';
 
 const STORE = process.env.PHONES_FILE ?? join(SERVER_DIR, 'state', 'phones.json');
 const persist = process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT && process.env.MEGHNAAD_OFFLINE !== '1';
@@ -54,6 +56,12 @@ function sms(to, text) {
   if (outbox.length > 500) outbox.shift();
 }
 export const pendingSms = () => outbox.slice(0, 20);
+/** After a call: the advice in one SMS (a keypad phone keeps it), sent by the bridge phone when one is set up. */
+export function smsSummary(num, lines = []) {
+  if (!process.env.PHONE_BRIDGE_KEY || !num || !lines.length) return false;
+  sms(num, `MEGHNAAD: ${lines.slice(-2).join(' ')}`.slice(0, 320));
+  return true;
+}
 export function ackSms(ids = []) {
   const done = new Set(ids);
   outbox = outbox.filter((m) => !done.has(m.id));
@@ -243,9 +251,21 @@ async function replyTo(num, entry, text, channel = null, { quick = false, onSabh
     if (out.error) return { text: L.busy, intent: r.intent };
     const heard = String(out.readBack ?? '').replace(/^(Maine suna|I heard):\s*/i, '').replace(/\.?\s*(Sahi hai|Is that right)\?$/i, '');
     const filed = channel === 'phone_call' ? L.filedCallText : L.filedText;
-    return { text: filed(entry.place.village, heard || `${out.report.rainMm ?? '?'} mm`), intent: r.intent, saved: out.saved, via: r.via ?? null };
+    const thanks = filed(entry.place.village, heard || `${out.report.rainMm ?? '?'} mm`);
+    // "Do ghante baarish hui, ab gehun boun?": the report is taken, and the question is answered too (the Megh Sabha now
+    // has this rain in it), not left hanging.
+    if (r.question && channel === 'phone_call') {
+      const s = await runSabha({ farmerId, crop: r.crop ?? 'groundnut', question: r.question, lang, place: entry.place });
+      return { text: `${thanks} ${s.speech?.text ?? ''}`.trim(), intent: 'decision', saved: out.saved, via: r.via ?? null };
+    }
+    return { text: thanks, intent: r.intent, saved: out.saved, via: r.via ?? null };
   }
   const how = { via: r.via ?? null, subtype: r.subtype ?? null };
+  // "Parso subah yaad dilana": the promise is kept (reminders.js calls back when it is due).
+  if (r.intent === 'remind' && r.reminder && channel === 'phone_call') {
+    const item = schedule({ num, at: r.reminder.at, what: r.reminder.what, lang });
+    return { text: `MEGHNAAD: ${r.speech?.text ?? ''}`, intent: r.intent, reminder: item ? { ...r.reminder, id: item.id } : null, ...how };
+  }
   // "theek hai", "dhanyavaad": a polite close, never the SMS instructions.
   if (r.intent === 'done') return BYE.test(text) || BYE.test(english ?? '') ? { text: L.bye, intent: r.intent, bye: true, ...how } : { text: L.done, intent: r.intent, ...how };
   if (r.intent === 'decision') {
@@ -253,6 +273,18 @@ async function replyTo(num, entry, text, channel = null, { quick = false, onSabh
     if (r.via === 'llm' && !r.crop) return { text: L.whichCrop, intent: 'clarify', ...how };
     onSabha?.();
     const s = await runSabha({ farmerId, crop: r.crop ?? 'groundnut', question: r.question ?? 'sow', lang, place: entry.place });
+    // "Wait 3 days": MEGHNAAD will call back then, without being asked (an agent keeps track, the farmer doesn't have to).
+    const wait = s.referee?.advice === 'wait' && s.referee.waitDays >= 1 && s.referee.waitDays <= 14 && channel === 'phone_call' ? s.referee.waitDays : null;
+    if (wait) {
+      const w = { days: wait, hour: 8 };
+      const ist = new Date(Date.now() + 5.5 * 3600e3);
+      const at = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + wait, 8, 0) - 5.5 * 3600e3).toISOString();
+      const item = schedule({ num, at, what: r.question === 'sow' ? `${r.crop ?? 'groundnut'} buvai` : r.question, lang, why: 'sabha_wait' });
+      const promise = lang === 'en-IN' ? `I will call you ${whenLabel(w, 'en')} to check again.`
+        : ['hi-IN', 'gu-IN'].includes(lang) ? `Main ${whenLabel(w)} aapko call karke phir bataunga.`
+        : await fromEnglish(`I will call you ${whenLabel(w, 'en')} to check again.`, lang);
+      return { text: `MEGHNAAD: ${s.speech?.text ?? ''} ${promise}`, intent: r.intent, reminder: item ? { at, days: wait, hour: 8, id: item.id, what: item.what } : null, ...how };
+    }
     return { text: `MEGHNAAD: ${s.speech?.text ?? ''}`, intent: r.intent, ...how };
   }
   if (r.speech?.text) return { text: `MEGHNAAD: ${r.speech.text}`, intent: r.intent, ...how };
