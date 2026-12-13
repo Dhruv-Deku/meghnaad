@@ -55,6 +55,19 @@ export default function LiveCallPage() {
     fetch('/api/config').then((r) => r.json()).then((c) => setNumber(c.phoneNumber ?? null)).catch(() => {});
   }, []);
 
+  // Heard in the background (observations.js): a note when noted, another when the checks confirm it.
+  const noted = useRef(new Map());
+  useEffect(() => onServerEvent('observation', (o) => {
+    const kind = { rain: 'rain', hail: 'hail', flood: 'flooding', no_rain: 'no rain', pest: 'pests' }[o.kind] ?? o.kind;
+    const before = noted.current.get(o.id);
+    if (before === o.status) return;
+    noted.current.set(o.id, o.status);
+    const text = o.status === 'confirmed' ? `Confirmed: ${kind} at ${o.village}${o.checks?.modelMm != null ? ` (model ${o.checks.modelMm} mm)` : ''}${o.answers?.some((a) => a.yes) ? ', a neighbour said yes' : ''}. On the rain map.`
+      : o.status === 'doubtful' ? `Not confirmed: ${kind} at ${o.village}.`
+        : `Heard in the background: ${kind} at ${o.village}. Checking${o.asked ? `, asking ${o.asked} neighbour${o.asked > 1 ? 's' : ''}` : ''}…`;
+    setLines((ls) => [...ls, { who: 'note', text, key: seq.current++ }].slice(-MAX_LINES));
+  }), []);
+
   useEffect(() => onServerEvent('call', (e) => {
     const add = (who, text) => setLines((ls) => [...ls, { who, text, key: seq.current++ }].slice(-MAX_LINES));
     if (e.phase === 'start') { setStatus('live'); setVillage(e.village ?? null); setLines([]); setThinking(false); return; }

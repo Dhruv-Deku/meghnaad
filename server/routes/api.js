@@ -34,6 +34,7 @@ import { saveRun, listRuns } from '../lib/speechtest.js';
 import { lineTurns } from '../lib/linestream.js';
 import { callFarmer, dialReady } from '../lib/exotel.js';
 import { listReminders } from '../lib/reminders.js';
+import { listObservations } from '../lib/observations.js';
 import { lineEnabled, hookKeyOk, greet, pressed, said, speakPrompt, answerCall, voiceMessage, audioFile, lineStatus } from '../lib/exotel.js';
 
 export const api = Router();
@@ -164,6 +165,8 @@ api.get('/phone/exotel/:key/alert', line, (_req, res) => res.json({ ready: dialR
 api.post('/phone/exotel/:key/alert', line, async (req, res, next) => {
   try { const out = await callFarmer(req.body?.to, { text: req.body?.text ?? null }); res.status(out.status).json(out); } catch (e) { next(e); }
 });
+// What farmers mentioned in passing, and how it was checked (no numbers).
+api.get('/observations', (_req, res) => res.json({ observations: listObservations() }));
 // The call-backs MEGHNAAD promised (when, and why; never the number).
 api.get('/phone/exotel/:key/reminders', line, (_req, res) => res.json({ reminders: listReminders() }));
 api.get('/phone/exotel/:key/greet', line, greeting(greet));

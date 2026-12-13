@@ -40,6 +40,7 @@ import { readsNatively, canTranslate, toEnglish, fromEnglish, LANG_NAMES } from 
 import { sideAnswer } from './sidedesk.js';
 import { recall, recent, rememberName, rememberTurn } from './memory.js';
 import { whenFrom, whenLabel } from './reminders.js';
+import { noteObservation } from './observations.js';
 
 export const KCC = '1800-180-1551';       // Kisan Call Centre, toll free, 6 am - 10 pm (mkisan.gov.in)
 export const PMFBY = '14447';             // Krishi Rakshak crop-insurance helpline; localised loss within 72 h
@@ -437,6 +438,14 @@ const NOT_A_VILLAGE = new Set(['khet', 'ghar', 'kheti', 'fasal', 'paani', 'pani'
   'bazar', 'kaam', 'haan', 'nahi', 'theek', 'thik', 'accha', 'achha', 'acha', 'okay', 'hello', 'namaste', 'kya', 'kaise', 'kab', 'kahan', 'kyun', 'kaun',
   'mausam', 'baarish', 'barish', 'dhoop', 'garmi', 'sardi', 'thand', 'hawa', 'din', 'raat', 'aaj', 'kal', 'abhi', 'sab', 'kuch', 'bas', 'chalo', 'sunao',
   'batao', 'bolo', 'suno', 'dekho', 'meghnaad', 'kisan', 'gaay', 'bhains', 'tractor', 'yojana', 'loan', 'thanks', 'shukriya', 'dhanyavaad', 'bye']);
+const PLACE_SAID = /\b(?:main|mai|hum|ham)\s+([a-z]{3,}(?:\s+[a-z]{3,}){0,2})\s+(?:mein|me|mai)\s+(?:hoon|hun|hu|hain|rehta|rahta|rehti|rahti|rehte|rahte)\b|\b(?:i am|i'm|im|we are|we're|i live|we live|i stay)\s+(?:in|at|near)\s+([a-z]{3,}(?:\s+[a-z]{3,}){0,2})/;
+/** A place said in passing inside a longer sentence ("main Sasaram mein hoon, ..."): only a real town or district. */
+export async function placeStatement(text) {
+  const m = normalise(String(text ?? '').normalize('NFC').toLowerCase()).match(PLACE_SAID);
+  const said = m?.[1] ?? m?.[2];
+  return said ? barePlace(said) : null;
+}
+
 export async function barePlace(text) {
   // "shift ho gaya" is moving; "Gaya" on its own is the town.
   const t = normalise(String(text ?? '').normalize('NFC').toLowerCase()).replace(/\b(?:ho|shift|aa|chala|chale) gaya\b/g, ' ');
@@ -462,14 +471,18 @@ export async function barePlace(text) {
       const explained = (w) => (latin(w) ? where.includes(plainName(w))
         : (results[queries.indexOf(w)] ?? []).slice(0, 3).some((r) => where.includes(plainName(r.name))
           || (r.state === p.state && plainName(r.name).startsWith(plainName(p.state)))));
-      if (!others.every(explained)) return;
+      // One misheard word is let through in an address of three or more words ("Sasaram Rahatas Bihar": Bihar still says
+      // where), never when nothing else in the sentence is the place's district or state.
+      const unexplained = others.filter((w) => !explained(w));
+      if (unexplained.length > (others.length >= 2 && unexplained.length < others.length ? 1 : 0)) return;
       // A name on its own must be a real town (the geocoder knows its people) or its district's town ("Amreli"): a
       // hamlet called Ganga, Bharat or Sita Ram is not where the farmer means.
       const town = (p.population ?? 0) >= 5000 || own.some((w) => plainName(p.district).startsWith(plainName(w)));
       // A whole address in Devanagari or Gujarati ("सासाराम रोहतास बिहार") is found as one: the search matched all of it.
       const address = others.length > 0 || (!latin(q) && own.length > 1);
       if (!address && !town) return;
-      const score = 2 * (others.length || (address ? own.length - 1 : 0)) +(p.population ? Math.log10(p.population) / 10 : 0) - i * 0.01 - qi * 0.001;
+      // a misheard word costs more than a matching one earns: "Sasaram Rohtas Bihar" is Sasaram (Rohtas its district), not Rohtas
+      const score = 2 * (others.length || (address ? own.length - 1 : 0)) - 3 * unexplained.length + (p.population ? Math.log10(p.population) / 10 : 0) - i * 0.01 - qi * 0.001;
       if (score > bestScore) { best = p; bestScore = score; }
     });
   });
@@ -1251,7 +1264,7 @@ export async function ask({ farmerId = 'ramesh', text: said = '', english = null
   // Replays stay on the demo farmer's village: their records (IMD gauges, ERA5) are Amreli's.
   const isLive = (date ?? todayIST()) >= addDays(todayIST(), -1);
   const own = isLive ? cleanPlace(chosen) : null;
-  const f = own ? { ...base, name: 'Kisan', village: own.village, lat: own.lat, lon: own.lon, district: own.district ?? base.district, state: own.state ?? null } : base;
+  let f = own ? { ...base, name: 'Kisan', village: own.village, lat: own.lat, lon: own.lon, district: own.district ?? base.district, state: own.state ?? null } : base;
   const callLang = lang ?? f.lang;
   // Tamil, Bengali, Urdu...: the rules read the English translation; answers are made in English.
   const foreign = !readsNatively(callLang);
@@ -1269,7 +1282,20 @@ export async function ask({ farmerId = 'ramesh', text: said = '', english = null
   const known = ownName ? base.name : memory.name;
   const n = L.n(known ?? f.name);
   const RECENT = recent(farmerId).map((t) => ({ farmer: t.said, meghnaad: t.answer }));
-  const keep = (o) => { if (!quiet) rememberTurn(farmerId, { said, answer: o.speech?.text ?? null, intent: o.intent, subtype: o.subtype ?? null, crop: o.crop ?? null }); return o; };
+  const keep = (o) => {
+    if (quiet) return o;
+    rememberTurn(farmerId, { said, answer: o.speech?.text ?? null, intent: o.intent, subtype: o.subtype ?? null, crop: o.crop ?? null });
+    // In the background, never asked about: rain now, hail, a flood or pests mentioned in passing (a rain report is
+    // filed on its own) is noted for the place, and checked (observations.js).
+    if (o.intent !== 'rain_report' && o.intent !== 'safety') {
+      noteObservation({ farmerId, text, place: o.newPlace ?? { village: f.village, lat: f.lat, lon: f.lon, district: f.district ?? null, state: f.state ?? null } });
+    }
+    return o;
+  };
+  // "Main Sasaram mein hoon, yahan baarish ho rahi hai, spray karun?": a place said in passing (a real town or district,
+  // never "main khet mein hoon") is taken first, and the rest of the sentence is answered (and noted) for it.
+  const movedAlong = live ? await placeStatement(text) : null;
+  if (movedAlong) f = { ...f, name: own ? f.name : 'Kisan', village: movedAlong.village, lat: movedAlong.lat, lon: movedAlong.lon, district: movedAlong.district ?? f.district, state: movedAlong.state ?? null };
   const home = { village: f.village, lat: f.lat, lon: f.lon };
   const ctx = context && typeof context === 'object' ? context : null;
   let cls = classify(text, ctx);
@@ -1465,7 +1491,7 @@ export async function ask({ farmerId = 'ramesh', text: said = '', english = null
     ...(cls.intent === 'crop_info' ? { crop: cls.crop } : {}),
     ...(cls.photo ? { photo: true } : {}),
     ...(cls.scheme ? { scheme: cls.scheme } : {}),
-    ...(moved ? { newPlace: moved } : {}),
+    ...((moved ?? movedAlong) ? { newPlace: moved ?? movedAlong } : {}),
     ...(atHome ? {} : { place: place.village }),
     ...(foreign ? { understood: text } : {}),
     speech: speech ? { text: speech, lang: callLang } : null, sources, via, context: next };

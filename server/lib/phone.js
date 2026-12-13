@@ -17,6 +17,7 @@ import { todayIST } from './live.js';
 import { ask, searchPlaces } from './ask.js';
 import { runSabha } from '../agents/index.js';
 import { schedule, whenLabel } from './reminders.js';
+import { setVillageAsker, answerObservation } from './observations.js';
 import { fromEnglish } from './lang.js';
 
 const STORE = process.env.PHONES_FILE ?? join(SERVER_DIR, 'state', 'phones.json');
@@ -149,22 +150,31 @@ function fileReport(num, entry, { text = '', missedCalls = null, channel = null 
 // A new real report asks up to 3 registered phones within 15 km. For the next 2 minutes their missed calls are an
 // answer, not a report: 1 ring = yes, 2 = no (or an SMS "haan" / "nahi"). A yes turns the report green on the map.
 const NEIGHBOUR_KM = 15;
-let confirmMs = Number(process.env.PHONE_CONFIRM_MS) || 120_000;
+// A neighbour may answer hours later (a call back, an SMS when they see it): their "haan" counts for 6 hours.
+let confirmMs = Number(process.env.PHONE_CONFIRM_MS) || 6 * 3600e3;
 export const setConfirmMs = (ms) => { confirmMs = ms; };
 const waiting = new Map();      // number -> { reportId, until }
 
 /** Ask the nearest registered phones to confirm a new report. Returns how many were asked. */
 export function askNeighbours(report, { except = null } = {}) {
   if (!report?.id || report.lat == null || report.simulated) return 0;
+  // The two nearest, each at most once a day (the same rules as the village check of what was heard in passing).
+  const today = todayIST();
   const near = [...phones.entries()]
-    .filter(([num, e]) => num !== except && e.place?.lat != null && idOf(num) !== report.farmerId)
+    .filter(([num, e]) => num !== except && e.place?.lat != null && idOf(num) !== report.farmerId && askedToday.get(num) !== today)
     .map(([num, e]) => ({ num, e, km: haversineKm(report.lat, report.lon, e.place.lat, e.place.lon) }))
     .filter((x) => x.km <= NEIGHBOUR_KM && !(waiting.get(x.num)?.until > Date.now()))
     .sort((a, b) => a.km - b.km)
-    .slice(0, 3);
+    .slice(0, 2);
+  // in the server log (no numbers): who could be asked, and how far the nearest is
+  console.log(`neighbour check for ${report.village}: ${near.length} asked of ${[...phones.values()].filter((e) => e.place?.lat != null).length} phones with a place`);
   for (const { num, e } of near) {
+    askedToday.set(num, today);
     waiting.set(num, { reportId: report.id, until: Date.now() + confirmMs });
-    sms(num, (SAY[e.lang] ?? SAY.hi).confirmAsk(report.village));
+    // a call when calls can be placed ("haan" or "nahi" on the call settles it), else an SMS by the bridge phone
+    if (dial) dial(num, { text: `Namaste! Meghnaad bol raha hoon. ${report.village ?? 'Aapke paas'} mein ek kisan ne baarish bataayi hai. Kya aapke yahan bhi baarish hui? Haan ya nahi boliye.` })
+      .then((out) => { if (!out?.ok) sms(num, (SAY[e.lang] ?? SAY.hi).confirmAsk(report.village)); }).catch(() => sms(num, (SAY[e.lang] ?? SAY.hi).confirmAsk(report.village)));
+    else sms(num, (SAY[e.lang] ?? SAY.hi).confirmAsk(report.village));
   }
   return near.length;
 }
@@ -180,6 +190,45 @@ function answerConfirm(num, yes, { quiet = false } = {}) {
   return text;
 }
 const confirming = (num) => (waiting.get(num)?.until ?? 0) > Date.now();
+
+// ---------- the village checks what one farmer mentioned in passing (observations.js) ----------
+// One or two other registered farmers nearby (the nearest first, each asked at most once a day) are called, or sent an
+// SMS by the bridge phone when calls can't be placed: "Chital mein ek kisan ne bataya ki baarish ho rahi hai. Aapke
+// yahan bhi?" Their "haan" or "nahi" settles it; five farmers saying it rained are one event, not five.
+let dial = null;                          // exotel.js callFarmer, set there (no import loop)
+export const setDialer = (fn) => { dial = fn; };
+const askedToday = new Map();              // number -> the day they were last asked
+const obsWaiting = new Map();              // number -> { obsId, until }
+const VILLAGE_KM = 10;
+async function askVillageFor(obs, exceptNum = null) {
+  const today = todayIST();
+  const near = [...phones.entries()]
+    .filter(([num, e]) => num !== exceptNum && e.place?.lat != null && idOf(num) !== obs.farmerId && askedToday.get(num) !== today)
+    .map(([num, e]) => ({ num, e, km: haversineKm(obs.lat, obs.lon, e.place.lat, e.place.lon) }))
+    .filter((x) => x.km <= VILLAGE_KM)
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 2);
+  const what = { rain: 'abhi baarish ho rahi hai', hail: 'ole gire hain', flood: 'khet mein paani bhar gaya hai' }[obs.kind] ?? 'mausam kharab hai';
+  const where = obs.village ?? 'Aapke paas';
+  for (const { num } of near) {
+    askedToday.set(num, today);
+    obsWaiting.set(num, { obsId: obs.id, until: Date.now() + 6 * 3600e3 });
+    const out = dial ? await dial(num, { text: `Namaste! Meghnaad bol raha hoon. ${where} mein ek kisan ne bataya ki ${what}. Kya aapke yahan bhi? Haan ya nahi boliye.` }).catch(() => null) : null;
+    if (!out?.ok) sms(num, `MEGHNAAD: ${where} mein ek kisan ne bataya ki ${what}. Aapke yahan bhi? Jawab dein: 1 haan, 2 nahi.`);
+  }
+  return near.length;
+}
+setVillageAsker(askVillageFor);
+const villageAsked = (num) => (obsWaiting.get(num)?.until ?? 0) > Date.now();
+// On a call a yes is often more than one word ("haan, yahan bhi ho rahi hai").
+const SAYS_YES = /^\s*(1|haan|han|haa|ha|yes|ji|hanji|bilkul|sahi)\b/iu;
+const SAYS_NO = /^\s*(2|nahi|nahin|na|no|bilkul nahi)\b/iu;
+function answerVillage(num, yes) {
+  const w = obsWaiting.get(num);
+  obsWaiting.delete(num);
+  answerObservation(w.obsId, yes, idOf(num));
+  return yes ? 'Shukriya! Aapki baat se gaon ki khabar pakki ho gayi.' : 'Shukriya, bataane ke liye. Main dhyan rakhunga.';
+}
 const YES = /^\s*(1|haan|han|ha|haa|yes|ji|hanji|હા|हाँ|हां)\s*[.!]?\s*$/iu;
 const NO = /^\s*(2|nahi|nahin|na|no|nathi|ના|નથી|नहीं|ना)\s*[.!]?\s*$/iu;
 
@@ -244,7 +293,8 @@ async function replyTo(num, entry, text, channel = null, { quick = false, onSabh
   const r = await ask({ farmerId, text, english, lang, context: entry.context, place: entry.place, quick });
   entry.context = r.context ?? null;
   // "jila badalkar Jalandhar kar do": from now on this number's answers and reports are about the new place.
-  if (r.intent === 'set_place' && r.newPlace) { entry.place = r.newPlace; entry.context = null; save(); }
+  // A new place (asked for, or said in passing): from now on this number's answers and reports are about it.
+  if (r.newPlace) { entry.place = r.newPlace; if (r.intent === 'set_place') entry.context = null; save(); }
   phones.set(num, entry);
   if (r.intent === 'rain_report') {
     const out = fileReport(num, entry, { text, channel });
@@ -292,6 +342,7 @@ async function replyTo(num, entry, text, channel = null, { quick = false, onSabh
 }
 
 async function answer(num, entry, text) {
+  if (villageAsked(num) && (SAYS_YES.test(text) || SAYS_NO.test(text))) { sms(num, `MEGHNAAD: ${answerVillage(num, SAYS_YES.test(text))}`); return; }
   const out = await replyTo(num, entry, text);
   sms(num, out.text);
   if (out.saved?.rainMm > 0) askNeighbours(out.saved, { except: num });
@@ -334,7 +385,8 @@ export async function lineText(num, said, opts = {}) {
   const entry = phones.get(num);
   const text = String(said ?? '').trim().slice(0, 500);
   if (!entry || !text) return null;
-  if (confirming(num) && (YES.test(text) || NO.test(text))) return { text: answerConfirm(num, YES.test(text), { quiet: true }), action: 'confirmed' };
+  if (villageAsked(num) && (SAYS_YES.test(text) || SAYS_NO.test(text))) return { text: answerVillage(num, SAYS_YES.test(text)), intent: 'greet', action: 'confirmed' };
+  if (confirming(num) && (SAYS_YES.test(text) || SAYS_NO.test(text))) return { text: answerConfirm(num, SAYS_YES.test(text), { quiet: true }), intent: 'greet', action: 'confirmed' };
   const named = text.match(SPOKEN_PLACE) ?? text.match(REGISTER);
   if (named && !NOT_A_PLACE.test(named[1])) {
     const set = await setPlace(num, named[1].trim(), langOfText(text));

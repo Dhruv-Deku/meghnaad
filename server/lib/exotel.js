@@ -16,7 +16,7 @@
 // Numbers stay on this server; the map, the reports and the stage only ever see a hash or nothing.
 import { createHash } from 'node:crypto';
 import { sarvamEnabled, textToSpeech, speechToText, translate } from './sarvam.js';
-import { lineCaller, lineKey, lineText, cleanNumber, PHONE_SAY, smsSummary } from './phone.js';
+import { lineCaller, lineKey, lineText, cleanNumber, PHONE_SAY, smsSummary, setDialer } from './phone.js';
 import { forecast } from './live.js';
 import { dueReminders, markReminder } from './reminders.js';
 import { ask, searchPlaces } from './ask.js';
@@ -315,6 +315,8 @@ export async function alertText(place) {
 }
 
 /** Asks Exotel to dial a farmer into the live call flow; the alert is spoken first when they pick up. */
+// The village check (phone.js) calls neighbours through this.
+setTimeout(() => setDialer((to, opts) => callFarmer(to, opts)), 0);
 export async function callFarmer(to, { text = null } = {}) {
   const num = cleanNumber(to);
   if (!num || num.length !== 10) return { ok: false, status: 400, error: 'give a 10-digit Indian mobile number' };
