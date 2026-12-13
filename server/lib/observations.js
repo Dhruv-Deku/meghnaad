@@ -64,7 +64,7 @@ const shown = ({ num, ...o }) => o;      // the number stays on the server
 export function noteObservation({ farmerId, num = null, text, place }) {
   const n = noticeIn(text);
   if (!n || !place || place.lat == null) return null;
-  const recent = list.find((o) => o.farmerId === farmerId && o.kind === n.kind && Date.now() - Date.parse(o.at) < 2 * 3600e3);
+  const recent = list.find((o) => o.farmerId === farmerId && o.kind === n.kind && Date.now() - Date.parse(o.at) < (Number(process.env.OBS_REPEAT_MIN) || 120) * 60e3);
   if (recent) return null;
   const obs = { id: `o${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, farmerId, num, ...n,
     village: place.village ?? null, district: place.district ?? null, state: place.state ?? null, lat: place.lat, lon: place.lon,

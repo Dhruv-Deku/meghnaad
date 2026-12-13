@@ -532,6 +532,8 @@ export function spellFix(t) {
   t = t.replace(/\b(kal|parso|parson|aaj) barso?n? ki\b/g, '$1 barsaat hogi');
   // ...and the rain word itself many ways before "hogi": "barshik hogi", "barasat hogi", "barsik hogi".
   t = t.replace(/\bbara?s[a-z]{0,4} (hogi|hoga|aayegi|aaegi|padegi|ayegi)\b/g, 'barsaat $1');
+  // ...and "ole gire" (hail fell) as "bole gire", "pole gire", "ore gaye" on a venue phone line.
+  t = t.replace(/\b(?:bole|pole|ore|oley|olle|ole|ole\s+ke)\s+(?:gire|gir\s+gaye|gir\s+gaya|gaye|pade|pare)\b/g, 'ole gire');
   // Speech-to-text ends every sentence with "." or "?": a word is fixed without it ("parson." -> "parso."), and it goes back.
   const tokens = t.split(' ');
   const w = tokens.map((x) => x.replace(/[,;.!?]+$/, ''));
@@ -592,7 +594,9 @@ function classifyText(text, raw, ctx) {
   if (!/\b(?:karna|karni)\s+hai\b|\b(?:kcc|centre|center|helpline|doctor|vet|kvk|daktar)\b/.test(t)
     && (/\b(yaad\s+dila\w*|yaad\s+karwa\w*|remind\s+(?:me|mein|mujhe)|call\s+(?:me|mein)|call\s+back|callback|phir\s+se\s+call|dobara\s+call|wapas\s+call)\b/.test(t)
       || /\b(?:mujhe|hame|hamein|humko|mujhko)\b.*\b(?:call|phone|fone)\s+(?:karna|karo|kijiye|kar\s+dena|kar\s+dijiye|karenge|karoge|kar\s+lena)\b/.test(t)
-      || /\b(?:call|phone|fone)\s+(?:karna|kar\s+dena|kijiye|kar\s+dijiye)\s+(?:mujhe|hame|hamein|mujhko)\b/.test(t))) return { intent: 'remind', sure: true };
+      || /\b(?:call|phone|fone)\s+(?:karna|kar\s+dena|kijiye|kar\s+dijiye)\s+(?:mujhe|hame|hamein|mujhko)\b/.test(t)
+      || /\b(?:din|ghante|ghanta|hafte|hafta|mahine)\s+(?:baad|ke\s+baad|mein)\s+(?:phir\s+(?:se\s+)?|dobara\s+|wapas\s+)?(?:call|phone|fone)\s+(?:karna|kar\s+dena|kijiye|kar\s+dijiye|karo|kar\s+do)\b/.test(t)
+      || /\bphir\s+(?:se\s+)?(?:call|phone|fone)\s+(?:karna|kar\s+dena|kijiye|kar\s+dijiye|karo|kar\s+do)\b/.test(t))) return { intent: 'remind', sure: true };
   // "Tamil mein bolo" (on its own, or as one short sentence of a longer turn): the language changes. "I don't understand
   // Hindi" asks for English.
   { const parts = raw.split(/[.?!।]+/).map((x) => x.trim()).filter((x) => x && x.split(/\s+/).length <= 7);
@@ -1232,9 +1236,9 @@ is about what was being discussed there.
 If the question is not about farming, animals, soil, water, seeds or village work, set answer to null.
 Reply with JSON only: {"answer": "..."}`;
 export const FARM_BANNED = /\b(ml|millilit\w*|mg|injection|tablet|syrup|dose|dosage|rupees?|rupaye|rs\.?|price|bhav|loan|subsidy|[a-z]*(?:cloprid|pyrifos|cozeb|dazim|methrin|conazole|mectin|thoxam|phosate|quat)|monocrotophos|mancozeb|carbendazim|acephate|dimethoate|quinalphos|profenofos|phorate|carbofuran|metalaxyl|oxychloride|paraquat|glyphosate|atrazine|pendimethalin)\b|₹/i;
-async function farmAnswer({ text, lang, f, place, crop, date, quick = false, recent: said = [] }) {
+async function farmAnswer({ text, lang, f, place, crop, date, quick = false, recent: said = [], fast = false }) {
   if (!llmEnabled()) return null;
-  const reply = extractJson(await askLLM({ system: LLM_FARM_PROMPT, timeoutMs: quick ? 12_000 : 10_000,
+  const reply = extractJson(await askLLM({ system: LLM_FARM_PROMPT, timeoutMs: fast ? 6_000 : quick ? 12_000 : 10_000,
     user: JSON.stringify({ LANGUAGE: { en: 'English', gu: 'Gujarati (Gujarati script)', hi: 'Hinglish (Hindi in Roman letters)' }[lang],
       FARMER: { village: place.village, district: f.district ?? null, state: f.state ?? null, crop: CROPS[crop]?.names?.en ?? crop ?? null, date },
       ...(said.length ? { RECENT_CONVERSATION: said } : {}), question: text }) }));
@@ -1437,9 +1441,9 @@ export async function ask({ farmerId = 'ramesh', text: said = '', english = null
     } else if (cls.intent === 'handoff' || cls.intent === 'unknown') {
       const sub = cls.subtype ?? 'unknown';
       // Other farming questions get the farm advisor's general answer; pesticides, money and insurance stay with the helplines.
-      // Not when the AI already had this sentence and found nothing in it (on a call that was 19 s for "samajh nahi aaya").
-      const advice = ['farm', 'crop', 'fertiliser', 'unknown'].includes(sub) && !(sub === 'unknown' && via === 'llm')
-        ? await farmAnswer({ text, lang: langOf(tl), f, place, crop: cls.seed ?? cls.crop ?? f.crop, date: day, quick, recent: RECENT }) : null;
+      // Even a sentence the AI could not sort gets a real try at an answer before "samajh nahi aaya" (a short one: 6 s).
+      const advice = ['farm', 'crop', 'fertiliser', 'unknown'].includes(sub)
+        ? await farmAnswer({ text, lang: langOf(tl), f, place, crop: cls.seed ?? cls.crop ?? f.crop, date: day, quick, recent: RECENT, fast: sub === 'unknown' && via === 'llm' }) : null;
       if (advice) {
         speech = `${advice} ${L.farmNote}`;
         sources = ['AI farm advisor: general farming knowledge, not MEGHNAAD data. Confirm with your KVK or the Kisan Call Centre, 1800-180-1551'];

@@ -159,9 +159,8 @@ const waiting = new Map();      // number -> { reportId, until }
 export function askNeighbours(report, { except = null } = {}) {
   if (!report?.id || report.lat == null || report.simulated) return 0;
   // The two nearest, each at most once a day (the same rules as the village check of what was heard in passing).
-  const today = todayIST();
   const near = [...phones.entries()]
-    .filter(([num, e]) => num !== except && e.place?.lat != null && idOf(num) !== report.farmerId && askedToday.get(num) !== today)
+    .filter(([num, e]) => num !== except && e.place?.lat != null && idOf(num) !== report.farmerId && !askedLately(num))
     .map(([num, e]) => ({ num, e, km: haversineKm(report.lat, report.lon, e.place.lat, e.place.lon) }))
     .filter((x) => x.km <= NEIGHBOUR_KM && !(waiting.get(x.num)?.until > Date.now()))
     .sort((a, b) => a.km - b.km)
@@ -169,11 +168,11 @@ export function askNeighbours(report, { except = null } = {}) {
   // in the server log (no numbers): who could be asked, and how far the nearest is
   console.log(`neighbour check for ${report.village}: ${near.length} asked of ${[...phones.values()].filter((e) => e.place?.lat != null).length} phones with a place`);
   for (const { num, e } of near) {
-    askedToday.set(num, today);
+    askedToday.set(num, Date.now());
     waiting.set(num, { reportId: report.id, until: Date.now() + confirmMs });
     // a call when calls can be placed ("haan" or "nahi" on the call settles it), else an SMS by the bridge phone
     if (dial) dial(num, { text: `Namaste! Meghnaad bol raha hoon. ${report.village ?? 'Aapke paas'} mein ek kisan ne baarish bataayi hai. Kya aapke yahan bhi baarish hui? Haan ya nahi boliye.` })
-      .then((out) => { if (!out?.ok) sms(num, (SAY[e.lang] ?? SAY.hi).confirmAsk(report.village)); }).catch(() => sms(num, (SAY[e.lang] ?? SAY.hi).confirmAsk(report.village)));
+      .then((out) => { if (!out?.ok) { console.log(`neighbour call not placed: ${out?.error ?? 'no answer'}`); sms(num, (SAY[e.lang] ?? SAY.hi).confirmAsk(report.village)); } }).catch(() => sms(num, (SAY[e.lang] ?? SAY.hi).confirmAsk(report.village)));
     else sms(num, (SAY[e.lang] ?? SAY.hi).confirmAsk(report.village));
   }
   return near.length;
@@ -197,13 +196,14 @@ const confirming = (num) => (waiting.get(num)?.until ?? 0) > Date.now();
 // yahan bhi?" Their "haan" or "nahi" settles it; five farmers saying it rained are one event, not five.
 let dial = null;                          // exotel.js callFarmer, set there (no import loop)
 export const setDialer = (fn) => { dial = fn; };
-const askedToday = new Map();              // number -> the day they were last asked
+const askedToday = new Map();              // number -> when they were last asked (ms)
+const askGapMs = () => (Number(process.env.VILLAGE_ASK_GAP_MIN) || 1440) * 60e3;
+const askedLately = (num) => Date.now() - (askedToday.get(num) ?? 0) < askGapMs();
 const obsWaiting = new Map();              // number -> { obsId, until }
 const VILLAGE_KM = 10;
 async function askVillageFor(obs, exceptNum = null) {
-  const today = todayIST();
   const near = [...phones.entries()]
-    .filter(([num, e]) => num !== exceptNum && e.place?.lat != null && idOf(num) !== obs.farmerId && askedToday.get(num) !== today)
+    .filter(([num, e]) => num !== exceptNum && e.place?.lat != null && idOf(num) !== obs.farmerId && !askedLately(num))
     .map(([num, e]) => ({ num, e, km: haversineKm(obs.lat, obs.lon, e.place.lat, e.place.lon) }))
     .filter((x) => x.km <= VILLAGE_KM)
     .sort((a, b) => a.km - b.km)
@@ -211,9 +211,10 @@ async function askVillageFor(obs, exceptNum = null) {
   const what = { rain: 'abhi baarish ho rahi hai', hail: 'ole gire hain', flood: 'khet mein paani bhar gaya hai' }[obs.kind] ?? 'mausam kharab hai';
   const where = obs.village ?? 'Aapke paas';
   for (const { num } of near) {
-    askedToday.set(num, today);
+    askedToday.set(num, Date.now());
     obsWaiting.set(num, { obsId: obs.id, until: Date.now() + 6 * 3600e3 });
     const out = dial ? await dial(num, { text: `Namaste! Meghnaad bol raha hoon. ${where} mein ek kisan ne bataya ki ${what}. Kya aapke yahan bhi? Haan ya nahi boliye.` }).catch(() => null) : null;
+    if (dial && !out?.ok) console.log(`village call not placed: ${out?.error ?? 'no answer'}`);
     if (!out?.ok) sms(num, `MEGHNAAD: ${where} mein ek kisan ne bataya ki ${what}. Aapke yahan bhi? Jawab dein: 1 haan, 2 nahi.`);
   }
   return near.length;
